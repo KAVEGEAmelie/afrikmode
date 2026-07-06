@@ -1,0 +1,289 @@
+<div class="home-page">
+  <section class="hero-section">
+    <div class="hero-slider">
+      <div class="slides-container">
+        <div *ngFor="let slide of heroSlides; let i = index" class="slide" [class.active]="i === currentSlide">
+          <div class="slide-background" [style.background-image]="'url(' + slide.image + ')' "></div>
+          <div class="slide-overlay"></div>
+          <div class="slide-content">
+            <div class="container">
+              <span class="slide-subtitle">{{ slide.subtitle }}</span>
+              <h1 class="slide-title">{{ slide.title }}</h1>
+              <p class="slide-description">{{ slide.description }}</p>
+              <a [routerLink]="slide.buttonLink" class="btn btn-primary">
+                {{ slide.buttonText }}
+                <i class="fas fa-arrow-right"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="slider-arrow prev" (click)="previousSlide()">
+        <i class="fas fa-chevron-left"></i>
+      </button>
+      <button class="slider-arrow next" (click)="nextSlide()">
+        <i class="fas fa-chevron-right"></i>
+      </button>
+
+      <div class="slider-dots">
+        <button *ngFor="let slide of heroSlides; let i = index" class="dot" [class.active]="i === currentSlide" (click)="goToSlide(i)">
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="services-section">
+    <div class="container">
+      <div class="services-grid">
+        <div class="service-item">
+          <i class="fas fa-shipping-fast"></i>
+          <h3>Livraison Gratuite</h3>
+          <p>Sur toutes les commandes de plus de 50 000 FCFA</p>
+        </div>
+        <div class="service-item">
+          <i class="fas fa-undo"></i>
+          <h3>Retours Faciles</h3>
+          <p>Retour gratuit sous 30 jours</p>
+        </div>
+        <div class="service-item">
+          <i class="fas fa-lock"></i>
+          <h3>Paiement Sécurisé</h3>
+          <p>Transactions 100% sécurisées</p>
+        </div>
+        <div class="service-item">
+          <i class="fas fa-headset"></i>
+          <h3>Support 24/7</h3>
+          <p>Service client disponible</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="categories-section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Nos Catégories</h2>
+        <p>Découvrez notre large sélection de produits</p>
+      </div>
+
+      <div class="categories-grid" *ngIf="categories.length; else noCategories">
+        <div *ngFor="let category of categories; trackBy: trackById" class="category-card" [routerLink]="getCategoryRoute(category)" [queryParams]="getCategoryQueryParams(category)">
+          <div class="category-image">
+            <img [src]="category.image" [alt]="category.name" loading="lazy" (error)="$any($event.target).src='https://placehold.co/300x300?text=' + encodeText(category.name)">
+            <div class="category-overlay">
+              <span class="product-count">{{ getCategoryCountLabel(category.count) }}</span>
+            </div>
+          </div>
+          <div class="category-info">
+            <h3>{{ category.name }}</h3>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="products-section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Nos produits</h2>
+        <p>Découvrez nos meilleures ventes</p>
+        <a routerLink="/shop" class="view-all">
+          Voir tout <i class="fas fa-arrow-right"></i>
+        </a>
+      </div>
+
+      <div class="products-grid" *ngIf="popularProducts.length; else noProducts">
+        <div *ngFor="let product of popularProducts | slice:0:3; trackBy: trackById" class="product-card" [routerLink]="['/products', product.id]">
+          <div class="product-badges">
+            <span *ngIf="product.isNew" class="badge badge-new">Nouveau</span>
+            <span *ngIf="product.discount" class="badge badge-sale">-{{ product.discount }}%</span>
+          </div>
+
+          <div class="product-image">
+            <img [src]="product.image | safeImage:'product'" [alt]="product.name" (error)="$any($event.target).src='https://placehold.co/300x300?text=' + encodeText(product.name)">
+            <div class="product-actions">
+              <button class="action-btn" (click)="addToWishlist(product, $event)" title="Ajouter aux favoris">
+                <i class="far fa-heart"></i>
+              </button>
+              <button class="action-btn" title="Aperçu rapide">
+                <i class="far fa-eye"></i>
+              </button>
+            </div>
+            <button class="add-to-cart-btn" (click)="addToCart(product, $event)">
+              <i class="fas fa-shopping-bag"></i> Ajouter au panier
+            </button>
+          </div>
+
+          <div class="product-info">
+            <span class="product-category">{{ product.category }}</span>
+            <h3 class="product-name">{{ product.name }}</h3>
+            <div class="product-rating">
+              <ng-container *ngIf="product.reviewsCount; else newBadgeHome">
+                <i class="fas fa-star"></i>
+                <span>{{ product.rating | number:'1.1-1' }} <small>({{ product.reviewsCount }} avis)</small></span>
+              </ng-container>
+              <ng-template #newBadgeHome>
+                <span class="new-badge">Nouveau</span>
+              </ng-template>
+            </div>
+            <div class="product-price">
+              <span class="current-price">{{ product.price | number }} FCFA</span>
+              <span *ngIf="product.oldPrice" class="old-price">{{ product.oldPrice | number }} FCFA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================ -->
+  <!-- SECTION: NOS CRÉATEURS (carrousel défilant) -->
+  <!-- ============================================ -->
+  <section class="creators-section" *ngIf="creators.length">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-eyebrow">Une marketplace de créateurs</span>
+        <h2>Nos Créateurs</h2>
+        <p>Des boutiques indépendantes qui font vivre la mode africaine · {{ getCreatorsCountLabel() }}</p>
+      </div>
+    </div>
+
+    <!-- Piste défilante (marquee) : duplique la liste pour une boucle continue -->
+    <div class="creators-marquee">
+      <div class="creators-track">
+        <a
+          *ngFor="let creator of creators.concat(creators); let i = index; trackBy: trackByCreator"
+          class="creator-card"
+          [routerLink]="['/boutiques', creator.id]"
+          [attr.aria-hidden]="i >= creators.length ? 'true' : null"
+        >
+          <div class="creator-logo" [style.background]="creator.themeColor">
+            <img
+              *ngIf="creator.logo; else creatorInitials"
+              [src]="creator.logo | safeImage:'store'"
+              [alt]="creator.name"
+              (error)="$any($event.target).style.display='none'"
+            >
+            <ng-template #creatorInitials>
+              <span class="creator-initials">{{ creator.initials }}</span>
+            </ng-template>
+            <span class="creator-verified" *ngIf="creator.isVerified" title="Boutique vérifiée">
+              <i class="fas fa-check-circle"></i>
+            </span>
+          </div>
+          <div class="creator-info">
+            <h3 class="creator-name">{{ creator.name }}</h3>
+            <p class="creator-location">
+              <i class="fas fa-map-marker-alt"></i>
+              {{ creator.city ? creator.city + ', ' : '' }}{{ creator.country }}
+            </p>
+            <span class="creator-products">{{ creator.productsCount }} produit{{ creator.productsCount > 1 ? 's' : '' }}</span>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="creators-cta">
+        <a routerLink="/boutiques" class="view-all">
+          Découvrir toutes les boutiques <i class="fas fa-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================ -->
+  <!-- SECTION: DEVENIR VENDEUR (bénéfices + CTA)  -->
+  <!-- ============================================ -->
+  <section class="seller-section">
+    <div class="container">
+      <div class="seller-grid">
+        <div class="seller-intro">
+          <span class="section-eyebrow light">Rejoignez l'aventure</span>
+          <h2>Vous êtes créateur&nbsp;? Vendez sur AfrikMode</h2>
+          <p>
+            Ouvrez votre boutique en quelques minutes et faites rayonner vos créations
+            auprès de milliers d'amoureux de la mode africaine, partout dans le monde.
+          </p>
+
+          <div class="seller-stats">
+            <div class="seller-stat">
+              <span class="stat-value">0 FCFA</span>
+              <span class="stat-label">Frais d'inscription</span>
+            </div>
+            <div class="seller-stat">
+              <span class="stat-value">48h</span>
+              <span class="stat-label">Validation du compte</span>
+            </div>
+            <div class="seller-stat">
+              <span class="stat-value">10%</span>
+              <span class="stat-label">Commission unique</span>
+            </div>
+          </div>
+
+          <div class="seller-actions">
+            <a routerLink="/vendor/apply" class="btn-become-seller">
+              <i class="fas fa-store"></i>
+              Devenir vendeur
+            </a>
+            <span class="seller-reassurance">
+              <i class="fas fa-bolt"></i> 5 minutes pour commencer · Aucune carte requise
+            </span>
+          </div>
+        </div>
+
+        <div class="seller-benefits">
+          <div class="benefit-card">
+            <div class="benefit-icon"><i class="fas fa-globe-africa"></i></div>
+            <h3>Visibilité panafricaine</h3>
+            <p>Vos produits exposés à une clientèle passionnée à travers toute l'Afrique et la diaspora.</p>
+          </div>
+          <div class="benefit-card">
+            <div class="benefit-icon"><i class="fas fa-mobile-alt"></i></div>
+            <h3>Paiement Mobile Money</h3>
+            <p>Encaissez vos ventes facilement via Mobile Money, en toute sécurité.</p>
+          </div>
+          <div class="benefit-card">
+            <div class="benefit-icon"><i class="fas fa-chart-line"></i></div>
+            <h3>Tableau de bord complet</h3>
+            <p>Suivez vos ventes, vos stocks et vos revenus depuis un espace vendeur dédié.</p>
+          </div>
+          <div class="benefit-card">
+            <div class="benefit-icon"><i class="fas fa-hands-helping"></i></div>
+            <h3>Accompagnement dédié</h3>
+            <p>Une équipe à votre écoute pour vous aider à réussir à chaque étape.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="promo-banner">
+    <div class="container">
+      <div class="promo-content">
+        <span class="promo-tag">{{ getPromoTag() }}</span>
+        <h2>{{ getPromoTitle() }}</h2>
+        <p>{{ getPromoDescription() }}</p>
+        <a routerLink="/promotions" class="btn btn-light">
+          Voir les Promotions
+          <i class="fas fa-arrow-right"></i>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <ng-template #noCategories>
+    <div class="section-header">
+      <p *ngIf="isLoading">Chargement des catégories...</p>
+      <p *ngIf="!isLoading">Aucune catégorie mise en avant pour le moment.</p>
+    </div>
+  </ng-template>
+
+  <ng-template #noProducts>
+    <div class="section-header">
+      <p *ngIf="isLoading">Chargement des produits...</p>
+      <p *ngIf="!isLoading">Aucun produit populaire disponible pour le moment.</p>
+    </div>
+  </ng-template>
+</div>

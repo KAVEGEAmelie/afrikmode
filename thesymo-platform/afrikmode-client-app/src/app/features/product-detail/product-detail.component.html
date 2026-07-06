@@ -1,0 +1,449 @@
+<div class="product-detail-page">
+  <div *ngIf="loading" class="loading-container">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Chargement du produit...</p>
+  </div>
+  
+  <div *ngIf="!loading && !product" class="error-container">
+    <i class="fas fa-exclamation-triangle"></i>
+    <p>Produit introuvable</p>
+  </div>
+  
+  <div *ngIf="!loading && product">
+  
+    <!-- Breadcrumb -->
+    <div class="breadcrumb">
+      <div class="container">
+        <a routerLink="/">Accueil</a>
+        <i class="fas fa-chevron-right"></i>
+        <a routerLink="/shop">Boutique</a>
+        <i class="fas fa-chevron-right"></i>
+        <a [routerLink]="['/shop']" [queryParams]="{category: product.category}">{{ product.category }}</a>
+        <i class="fas fa-chevron-right"></i>
+        <span>{{ product.name }}</span>
+      </div>
+    </div>
+  
+    <div class="container">
+      <div class="product-container">
+        
+        <!-- Galerie d'images -->
+        <div class="product-gallery">
+          <div class="main-image">
+            <img [src]="selectedImage | safeImage:'product'" [alt]="product.name">
+            
+            <!-- Badges -->
+            <div class="image-badges">
+              <span *ngIf="product.oldPrice && getDiscountPercentage() > 0 && getDiscountPercentage() <= 100" class="badge badge-sale">
+                -{{ getDiscountPercentage() }}%
+              </span>
+              <span *ngIf="product.handmade" class="badge badge-handmade" title="Fait main">
+                <i class="fas fa-hand-sparkles"></i> Fait main
+              </span>
+              <span *ngIf="product.customizable" class="badge badge-custom" title="Personnalisable">
+                <i class="fas fa-magic"></i> Personnalisable
+              </span>
+              <span *ngIf="product.featured" class="badge badge-featured" title="Produit vedette">
+                <i class="fas fa-star"></i> Vedette
+              </span>
+            </div>
+  
+            <!-- Navigation -->
+            <button class="nav-btn prev" (click)="previousImage()">
+              <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="nav-btn next" (click)="nextImage()">
+              <i class="fas fa-chevron-right"></i>
+            </button>
+          </div>
+  
+          <div class="thumbnail-list">
+            <div 
+              *ngFor="let image of product.images; let i = index"
+              class="thumbnail"
+              [class.active]="i === selectedImageIndex"
+              (click)="selectImage(i)">
+              <img [src]="image | safeImage:'product'" [alt]="product.name + ' - Image ' + (i + 1)">
+            </div>
+          </div>
+        </div>
+  
+        <!-- Informations produit -->
+        <div class="product-info-section">
+          <div class="product-header">
+            <span class="category-badge">{{ product.category }}</span>
+            <h1 class="product-title">{{ product.name }}</h1>
+            
+            <!-- Rating -->
+            <div class="product-rating">
+              <ng-container *ngIf="product.reviewCount; else newBadgeDetail">
+                <div class="stars">
+                  <i *ngFor="let star of getStarArray(product.rating)" 
+                     class="fas fa-star"
+                     [class.half]="star === 'half'"
+                     [class.empty]="star === 'empty'">
+                  </i>
+                </div>
+                <span class="rating-text">{{ product.rating }} ({{ product.reviewCount }} avis)</span>
+              </ng-container>
+              <ng-template #newBadgeDetail>
+                <span class="new-badge">Nouveau produit</span>
+              </ng-template>
+            </div>
+  
+            <!-- Prix -->
+            <div class="product-pricing">
+              <span class="current-price">{{ product.price | number }} FCFA</span>
+              <span *ngIf="product.oldPrice" class="old-price">{{ product.oldPrice | number }} FCFA</span>
+            </div>
+  
+            <!-- SKU et Stock -->
+            <div class="product-meta">
+              <span class="sku">SKU: {{ product.sku }}</span>
+              <span class="stock" [class.low-stock]="product.stock < 5">
+                <i class="fas fa-check-circle"></i>
+                {{ product.stock }} en stock
+              </span>
+            </div>
+          </div>
+  
+          <!-- Description courte -->
+          <div class="short-description" *ngIf="product.shortDescription || product.description">
+            <p>{{ product.shortDescription || product.description.split('\n')[0] }}</p>
+          </div>
+
+          <!-- Tags produit -->
+          <div class="product-tags" *ngIf="product.tags && product.tags.length > 0">
+            <span *ngFor="let tag of product.tags" class="product-tag">
+              <i class="fas fa-tag"></i> {{ tag }}
+            </span>
+          </div>
+  
+          <!-- Sélection couleur -->
+          <div class="option-group" *ngIf="product.colors && product.colors.length > 0">
+            <label class="option-label">
+              Couleur: <span class="selected-value">{{ selectedColor || 'Non sélectionnée' }}</span>
+            </label>
+            <div class="color-options">
+              <button 
+                *ngFor="let color of product.colors"
+                class="color-option"
+                [class.selected]="selectedColor === color.name"
+                [style.background-color]="color.code"
+                [title]="color.name"
+                (click)="selectColor(color.name)">
+                <i *ngIf="selectedColor === color.name" class="fas fa-check"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sélection taille -->
+          <div class="option-group" *ngIf="product.sizes && product.sizes.length > 0">
+            <label class="option-label">
+              Taille: <span class="selected-value">{{ selectedSize || 'Sélectionner' }}</span>
+            </label>
+            <div class="size-options">
+              <button 
+                *ngFor="let size of product.sizes"
+                class="size-option"
+                [class.selected]="selectedSize === size"
+                (click)="selectSize(size)">
+                {{ size }}
+              </button>
+            </div>
+          </div>
+  
+          <!-- Quantité -->
+          <div class="option-group">
+            <label class="option-label">Quantité</label>
+            <div class="quantity-selector">
+              <button class="qty-btn" (click)="decrementQuantity()" [disabled]="quantity <= 1">
+                <i class="fas fa-minus"></i>
+              </button>
+              <input type="number" [(ngModel)]="quantity" [max]="product.stock" min="1" readonly>
+              <button class="qty-btn" (click)="incrementQuantity()" [disabled]="quantity >= product.stock">
+                <i class="fas fa-plus"></i>
+              </button>
+            </div>
+          </div>
+  
+          <!-- Actions -->
+          <div class="product-actions">
+            <button class="btn btn-primary btn-large" (click)="addToCart()">
+              <i class="fas fa-shopping-cart"></i>
+              Ajouter au panier
+            </button>
+            <button class="btn btn-outline" (click)="addToWishlist()">
+              <i class="far fa-heart"></i>
+            </button>
+            <app-contact-vendor-button
+              *ngIf="product.store?.owner_id || product.vendorId"
+              [vendorId]="product.store?.owner_id || product.vendorId"
+              [productId]="product.id"
+              [vendorName]="product.store?.name">
+            </app-contact-vendor-button>
+          </div>
+  
+          <!-- Garanties -->
+          <div class="guarantees">
+            <div class="guarantee-item">
+              <i class="fas fa-truck"></i>
+              <span>Livraison gratuite dès 50 000 FCFA</span>
+            </div>
+            <div class="guarantee-item">
+              <i class="fas fa-undo"></i>
+              <span>Retour gratuit sous 30 jours</span>
+            </div>
+            <div class="guarantee-item">
+              <i class="fas fa-shield-alt"></i>
+              <span>Paiement 100% sécurisé</span>
+            </div>
+            <div class="guarantee-item">
+              <i class="fas fa-certificate"></i>
+              <span>Authenticité garantie</span>
+            </div>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Tabs Section -->
+      <div class="product-tabs">
+        <div class="tabs-header">
+          <button 
+            class="tab-btn"
+            [class.active]="activeTab === 'description'"
+            (click)="setActiveTab('description')">
+            Description
+          </button>
+          <button 
+            class="tab-btn"
+            [class.active]="activeTab === 'features'"
+            (click)="setActiveTab('features')">
+            Caractéristiques
+          </button>
+          <button 
+            class="tab-btn"
+            [class.active]="activeTab === 'reviews'"
+            (click)="setActiveTab('reviews')">
+            Avis ({{ reviewStats?.total_reviews || 0 }})
+          </button>
+        </div>
+  
+        <div class="tabs-content">
+          <!-- Description -->
+          <div class="tab-panel" *ngIf="activeTab === 'description'">
+            <h3>Description du produit</h3>
+            <p class="description-text" *ngIf="product.description; else noDescription">{{ product.description }}</p>
+            <ng-template #noDescription>
+              <p class="description-text">{{ product.name }} - Un produit de qualité disponible sur AfrikMode</p>
+            </ng-template>
+
+            <!-- Informations sur le tissu -->
+            <div *ngIf="product.fabricType || product.fabricOrigin">
+              <h4>Informations sur le tissu</h4>
+              <ul class="fabric-info">
+                <li *ngIf="product.fabricType">
+                  <i class="fas fa-tshirt"></i>
+                  <strong>Type de tissu:</strong> {{ product.fabricType }}
+                </li>
+                <li *ngIf="product.fabricOrigin">
+                  <i class="fas fa-map-marker-alt"></i>
+                  <strong>Origine:</strong> {{ product.fabricOrigin }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Signification culturelle -->
+            <div *ngIf="product.culturalSignificance">
+              <h4>Signification culturelle</h4>
+              <p class="cultural-text">{{ product.culturalSignificance }}</p>
+            </div>
+
+            <!-- Histoire de l'artisan -->
+            <div *ngIf="product.artisanName || product.artisanStory">
+              <h4>À propos de l'artisan</h4>
+              <p *ngIf="product.artisanName"><strong>Artisan:</strong> {{ product.artisanName }}</p>
+              <p *ngIf="product.artisanLocation"><strong>Localisation:</strong> {{ product.artisanLocation }}</p>
+              <p *ngIf="product.artisanStory" class="artisan-story">{{ product.artisanStory }}</p>
+            </div>
+
+            <!-- Contexte d'utilisation -->
+            <div *ngIf="product.genderTarget || product.ageGroup || product.seasons || product.occasions">
+              <h4>Informations complémentaires</h4>
+              <ul class="context-info">
+                <li *ngIf="product.genderTarget">
+                  <i class="fas fa-user"></i>
+                  <strong>Genre:</strong> {{ product.genderTarget }}
+                </li>
+                <li *ngIf="product.ageGroup">
+                  <i class="fas fa-child"></i>
+                  <strong>Groupe d'âge:</strong> {{ product.ageGroup }}
+                </li>
+                <li *ngIf="product.seasons && product.seasons.length > 0">
+                  <i class="fas fa-calendar-alt"></i>
+                  <strong>Saison:</strong> {{ product.seasons.join(', ') }}
+                </li>
+                <li *ngIf="product.occasions && product.occasions.length > 0">
+                  <i class="fas fa-calendar-check"></i>
+                  <strong>Occasions:</strong> {{ product.occasions.join(', ') }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Matériaux (seulement si disponibles) -->
+            <div *ngIf="getFormattedMaterials().length > 0">
+              <h4>Matériaux</h4>
+              <ul class="materials-list">
+                <li *ngFor="let material of getFormattedMaterials()">
+                  <i class="fas fa-check"></i>
+                  {{ material }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Entretien (seulement si disponible) -->
+            <div *ngIf="product.careInstructions && product.careInstructions.length > 0">
+              <h4>Entretien</h4>
+              <ul class="care-list">
+                <li *ngFor="let instruction of product.careInstructions">
+                  <i class="fas fa-check"></i>
+                  {{ instruction }}
+                </li>
+              </ul>
+            </div>
+          </div>
+  
+          <!-- Caractéristiques -->
+          <div class="tab-panel" *ngIf="activeTab === 'features'">
+            <h3>Caractéristiques principales</h3>
+
+            <!-- Caractéristiques de base -->
+            <ul class="features-list">
+              <li *ngIf="product.sku">
+                <i class="fas fa-barcode"></i>
+                <strong>SKU:</strong> {{ product.sku }}
+              </li>
+              <li *ngIf="product.category">
+                <i class="fas fa-tag"></i>
+                <strong>Catégorie:</strong> {{ product.category }}
+              </li>
+              <li *ngIf="product.stock">
+                <i class="fas fa-box"></i>
+                <strong>Stock disponible:</strong> {{ product.stock }} unités
+                <span *ngIf="product.lowStockThreshold && product.stock <= product.lowStockThreshold" class="low-stock-alert">
+                  <i class="fas fa-exclamation-triangle"></i> Stock faible
+                </span>
+              </li>
+              <li *ngIf="product.weight">
+                <i class="fas fa-weight"></i>
+                <strong>Poids:</strong> {{ product.weight }} kg
+              </li>
+              <li *ngIf="product.dimensions">
+                <i class="fas fa-ruler"></i>
+                <strong>Dimensions:</strong> {{ formatDimensions(product.dimensions) }}
+              </li>
+              <li *ngIf="product.fabricType">
+                <i class="fas fa-tshirt"></i>
+                <strong>Type de tissu:</strong> {{ product.fabricType }}
+              </li>
+              <li *ngIf="product.fabricOrigin">
+                <i class="fas fa-map-marker-alt"></i>
+                <strong>Origine du tissu:</strong> {{ product.fabricOrigin }}
+              </li>
+              <li *ngIf="product.handmade">
+                <i class="fas fa-hand-sparkles"></i>
+                <strong>Fait main:</strong> Oui
+              </li>
+              <li *ngIf="product.customizable">
+                <i class="fas fa-magic"></i>
+                <strong>Personnalisable:</strong> Oui
+              </li>
+              <li *ngIf="product.genderTarget">
+                <i class="fas fa-user"></i>
+                <strong>Genre:</strong> {{ product.genderTarget }}
+              </li>
+              <li *ngIf="product.ageGroup">
+                <i class="fas fa-child"></i>
+                <strong>Groupe d'âge:</strong> {{ product.ageGroup }}
+              </li>
+            </ul>
+
+            <!-- Couleurs disponibles -->
+            <div *ngIf="product.colors && product.colors.length > 0">
+              <h4>Couleurs disponibles</h4>
+              <ul class="colors-list">
+                <li *ngFor="let color of product.colors">
+                  <i class="fas fa-palette"></i>
+                  {{ color.name }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Tailles disponibles -->
+            <div *ngIf="product.sizes && product.sizes.length > 0">
+              <h4>Tailles disponibles</h4>
+              <ul class="sizes-list">
+                <li *ngFor="let size of product.sizes">
+                  <i class="fas fa-ruler-horizontal"></i>
+                  {{ size }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Features spécifiques -->
+            <div *ngIf="product.features && product.features.length > 0">
+              <h4>Caractéristiques spécifiques</h4>
+              <ul class="features-list">
+                <li *ngFor="let feature of product.features">
+                  <i class="fas fa-star"></i>
+                  {{ feature }}
+                </li>
+              </ul>
+            </div>
+
+            <!-- Message si aucune caractéristique -->
+            <p *ngIf="!product.sku && !product.weight && !product.dimensions && (!product.features || product.features.length === 0)"
+               class="no-data">
+              Caractéristiques détaillées non disponibles
+            </p>
+          </div>
+  
+          <!-- Avis -->
+          <div class="tab-panel" *ngIf="activeTab === 'reviews'">
+            <!-- Composant réutilisable connecté à la DB -->
+            <app-product-reviews-display #reviewsDisplay [productId]="productId" (reviewCreated)="onReviewCreated()"></app-product-reviews-display>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Produits similaires - DÉSACTIVÉ -->
+      <!-- <div class="related-products-section">
+        <h2 class="section-title">Produits similaires</h2>
+        <div class="related-products-grid">
+          <div *ngFor="let relatedProduct of relatedProducts"
+               class="related-product-card"
+               [routerLink]="['/products', relatedProduct.id?.toString() || relatedProduct.id]">
+            <div class="related-product-image">
+              <img [src]="relatedProduct.image_url || relatedProduct.image | safeImage:'product'" [alt]="relatedProduct.name">
+            </div>
+            <div class="related-product-info">
+              <h4>{{ relatedProduct.name }}</h4>
+              <div class="related-product-rating">
+                <i *ngFor="let i of [1,2,3,4,5]"
+                   class="fas fa-star"
+                   [class.empty]="i > relatedProduct.rating">
+                </i>
+              </div>
+              <div class="related-product-price">
+                <span class="price">{{ relatedProduct.price | number }} FCFA</span>
+                <span *ngIf="relatedProduct.oldPrice" class="old-price">
+                  {{ relatedProduct.oldPrice | number }} FCFA
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div> -->
+    </div>
+  </div>
+</div>

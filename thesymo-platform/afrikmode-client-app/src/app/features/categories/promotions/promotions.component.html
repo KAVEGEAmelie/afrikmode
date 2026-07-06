@@ -1,0 +1,77 @@
+<div class="promotions-page">
+  <!-- Hero Section -->
+  <section class="hero-section">
+    <div class="hero-content">
+      <span class="hero-eyebrow">Offres limitées</span>
+      <h1 class="hero-title">
+        <span class="highlight">Promotions</span> Exceptionnelles
+      </h1>
+      <p class="hero-subtitle">
+        Ne manquez pas nos offres limitées sur les plus belles pièces AfrikMode
+      </p>
+      <div class="hero-stats" *ngIf="saleProducts.length">
+        <div class="hero-stat">
+          <span class="stat-value">-{{ maxDiscount }}%</span>
+          <span class="stat-label">Jusqu'à</span>
+        </div>
+        <div class="hero-stat">
+          <span class="stat-value">{{ saleProducts.length }}</span>
+          <span class="stat-label">Produit{{ saleProducts.length > 1 ? 's' : '' }} en solde</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Sale Products Section -->
+  <section class="sale-products-section">
+    <div class="container">
+      <h2 class="section-title">Produits en Solde</h2>
+
+      <!-- Chargement -->
+      <div class="state-block" *ngIf="loading">
+        <div class="spinner"></div>
+        <p>Chargement des promotions...</p>
+      </div>
+
+      <!-- Aucune promotion -->
+      <div class="state-block" *ngIf="!loading && !saleProducts.length">
+        <i class="fas fa-tags"></i>
+        <h3>Aucune promotion en cours</h3>
+        <p>Revenez bientôt, nos créateurs préparent de belles offres&nbsp;!</p>
+        <a routerLink="/shop" class="btn-shop">Voir la boutique</a>
+      </div>
+
+      <div class="products-grid" *ngIf="!loading && saleProducts.length">
+        <div class="product-card" *ngFor="let product of saleProducts" (click)="navigateToProduct(product)">
+          <div class="product-image">
+            <img [src]="product.image | safeImage:'product'" [alt]="product.name" [title]="product.name" (error)="$event.target.src='https://placehold.co/300x300?text=' + encodeURI(product.name)" />
+            <div class="product-badges">
+              <span class="badge discount">-{{ product.discount }}%</span>
+            </div>
+          </div>
+          <div class="product-info">
+            <h3 class="product-name">{{ product.name }}</h3>
+            <div class="product-price">
+              <span class="current-price">{{ product.price | number }} FCFA</span>
+              <span class="original-price" *ngIf="product.oldPrice">{{ product.oldPrice | number }} FCFA</span>
+            </div>
+            <div class="product-rating">
+              <ng-container *ngIf="product.reviews; else newBadgePromo">
+                <i class="fas fa-star"></i>
+                <span class="rating-stars">{{ product.rating }}/5</span>
+                <span class="rating-text">({{ product.reviews }} avis)</span>
+              </ng-container>
+              <ng-template #newBadgePromo>
+                <span class="new-badge">Nouveau</span>
+              </ng-template>
+            </div>
+            <button class="btn-add-cart" (click)="addToCart(product); $event.stopPropagation()">
+              <i class="fas fa-shopping-bag"></i>
+              Ajouter au Panier
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

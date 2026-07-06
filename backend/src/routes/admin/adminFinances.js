@@ -1,0 +1,505 @@
+const express = require('express');
+const router = express.Router();
+const { requireAuth, requireRole } = require('../../middleware/auth');
+const { asyncHandler } = require('../../middleware/errorHandler');
+const db = require('../../config/database');
+const { commonErrors } = require('../../middleware/errorHandler');
+
+/**
+ * @route GET /api/admin/finances/overview
+ * @desc Vue d'ensemble des finances
+ * @access Private (Admin)
+ */
+router.get('/overview',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { period = '30d' } = req.query;
+
+    let dateFilter;
+    switch (period) {
+      case '7d':
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '7 days'");
+        break;
+      case '30d':
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '30 days'");
+        break;
+      case '90d':
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '90 days'");
+        break;
+      case '1y':
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '1 year'");
+        break;
+      default:
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '30 days'");
+    }
+
+    const [revenue, commissions, payouts, orders] = await Promise.all([
+      // Revenus totaux
+      db('orders')
+        .where('payment_status', 'paid')
+        .whereNot('status', 'cancelled')
+        .whereRaw(dateFilter)
+        .sum('total_amount as total')
+        .first(),
+
+      // Commissions totales
+      db('orders')
+        .where('payment_status', 'paid')
+        .whereNot('status', 'cancelled')
+        .whereRaw(dateFilter)
+        .select(db.raw('SUM(total_amount * 0.10) as total')) // 10% commission par défaut
+        .first(),
+
+      // Versements effectués
+      db('vendor_payouts')
+        .where('status', 'completed')
+        .whereRaw(dateFilter)
+        .sum('amount as total')
+        .first(),
+
+      // Nombre de commandes
+      db('orders')
+        .where('payment_status', 'paid')
+        .whereNot('status', 'cancelled')
+        .whereRaw(dateFilter)
+        .count('id as count')
+        .first()
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        total_revenue: parseFloat(revenue?.total || 0),
+        total_commissions: parseFloat(commissions?.total || 0),
+        total_payouts: parseFloat(payouts?.total || 0),
+        total_orders: parseInt(orders?.count || 0),
+        net_revenue: parseFloat(revenue?.total || 0) - parseFloat(commissions?.total || 0)
+      }
+    });
+  })
+);
+
+/**
+ * @route GET /api/admin/finances/revenue-chart
+ * @desc Graphique des revenus par période
+ * @access Private (Admin)
+ */
+router.get('/revenue-chart',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { period = '30d', groupBy = 'day' } = req.query;
+
+    let dateFilter, groupByClause;
+    switch (period) {
+      case '7d':
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '7 days'");
+        groupByClause = db.raw("DATE(created_at)");
+        break;
+      case '30d':
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '30 days'");
+        groupByClause = db.raw("DATE(created_at)");
+        break;
+      case '90d':
+      case '1y':
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '90 days'");
+        groupByClause = db.raw("DATE_TRUNC('week', created_at)");
+        break;
+      default:
+        dateFilter = db.raw("created_at >= NOW() - INTERVAL '30 days'");
+        groupByClause = db.raw("DATE(created_at)");
+    }
+
+    const revenueData = await db('orders')
+      .where('payment_status', 'paid')
+      .whereNot('status', 'cancelled')
+      .whereRaw(dateFilter)
+      .select([
+        groupByClause.as('period'),
+        db.raw('SUM(total_amount) as revenue'),
+        db.raw('COUNT(*) as orders')
+      ])
+      .groupByRaw(groupByClause.toString())
+      .orderBy('period', 'asc');
+
+    res.json({
+      success: true,
+      data: revenueData
+    });
+  })
+);
+
+/**
+ * @route GET /api/admin/finances/commissions
+ * @desc Détails des commissions
+ * @access Private (Admin)
+ */
+router.get('/commissions',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { page = 1, limit = 50, start_date, end_date } = req.query;
+
+    try {
+      let query = db('orders')
+        .leftJoin('stores', 'orders.store_id', 'stores.id')
+        .where('orders.payment_status', 'paid')
+        .whereNot('orders.status', 'cancelled')
+        .whereNull('orders.deleted_at')
+        .select([
+          'orders.id',
+          'orders.order_number',
+          'orders.total_amount',
+          'orders.created_at',
+          'stores.name as store_name',
+          db.raw('CAST(orders.total_amount * 0.10 AS DECIMAL(10,2)) as commission')
+        ]);
+
+      if (start_date) query = query.where('orders.created_at', '>=', start_date);
+      if (end_date) query = query.where('orders.created_at', '<=', end_date);
+
+      const offset = (parseInt(page) - 1) * parseInt(limit);
+      const countQuery = query.clone().clearSelect().clearOrder();
+      
+      const [total, commissions] = await Promise.all([
+        countQuery.count('orders.id as count').first(),
+        query
+          .orderBy('orders.created_at', 'desc')
+          .limit(parseInt(limit))
+          .offset(offset)
+      ]);
+
+      const totalCount = parseInt(total?.count || 0);
+
+      res.json({
+        success: true,
+        data: commissions || [],
+        pagination: {
+          page: parseInt(page),
+          limit: parseInt(limit),
+          total: totalCount,
+          totalPages: Math.ceil(totalCount / parseInt(limit))
+        }
+      });
+    } catch (error) {
+      console.error('Error fetching commissions:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Erreur lors de la récupération des commissions',
+        error: error.message
+      });
+    }
+  })
+);
+
+/**
+ * @route GET /api/admin/finances/payouts
+ * @desc Liste des versements
+ * @access Private (Admin)
+ */
+router.get('/payouts',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { page = 1, limit = 50, status, start_date, end_date } = req.query;
+
+    let query = db('vendor_payouts')
+      .leftJoin('vendors', 'vendor_payouts.vendor_id', 'vendors.id')
+      .leftJoin('users', 'vendors.user_id', 'users.id')
+      .select([
+        'vendor_payouts.id',
+        'vendor_payouts.amount',
+        'vendor_payouts.status',
+        'vendor_payouts.payment_method',
+        'vendor_payouts.created_at',
+        'vendors.business_name',
+        'users.email as vendor_email'
+      ]);
+
+    if (status) query = query.where('vendor_payouts.status', status);
+    if (start_date) query = query.where('vendor_payouts.created_at', '>=', start_date);
+    if (end_date) query = query.where('vendor_payouts.created_at', '<=', end_date);
+
+    const offset = (page - 1) * limit;
+    const total = await query.clone().count('vendor_payouts.id as count').first();
+    const payouts = await query
+      .orderBy('vendor_payouts.created_at', 'desc')
+      .limit(parseInt(limit))
+      .offset(offset);
+
+    res.json({
+      success: true,
+      data: payouts,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total: parseInt(total.count),
+        totalPages: Math.ceil(total.count / limit)
+      }
+    });
+  })
+);
+
+/**
+ * @route GET /api/admin/finances/pending-payouts
+ * @desc Liste des versements en attente aux vendeurs
+ * @access Private (Admin)
+ */
+router.get('/pending-payouts',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { page = 1, limit = 50 } = req.query;
+
+    let query = db('vendor_payouts')
+      .leftJoin('vendors', 'vendor_payouts.vendor_id', 'vendors.id')
+      .leftJoin('users', 'vendors.user_id', 'users.id')
+      .select([
+        'vendor_payouts.id',
+        'vendor_payouts.amount',
+        'vendor_payouts.status',
+        'vendor_payouts.payment_method',
+        'vendor_payouts.created_at',
+        'vendors.business_name',
+        'vendors.id as vendor_id',
+        'users.email as vendor_email',
+        'users.first_name as vendor_first_name',
+        'users.last_name as vendor_last_name'
+      ])
+      .where('vendor_payouts.status', 'pending');
+
+    const offset = (page - 1) * limit;
+    const total = await query.clone().count('vendor_payouts.id as count').first();
+    const payouts = await query
+      .orderBy('vendor_payouts.created_at', 'asc')
+      .limit(parseInt(limit))
+      .offset(offset);
+
+    res.json({
+      success: true,
+      data: payouts.map(payout => ({
+        id: payout.id,
+        amount: parseFloat(payout.amount),
+        status: payout.status,
+        paymentMethod: payout.payment_method,
+        createdAt: payout.created_at,
+        vendor: {
+          id: payout.vendor_id,
+          businessName: payout.business_name,
+          name: `${payout.vendor_first_name || ''} ${payout.vendor_last_name || ''}`.trim() || 'Vendeur',
+          email: payout.vendor_email
+        }
+      })),
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total: parseInt(total?.count || 0),
+        totalPages: Math.ceil((total?.count || 0) / limit)
+      }
+    });
+  })
+);
+
+/**
+ * @route POST /api/admin/finances/invoices/generate
+ * @desc Générer une facture
+ * @access Private (Admin)
+ */
+router.post('/invoices/generate',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { order_id, vendor_id, type = 'order' } = req.body;
+
+    if (!order_id && !vendor_id) {
+      throw commonErrors.validation({
+        order_id: !order_id && type === 'order' ? 'Order ID requis' : undefined,
+        vendor_id: !vendor_id && type === 'vendor' ? 'Vendor ID requis' : undefined
+      });
+    }
+
+    let invoiceData = {};
+
+    if (type === 'order' && order_id) {
+      // Facture pour une commande
+      const order = await db('orders')
+        .leftJoin('users', 'orders.user_id', 'users.id')
+        .leftJoin('stores', 'orders.store_id', 'stores.id')
+        .select([
+          'orders.*',
+          'users.first_name',
+          'users.last_name',
+          'users.email as customer_email',
+          'stores.name as store_name',
+          'stores.email as store_email'
+        ])
+        .where('orders.id', order_id)
+        .first();
+
+      if (!order) {
+        throw commonErrors.notFound('Commande');
+      }
+
+      const orderItems = await db('order_items')
+        .leftJoin('products', 'order_items.product_id', 'products.id')
+        .select([
+          'order_items.*',
+          'products.name as product_name',
+          'products.sku'
+        ])
+        .where('order_items.order_id', order_id);
+
+      invoiceData = {
+        type: 'order',
+        invoice_number: `INV-${order.order_number}`,
+        order_id: order.id,
+        order_number: order.order_number,
+        customer: {
+          name: `${order.first_name} ${order.last_name}`,
+          email: order.customer_email
+        },
+        store: {
+          name: order.store_name,
+          email: order.store_email
+        },
+        items: orderItems.map(item => ({
+          name: item.product_name,
+          sku: item.sku,
+          quantity: item.quantity,
+          price: parseFloat(item.price),
+          subtotal: parseFloat(item.subtotal)
+        })),
+        subtotal: parseFloat(order.subtotal || order.total_amount),
+        tax: parseFloat(order.tax_amount || 0),
+        shipping: parseFloat(order.shipping_cost || 0),
+        total: parseFloat(order.total_amount),
+        created_at: order.created_at
+      };
+    } else if (type === 'vendor' && vendor_id) {
+      // Facture pour un vendeur (paiement)
+      const vendor = await db('vendors')
+        .leftJoin('users', 'vendors.user_id', 'users.id')
+        .select([
+          'vendors.*',
+          'users.first_name',
+          'users.last_name',
+          'users.email'
+        ])
+        .where('vendors.id', vendor_id)
+        .first();
+
+      if (!vendor) {
+        throw commonErrors.notFound('Vendeur');
+      }
+
+      // Récupérer le solde et les versements
+      const balance = await db('vendor_balances')
+        .where('vendor_id', vendor_id)
+        .first();
+
+      const recentPayouts = await db('vendor_payouts')
+        .where('vendor_id', vendor_id)
+        .where('status', 'completed')
+        .orderBy('created_at', 'desc')
+        .limit(10);
+
+      invoiceData = {
+        type: 'vendor',
+        invoice_number: `INV-VENDOR-${vendor_id.substring(0, 8).toUpperCase()}`,
+        vendor_id: vendor.id,
+        vendor: {
+          business_name: vendor.business_name,
+          name: `${vendor.first_name} ${vendor.last_name}`,
+          email: vendor.email
+        },
+        balance: {
+          available: parseFloat(balance?.available_balance || 0),
+          pending: parseFloat(balance?.pending_balance || 0),
+          total: parseFloat(balance?.total_balance || 0)
+        },
+        recent_payouts: recentPayouts.map(p => ({
+          amount: parseFloat(p.amount),
+          status: p.status,
+          payment_method: p.payment_method,
+          created_at: p.created_at
+        })),
+        generated_at: new Date().toISOString()
+      };
+    }
+
+    // Générer le numéro de facture unique
+    const invoiceNumber = invoiceData.invoice_number || `INV-${Date.now()}`;
+
+    res.json({
+      success: true,
+      message: 'Facture générée avec succès',
+      data: {
+        invoice_number: invoiceNumber,
+        ...invoiceData,
+        generated_at: new Date().toISOString()
+      }
+    });
+  })
+);
+
+/**
+ * @route GET /api/admin/finances/invoices
+ * @desc Liste des factures générées
+ * @access Private (Admin)
+ */
+router.get('/invoices',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { page = 1, limit = 50, type, start_date, end_date } = req.query;
+
+    // Note: Dans une vraie implémentation, on aurait une table invoices
+    // Pour l'instant, on retourne les commandes complétées comme factures
+    let query = db('orders')
+      .leftJoin('users', 'orders.customer_id', 'users.id')
+      .leftJoin('stores', 'orders.store_id', 'stores.id')
+      .select([
+        'orders.id',
+        'orders.order_number',
+        db.raw("CONCAT('INV-', orders.order_number) as invoice_number"),
+        'orders.total_amount',
+        'orders.status',
+        'orders.created_at',
+        'stores.name as store_name',
+        'users.email as customer_email'
+      ])
+      .where('orders.payment_status', 'paid')
+      .whereNot('orders.status', 'cancelled')
+      .whereNull('orders.deleted_at');
+
+    if (type) {
+      // Type serait 'order' ou 'vendor' mais pour l'instant on a que 'order'
+      // À implémenter avec une vraie table invoices
+    }
+
+    if (start_date) query = query.where('orders.created_at', '>=', start_date);
+    if (end_date) query = query.where('orders.created_at', '<=', end_date);
+
+    const offset = (page - 1) * limit;
+    const total = await query.clone().count('orders.id as count').first();
+    const invoices = await query
+      .orderBy('orders.created_at', 'desc')
+      .limit(parseInt(limit))
+      .offset(offset);
+
+    res.json({
+      success: true,
+      data: invoices,
+      pagination: {
+        page: parseInt(page),
+        limit: parseInt(limit),
+        total: parseInt(total.count),
+        totalPages: Math.ceil(total.count / limit)
+      }
+    });
+  })
+);
+
+module.exports = router;
+

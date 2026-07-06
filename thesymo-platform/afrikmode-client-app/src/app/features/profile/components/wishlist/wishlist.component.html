@@ -1,0 +1,161 @@
+<div class="wishlist-page">
+  <!-- Header avec gradient -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-heart"></i>
+        Mes Favoris
+      </h1>
+      <p>{{ wishlistItems.length }} article(s) sauvegardé(s) dans votre liste de souhaits</p>
+    </div>
+  </div>
+  
+  <div class="container">
+    <!-- État vide -->
+    <div *ngIf="wishlistItems.length === 0" class="empty-wishlist">
+      <div class="empty-icon">
+        <i class="fas fa-heart"></i>
+      </div>
+      <h2>Votre liste de favoris est vide</h2>
+      <p>Parcourez nos collections et ajoutez vos articles préférés pour les retrouver facilement plus tard</p>
+      <a routerLink="/shop" class="btn">
+        <i class="fas fa-shopping-bag"></i>
+        Découvrir la boutique
+      </a>
+    </div>
+
+    <!-- Contenu de la wishlist -->
+    <div *ngIf="wishlistItems.length > 0" class="wishlist-content">
+        
+        <!-- Toolbar -->
+        <div class="wishlist-toolbar">
+          <div class="toolbar-left">
+            <h2>{{ wishlistItems.length }} article(s)</h2>
+          </div>
+          <div class="toolbar-right">
+            <!-- View Toggle -->
+            <div class="view-toggle">
+              <button 
+                class="view-btn"
+                [class.active]="viewMode === 'grid'"
+                (click)="setViewMode('grid')"
+                title="Affichage en grille"
+                aria-label="Afficher en mode grille">
+                <i class="fas fa-th"></i>
+              </button>
+              <button 
+                class="view-btn"
+                [class.active]="viewMode === 'list'"
+                (click)="setViewMode('list')"
+                title="Affichage en liste"
+                aria-label="Afficher en mode liste">
+                <i class="fas fa-list"></i>
+              </button>
+            </div>
+  
+            <button class="btn btn-outline btn-icon" (click)="shareWishlist()">
+              <i class="fas fa-share-alt"></i>
+              Partager
+            </button>
+  
+            <button class="btn btn-text" (click)="clearWishlist()">
+              <i class="fas fa-trash"></i>
+              Vider la liste
+            </button>
+          </div>
+        </div>
+  
+      <!-- Grille des articles -->
+      <div class="wishlist-items" [class.list-view]="viewMode === 'list'">
+        <div 
+          *ngFor="let item of wishlistItems" 
+          class="wishlist-card"
+          [routerLink]="['/products', item.product_id || item.id]"
+          style="cursor: pointer;">
+          
+          <!-- Badges -->
+          <div class="card-badges">
+            <span *ngIf="getDiscount(item) > 0" class="badge badge-sale">
+              -{{ getDiscount(item) }}%
+            </span>
+            <span *ngIf="item.status === 'out_of_stock'" class="badge badge-outofstock">
+              Rupture
+            </span>
+          </div>
+
+          <!-- Bouton de suppression -->
+          <button 
+            class="remove-btn" 
+            (click)="removeFromWishlist(item, $event)"
+            title="Supprimer de la liste de souhaits"
+            aria-label="Supprimer {{ item.name }} de la liste de souhaits">
+            <i class="fas fa-times"></i>
+          </button>
+
+          <!-- Image du produit -->
+          <div class="card-image">
+            <img
+              [src]="imageService.getImageUrl(item.image_url || item.images?.[0]?.url || item.images?.[0], 'product')"
+              [alt]="item.name"
+              title="Produit de la liste de souhaits"
+              [title]="'Image du produit : ' + item.name"
+              aria-label="Produit de la liste de souhaits"
+              (error)="$event.target.src='https://placehold.co/400x400?text=Image+Non+Disponible'"
+              class="product-img">
+          </div>
+
+          <!-- Informations du produit -->
+          <div class="card-info">
+            <span class="card-category">{{ item.category?.name || 'Catégorie' }}</span>
+            <h3 class="card-name">{{ item.name }}</h3>
+            
+            <!-- Note -->
+            <div class="card-rating">
+              <i *ngFor="let star of getStarArray(item.average_rating)" 
+                 class="fas fa-star"
+                 [class.half]="star === 'half'"
+                 [class.empty]="star === 'empty'">
+              </i>
+              <span>({{ item.average_rating }})</span>
+            </div>
+
+            <!-- Prix -->
+            <div class="card-price">
+              <span class="current-price">{{ item.price | number:'1.0-0' }} FCFA</span>
+              <span *ngIf="item.compare_price" class="old-price">
+                {{ item.compare_price | number:'1.0-0' }} FCFA
+              </span>
+            </div>
+
+            <!-- Statut du stock -->
+            <div class="stock-status" [class.out-of-stock]="item.status === 'out_of_stock'">
+              <i [class]="item.status !== 'out_of_stock' ? 'fas fa-check-circle' : 'fas fa-times-circle'"></i>
+              {{ item.status !== 'out_of_stock' ? 'En stock' : 'Rupture de stock' }}
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="card-actions">
+            <button 
+              class="btn btn-add-cart"
+              [disabled]="item.status === 'out_of_stock'"
+              (click)="addToCart(item, $event)">
+              <i class="fas fa-shopping-cart"></i>
+              {{ item.status !== 'out_of_stock' ? 'Ajouter au panier' : 'Indisponible' }}
+            </button>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Section recommandations -->
+      <div class="recommendations-section">
+        <h2>Vous pourriez aussi aimer</h2>
+        <p>Découvrez d'autres produits qui pourraient vous intéresser</p>
+        <a routerLink="/shop" class="btn">
+          <i class="fas fa-arrow-right"></i>
+          Voir plus de produits
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

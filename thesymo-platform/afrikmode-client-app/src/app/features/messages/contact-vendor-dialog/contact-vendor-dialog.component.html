@@ -1,0 +1,55 @@
+<div class="contact-dialog">
+  <button class="close-btn" (click)="cancel()" [disabled]="isSending">
+    <i class="fas fa-times"></i>
+  </button>
+
+  <div class="dialog-header">
+    <div class="header-icon">
+      <i class="fas fa-comments"></i>
+    </div>
+    <h2 class="dialog-title">Contacter {{ data.vendorName || 'le vendeur' }}</h2>
+    <p class="dialog-subtitle">Envoyez un message pour poser vos questions ou discuter du produit</p>
+  </div>
+
+  <div class="dialog-body">
+    <div class="message-field">
+      <label class="field-label">Votre message</label>
+      <textarea
+        [(ngModel)]="message"
+        placeholder="Bonjour, j'aimerais en savoir plus sur ce produit..."
+        rows="6"
+        [disabled]="isSending"
+        (keydown.enter)="$event.ctrlKey && sendMessage()"
+        class="message-textarea"
+      ></textarea>
+      <!-- <div class="field-hint">
+        <i class="fas fa-info-circle"></i>
+        Appuyez sur Ctrl+Entrée pour envoyer rapidement
+      </div> -->
+    </div>
+
+    <div class="error-message" *ngIf="error">
+      <i class="fas fa-exclamation-circle"></i>
+      <span>{{ error }}</span>
+    </div>
+  </div>
+
+  <div class="dialog-actions">
+    <button
+      class="btn-cancel"
+      (click)="cancel()"
+      [disabled]="isSending"
+    >
+      Annuler
+    </button>
+    <button
+      class="btn-send"
+      (click)="sendMessage()"
+      [disabled]="!message.trim() || isSending"
+    >
+      <span class="spinner" *ngIf="isSending"></span>
+      <i class="fas fa-paper-plane" *ngIf="!isSending"></i>
+      {{ isSending ? 'Envoi en cours...' : 'Envoyer le message' }}
+    </button>
+  </div>
+</div>

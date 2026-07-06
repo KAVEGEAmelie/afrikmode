@@ -1,0 +1,90 @@
+<div class="boutiques-page">
+  <!-- Hero -->
+  <section class="boutiques-hero">
+    <div class="container">
+      <span class="hero-eyebrow">La marketplace des créateurs africains</span>
+      <h1>Nos Boutiques</h1>
+      <p>Découvrez les créateurs indépendants qui font vivre la mode africaine, du wax au bogolan.</p>
+
+      <div class="boutiques-search">
+        <i class="fas fa-search"></i>
+        <input
+          type="text"
+          [(ngModel)]="searchQuery"
+          (input)="onSearch()"
+          placeholder="Rechercher une boutique, une ville, un pays..."
+        >
+      </div>
+    </div>
+  </section>
+
+  <!-- Liste -->
+  <section class="boutiques-content">
+    <div class="container">
+      <div class="content-header" *ngIf="!loading">
+        <span class="results-count">{{ getCountLabel() }}</span>
+      </div>
+
+      <!-- Chargement -->
+      <div class="state-message" *ngIf="loading">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Chargement des boutiques...</p>
+      </div>
+
+      <!-- Aucun résultat -->
+      <div class="state-message" *ngIf="!loading && !filteredBoutiques.length">
+        <i class="fas fa-store-slash"></i>
+        <p>Aucune boutique ne correspond à votre recherche.</p>
+      </div>
+
+      <!-- Grille des boutiques -->
+      <div class="boutiques-grid" *ngIf="!loading && filteredBoutiques.length">
+        <article
+          *ngFor="let boutique of filteredBoutiques; trackBy: trackByBoutique"
+          class="boutique-card"
+          (click)="navigateToBoutique(boutique)"
+        >
+          <div class="boutique-banner" [style.background]="boutique.themeColor">
+            <img
+              *ngIf="boutique.banner"
+              [src]="boutique.banner | safeImage:'store'"
+              [alt]="boutique.name"
+              (error)="$any($event.target).style.display='none'"
+            >
+          </div>
+
+          <div class="boutique-body">
+            <div class="boutique-logo" [style.background]="boutique.themeColor">
+              <img
+                *ngIf="boutique.logo; else logoInitials"
+                [src]="boutique.logo | safeImage:'store'"
+                [alt]="boutique.name"
+                (error)="$any($event.target).style.display='none'"
+              >
+              <ng-template #logoInitials>
+                <span class="boutique-initials">{{ boutique.initials }}</span>
+              </ng-template>
+            </div>
+
+            <h3 class="boutique-name">
+              {{ boutique.name }}
+              <i class="fas fa-check-circle verified" *ngIf="boutique.isVerified" title="Boutique vérifiée"></i>
+            </h3>
+
+            <p class="boutique-location" *ngIf="boutique.city || boutique.country">
+              <i class="fas fa-map-marker-alt"></i>
+              {{ boutique.city ? boutique.city + ', ' : '' }}{{ boutique.country }}
+            </p>
+
+            <p class="boutique-desc" *ngIf="boutique.shortDescription">{{ boutique.shortDescription }}</p>
+
+            <div class="boutique-footer">
+              <span class="boutique-products">{{ boutique.productsCount }} produit{{ boutique.productsCount > 1 ? 's' : '' }}</span>
+              <span class="boutique-cta">Voir la boutique <i class="fas fa-arrow-right"></i></span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+</div>

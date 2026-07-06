@@ -1,0 +1,501 @@
+// src/app/features/profile/components/profile-layout/profile-layout.component.scss
+@use 'sass:color';
+@use '../../styles/profile-shared' as *;
+
+.profile-page {
+  min-height: 100vh;
+  background: $bg-gradient;
+  font-family: $font-family-primary;
+
+  // Mobile Header
+  .mobile-header {
+    display: none;
+    align-items: center;
+    gap: 15px;
+    padding: 15px 20px;
+    background: white;
+    box-shadow: $shadow-sm;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+
+    @include mobile-only {
+      display: flex;
+    }
+
+    .menu-toggle {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: $bg-secondary;
+      border: none;
+      border-radius: $radius-md;
+      cursor: pointer;
+      transition: all $transition-normal;
+
+      i {
+        font-size: 1.2rem;
+        color: $secondary-color;
+      }
+
+      &:hover {
+        background: $primary-color;
+        transform: scale(1.05);
+        
+        i {
+          color: white;
+        }
+      }
+    }
+
+    h1 {
+      font-family: $font-family-heading;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: $secondary-color;
+      margin: 0;
+    }
+  }
+
+  .profile-container {
+    display: flex;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: $spacing-2xl 20px;
+    gap: $spacing-xl;
+
+    @include mobile-only {
+      padding: $spacing-lg 15px;
+      gap: $spacing-lg;
+    }
+  }
+
+  // Sidebar
+  .profile-sidebar {
+    width: 340px;
+    flex-shrink: 0;
+
+    @include mobile-only {
+      position: fixed;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 300px;
+      transform: translateX(-100%);
+      transition: transform $transition-normal;
+      z-index: 1000;
+
+      &.open {
+        transform: translateX(0);
+        box-shadow: $shadow-xl;
+      }
+    }
+
+    .sidebar-overlay {
+      display: none;
+
+      @include mobile-only {
+        display: block;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        z-index: 999;
+        animation: fadeInOverlay 0.3s ease;
+      }
+    }
+
+    @keyframes fadeInOverlay {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .sidebar-content {
+      @include card-style;
+      overflow: hidden;
+      height: fit-content;
+      border: none;
+      box-shadow: $shadow-lg;
+
+      &:hover {
+        transform: none;
+      }
+
+      @include mobile-only {
+        height: 100%;
+        border-radius: 0;
+        display: flex;
+        flex-direction: column;
+        box-shadow: none;
+      }
+
+      // User Info
+      .user-info {
+        padding: $spacing-2xl;
+        text-align: center;
+        background: linear-gradient(135deg, $afrik-burgundy 0%, color.adjust($afrik-burgundy, $lightness: -12%) 100%);
+        color: white;
+        position: relative;
+        overflow: hidden;
+
+        &::before {
+          content: '';
+          position: absolute;
+          top: -50%;
+          right: -50%;
+          width: 200%;
+          height: 200%;
+          background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.15) 0%, transparent 60%);
+          animation: float 8s ease-in-out infinite;
+        }
+
+        &::after {
+          content: '';
+          position: absolute;
+          bottom: 0;
+          left: 0;
+          right: 0;
+          height: 100px;
+          background: linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.1));
+          pointer-events: none;
+        }
+
+        .user-avatar {
+          position: relative;
+          width: 120px;
+          height: 120px;
+          margin: 0 auto $spacing-lg;
+          z-index: 2;
+
+          img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all $transition-normal;
+            background: $bg-secondary;
+
+            &:hover {
+              transform: scale(1.08);
+              border-color: rgba(255, 255, 255, 0.5);
+              box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+            }
+          }
+
+          .avatar-edit {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, $afrik-terracotta 0%, color.adjust($afrik-terracotta, $lightness: -10%) 100%);
+            border: 4px solid white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all $transition-normal;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+
+            i {
+              font-size: 1rem;
+              color: white;
+            }
+
+            &:hover {
+              background: linear-gradient(135deg, color.adjust($afrik-terracotta, $lightness: -5%) 0%, color.adjust($afrik-terracotta, $lightness: -15%) 100%);
+              transform: scale(1.15) rotate(10deg);
+              box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+            }
+
+            &:active {
+              transform: scale(1.05);
+            }
+          }
+        }
+
+        h3 {
+          font-family: $font-family-heading;
+          font-size: 1.5rem;
+          font-weight: 700;
+          margin: 0 0 $spacing-xs 0;
+          z-index: 2;
+          position: relative;
+          letter-spacing: 0.3px;
+        }
+
+        p {
+          font-size: 0.95rem;
+          opacity: 0.95;
+          margin: 0 0 $spacing-lg 0;
+          z-index: 2;
+          position: relative;
+          letter-spacing: 0.2px;
+        }
+
+        .member-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 20px;
+          background: rgba(255, 255, 255, 0.25);
+          border-radius: $radius-full;
+          font-size: 0.875rem;
+          font-weight: 600;
+          backdrop-filter: blur(10px);
+          border: 2px solid rgba(255, 255, 255, 0.4);
+          z-index: 2;
+          position: relative;
+          transition: all $transition-normal;
+          white-space: nowrap;
+          letter-spacing: 0.3px;
+
+          i {
+            color: $afrik-gold;
+            font-size: 1.1rem;
+            animation: sparkle 2s ease-in-out infinite;
+            flex-shrink: 0;
+          }
+
+          span {
+            line-height: 1.4;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+          }
+
+          &:hover {
+            background: rgba(255, 255, 255, 0.35);
+            border-color: rgba(255, 255, 255, 0.6);
+            transform: scale(1.05);
+          }
+        }
+      }
+
+      @keyframes float {
+        0%, 100% {
+          transform: translateY(0px) rotate(0deg);
+        }
+        50% {
+          transform: translateY(-15px) rotate(180deg);
+        }
+      }
+
+      @keyframes sparkle {
+        0%, 100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.7;
+          transform: scale(1.2);
+        }
+      }
+
+      // Navigation
+      .sidebar-nav {
+        padding: $spacing-lg 0;
+
+        @include mobile-only {
+          flex: 1;
+          overflow-y: auto;
+          padding: $spacing-md 0;
+        }
+
+        .nav-list {
+          list-style: none;
+          margin: 0;
+          padding: 0;
+        }
+
+        .nav-item {
+          margin: 0;
+          padding: 0 $spacing-sm;
+
+          &:not(:last-child) {
+            margin-bottom: 2px;
+          }
+        }
+
+        .nav-link {
+          display: flex;
+          align-items: center;
+          gap: $spacing-md;
+          padding: $spacing-md $spacing-lg;
+          color: $text-primary;
+          text-decoration: none;
+          font-weight: 500;
+          font-size: 0.95rem;
+          transition: all $transition-normal;
+          position: relative;
+          border-radius: $radius-md;
+
+          &::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 0;
+            background: linear-gradient(to bottom, $afrik-terracotta, $afrik-burgundy);
+            border-radius: 0 4px 4px 0;
+            transition: height $transition-normal;
+          }
+
+          i {
+            width: 24px;
+            font-size: 1.15rem;
+            color: $text-secondary;
+            transition: all $transition-normal;
+            text-align: center;
+          }
+
+          span:first-of-type {
+            flex: 1;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+          }
+
+          .badge {
+            min-width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, $afrik-terracotta 0%, color.adjust($afrik-terracotta, $lightness: -10%) 100%);
+            color: white;
+            border-radius: $radius-full;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0 8px;
+            box-shadow: 0 2px 8px rgba($afrik-terracotta, 0.3);
+            animation: pulse 2s ease-in-out infinite;
+          }
+
+          @keyframes pulse {
+            0%, 100% {
+              transform: scale(1);
+            }
+            50% {
+              transform: scale(1.1);
+            }
+          }
+
+          &:hover {
+            background: linear-gradient(135deg, rgba($afrik-terracotta, 0.08) 0%, rgba($afrik-burgundy, 0.05) 100%);
+            color: $afrik-burgundy;
+            transform: translateX(4px);
+
+            &::before {
+              height: 60%;
+            }
+
+            i {
+              color: $afrik-terracotta;
+              transform: scale(1.15);
+            }
+
+            .badge {
+              transform: scale(1.15);
+              box-shadow: 0 4px 12px rgba($afrik-terracotta, 0.4);
+            }
+          }
+
+          &.active {
+            background: linear-gradient(135deg, rgba($afrik-burgundy, 0.1) 0%, rgba($afrik-terracotta, 0.05) 100%);
+            color: $afrik-burgundy;
+            font-weight: 600;
+
+            &::before {
+              height: 70%;
+            }
+
+            i {
+              color: $afrik-terracotta;
+            }
+
+            &::before {
+              content: '';
+              position: absolute;
+              left: 0;
+              top: 0;
+              bottom: 0;
+              width: 4px;
+              background: linear-gradient(135deg, $primary-color 0%, $primary-dark 100%);
+              border-radius: 0 2px 2px 0;
+            }
+          }
+        }
+      }
+
+      // Logout Button
+      .sidebar-footer {
+        padding: $spacing-lg;
+        border-top: 1px solid $border-light;
+        margin-top: auto;
+        background: linear-gradient(to bottom, transparent, rgba($afrik-cream, 0.3));
+
+        .btn-logout {
+          @include button-outline;
+          width: 100%;
+          justify-content: center;
+          background: transparent;
+          color: $danger-color;
+          border-color: rgba($danger-color, 0.3);
+          font-weight: 600;
+          transition: all $transition-normal;
+
+          i {
+            font-size: 1.1rem;
+            transition: transform $transition-normal;
+          }
+
+          &:hover {
+            background: rgba($danger-color, 0.1);
+            border-color: $danger-color;
+            color: color.adjust($danger-color, $lightness: -10%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba($danger-color, 0.2);
+
+            i {
+              transform: translateX(-3px);
+            }
+          }
+
+          &:active {
+            transform: translateY(0);
+          }
+        }
+      }
+    }
+  }
+
+  // Main Content
+  .profile-content {
+    flex: 1;
+    min-width: 0;
+    @include fade-in;
+    background: $bg-primary;
+    border-radius: $radius-lg;
+    box-shadow: $shadow-sm;
+    padding: $spacing-2xl;
+
+    @include mobile-only {
+      padding: $spacing-lg;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+}

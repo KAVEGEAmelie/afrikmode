@@ -1,0 +1,76 @@
+<svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+  <!-- Gradient backgrounds -->
+  <defs>
+    <linearGradient id="bijouGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFE5CC;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FFD4A6;stop-opacity:1" />
+    </linearGradient>
+    <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFD700;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FFA500;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="500" height="500" fill="url(#bijouGradient)"/>
+  
+  <!-- Necklace - left -->
+  <g transform="translate(100, 150)">
+    <!-- Chain -->
+    <path d="M 0 0 Q 30 -40 60 0" stroke="#FFD700" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- Pendant - emerald -->
+    <ellipse cx="30" cy="20" rx="15" ry="25" fill="url(#goldGradient)"/>
+    <ellipse cx="30" cy="15" rx="12" ry="18" fill="#00D084" opacity="0.8"/>
+    <!-- Shine -->
+    <ellipse cx="32" cy="12" rx="3" ry="5" fill="white" opacity="0.6"/>
+  </g>
+  
+  <!-- Bracelet - middle -->
+  <g transform="translate(220, 180)">
+    <!-- Beads -->
+    <circle cx="0" cy="0" r="8" fill="#FF6B9D"/>
+    <circle cx="12" cy="-5" r="8" fill="#FFD700"/>
+    <circle cx="20" cy="8" r="8" fill="#FF6B9D"/>
+    <circle cx="12" cy="18" r="8" fill="#00D084"/>
+    <circle cx="-5" cy="15" r="8" fill="#FFD700"/>
+    <!-- Shine on beads -->
+    <circle cx="2" cy="-2" r="2" fill="white" opacity="0.7"/>
+    <circle cx="14" cy="-3" r="2" fill="white" opacity="0.7"/>
+  </g>
+  
+  <!-- Ring - right -->
+  <g transform="translate(350, 160)">
+    <!-- Band -->
+    <ellipse cx="0" cy="0" rx="18" ry="12" fill="#FFD700" stroke="#FFA500" stroke-width="2"/>
+    <!-- Stone - ruby -->
+    <circle cx="0" cy="-15" r="12" fill="#FF1744"/>
+    <circle cx="-3" cy="-18" r="3" fill="white" opacity="0.8"/>
+    <!-- Shine -->
+    <ellipse cx="-5" cy="2" rx="6" ry="8" fill="white" opacity="0.4"/>
+  </g>
+  
+  <!-- Earrings - bottom left -->
+  <g transform="translate(120, 300)">
+    <!-- Hook -->
+    <path d="M 0 0 Q -8 10 0 20" stroke="#FFD700" stroke-width="2" fill="none"/>
+    <!-- Stone -->
+    <circle cx="0" cy="28" r="10" fill="#00D084"/>
+    <circle cx="2" cy="26" r="2" fill="white" opacity="0.7"/>
+  </g>
+  
+  <!-- Earrings - bottom right -->
+  <g transform="translate(380, 300)">
+    <!-- Hook -->
+    <path d="M 0 0 Q -8 10 0 20" stroke="#FFD700" stroke-width="2" fill="none"/>
+    <!-- Stone -->
+    <circle cx="0" cy="28" r="10" fill="#FF6B9D"/>
+    <circle cx="2" cy="26" r="2" fill="white" opacity="0.7"/>
+  </g>
+  
+  <!-- Decorative sparkles -->
+  <g fill="#FFD700" opacity="0.6">
+    <polygon points="60,80 65,85 60,90 55,85" />
+    <polygon points="420,200 425,205 420,210 415,205" />
+    <polygon points="100,400 103,403 100,406 97,403" />
+  </g>
+</svg>

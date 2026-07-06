@@ -1,0 +1,42 @@
+<svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+  <!-- Gradient Background -->
+  <defs>
+    <linearGradient id="bgHommes" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#D4E8F0;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#A8D5E2;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  
+  <rect width="500" height="500" fill="url(#bgHommes)"/>
+  
+  <!-- Head -->
+  <circle cx="250" cy="110" r="40" fill="#D4A574"/>
+  
+  <!-- Hair -->
+  <ellipse cx="250" cy="85" rx="45" ry="38" fill="#2D2D2D"/>
+  
+  <!-- Body/Shirt -->
+  <rect x="190" y="150" width="120" height="100" rx="10" fill="#3D5A80"/>
+  
+  <!-- Shirt details -->
+  <line x1="250" y1="150" x2="250" y2="250" stroke="#2D3D5A" stroke-width="2"/>
+  <circle cx="230" cy="170" r="4" fill="#8B8B8B"/>
+  <circle cx="270" cy="170" r="4" fill="#8B8B8B"/>
+  
+  <!-- Pants -->
+  <rect x="200" y="250" width="50" height="120" fill="#1A1A1A"/>
+  <rect x="250" y="250" width="50" height="120" fill="#1A1A1A"/>
+  
+  <!-- Arms -->
+  <rect x="140" y="160" width="50" height="20" rx="10" fill="#D4A574" transform="rotate(-25 165 170)"/>
+  <rect x="310" y="160" width="50" height="20" rx="10" fill="#D4A574" transform="rotate(25 335 170)"/>
+  
+  <!-- Shoes -->
+  <ellipse cx="225" cy="380" rx="18" ry="12" fill="#1A1A1A"/>
+  <ellipse cx="275" cy="380" rx="18" ry="12" fill="#1A1A1A"/>
+  
+  <!-- Text -->
+  <text x="250" y="450" font-family="Arial, sans-serif" font-size="32" font-weight="bold" text-anchor="middle" fill="#3D5A80">
+    HOMMES
+  </text>
+</svg>

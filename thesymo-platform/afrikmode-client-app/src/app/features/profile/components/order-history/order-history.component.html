@@ -1,0 +1,176 @@
+<!-- src/app/features/profile/components/order-history/order-history.component.html -->
+<div class="order-history">
+  <!-- Header avec gradient -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-shopping-bag"></i>
+        Mes Commandes
+      </h1>
+      <p>Retrouvez toutes vos commandes et suivez leur statut en temps réel</p>
+    </div>
+  </div>
+
+  <!-- Filtres et statistiques -->
+  <div class="orders-filters">
+    <div class="filter-group">
+      <label for="status-filter">Filtrer par statut :</label>
+      <select 
+        id="status-filter"
+        [(ngModel)]="selectedStatus" 
+        (ngModelChange)="loadOrders()" 
+        class="filter-select"
+        title="Filtrer les commandes par statut"
+        aria-label="Filtrer les commandes par statut">
+        <option *ngFor="let option of statusOptions" [value]="option.value">
+          {{ option.label }}
+        </option>
+      </select>
+    </div>
+    
+    <div class="search-box">
+      <input 
+        type="text" 
+        placeholder="Rechercher une commande..."
+        title="Rechercher par numéro de commande"
+        aria-label="Rechercher une commande">
+    </div>
+    
+    <div class="stats">
+      <div class="stat-item">
+        <span class="stat-number">{{ orders.length }}</span>
+        <span class="stat-label">Total</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">{{ deliveredOrdersCount }}</span>
+        <span class="stat-label">Livrées</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-number">{{ pendingOrdersCount }}</span>
+        <span class="stat-label">En cours</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenu principal -->
+  <div class="orders-content">
+    <!-- État de chargement -->
+    <div *ngIf="isLoading" class="loading-orders">
+      <div *ngFor="let i of [1,2,3]" class="loading-card">
+        <div class="loading-header">
+          <div class="loading-info"></div>
+          <div class="loading-status"></div>
+        </div>
+        <div class="loading-items">
+          <div *ngFor="let j of [1,2]" class="loading-item"></div>
+        </div>
+        <div class="loading-actions">
+          <div class="loading-btn"></div>
+          <div class="loading-btn"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Liste des commandes -->
+    <div *ngIf="!isLoading" class="orders-list">
+      <div *ngIf="filteredOrders.length === 0" class="empty-orders">
+        <div class="empty-icon">
+          <i class="fas fa-shopping-bag"></i>
+        </div>
+        <h3>Aucune commande trouvée</h3>
+        <p *ngIf="selectedStatus === 'all'">
+          Vous n'avez pas encore passé de commande. Découvrez notre collection et trouvez des articles qui vous plaisent !
+        </p>
+        <p *ngIf="selectedStatus !== 'all'">
+          Aucune commande avec le statut "{{ getStatusLabel(selectedStatus) }}".
+        </p>
+        <div class="empty-actions">
+          <a routerLink="/shop" class="btn">
+            <i class="fas fa-shopping-cart"></i>
+            Découvrir nos produits
+          </a>
+        </div>
+      </div>
+
+      <div *ngIf="filteredOrders.length > 0" class="orders-grid">
+      <div *ngFor="let order of filteredOrders" class="order-card">
+        
+        <!-- Header de la commande -->
+        <div class="order-header">
+          <div class="order-info">
+            <h3 class="order-number">#{{ order.orderNumber }}</h3>
+            <p class="order-date">{{ order.date | date:'dd/MM/yyyy à HH:mm' }}</p>
+            <div class="order-total">
+              <span class="total-amount">{{ order.total | number:'1.0-0' }} FCFA</span>
+            </div>
+          </div>
+          <div class="order-status">
+            <span class="status-badge" [class]="getStatusClass(order.status)">
+              {{ getStatusLabel(order.status) }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Produits de la commande -->
+        <div class="order-items">
+          <div class="items-header">
+            <h4>Articles commandés</h4>
+            <span class="items-count">{{ order.items.length }} article(s)</span>
+          </div>
+          
+          <div class="items-list">
+            <div *ngFor="let item of order.items" class="order-item">
+              <div class="item-image">
+                <img 
+                  [src]="item.image" 
+                  [alt]="item.name" 
+                  title="Image du produit"
+                  [title]="'Image du produit : ' + item.name"
+                  aria-label="Image du produit"
+                  class="product-img">
+              </div>
+              <div class="item-details">
+                <h4 class="item-name">{{ item.name }}</h4>
+                <div class="item-meta">
+                  <span class="item-quantity">Quantité: {{ item.quantity }}</span>
+                </div>
+              </div>
+              <div class="item-price">
+                {{ item.price | number:'1.0-0' }} FCFA
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Actions de la commande -->
+        <div class="order-actions">
+          <button 
+            (click)="viewOrderDetails(order.id)"
+            class="btn btn-outline"
+          >
+            <i class="fas fa-eye"></i>
+            Voir les détails
+          </button>
+          
+          <button 
+            *ngIf="order.status === 'delivered'"
+            (click)="reorderItems(order)"
+            class="btn btn-primary"
+          >
+            <i class="fas fa-redo"></i>
+            Recommander
+          </button>
+          
+          <button 
+            *ngIf="order.status === 'pending'"
+            (click)="viewOrderDetails(order.id)"
+            class="btn btn-danger"
+          >
+            <i class="fas fa-times"></i>
+            Annuler
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

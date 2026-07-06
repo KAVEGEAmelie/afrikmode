@@ -1,0 +1,340 @@
+<div class="checkout-page">
+  
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="container">
+        <h1>Finaliser ma commande</h1>
+        <p>Paiement sécurisé</p>
+      </div>
+    </div>
+  
+    <div class="container">
+      <div class="checkout-layout">
+        
+        <!-- Left Side - Form -->
+        <div class="checkout-form-section">
+          
+          <!-- Progress Steps -->
+          <div class="progress-steps">
+            <div class="step" [class.active]="currentStep >= 1" [class.completed]="currentStep > 1">
+              <div class="step-number">1</div>
+              <span class="step-label">Adresse</span>
+            </div>
+            <div class="step-line" [class.completed]="currentStep > 1"></div>
+            <div class="step" [class.active]="currentStep >= 2">
+              <div class="step-number">2</div>
+              <span class="step-label">Livraison & Paiement</span>
+            </div>
+          </div>
+  
+          <!-- Step 1: Shipping Information -->
+          <div *ngIf="currentStep === 1" class="form-step">
+            <h2>Adresse de livraison</h2>
+
+            <!-- Liste des adresses enregistrées -->
+            <div *ngIf="userAddresses && userAddresses.length > 0" class="saved-addresses">
+              <h3>Choisir une adresse enregistrée</h3>
+              <div class="address-list">
+                <div *ngFor="let address of userAddresses"
+                     class="address-card"
+                     [class.selected]="selectedAddressId === address.id"
+                     (click)="selectAddress(address)">
+                  <div class="address-radio">
+                    <input type="radio"
+                           [id]="'addr-' + address.id"
+                           [value]="address.id"
+                           [(ngModel)]="selectedAddressId"
+                           name="address">
+                    <span class="radio-custom"></span>
+                  </div>
+                  <div class="address-info">
+                    <div class="address-header">
+                      <h4>{{ address.first_name }} {{ address.last_name }}</h4>
+                      <span *ngIf="address.is_default_shipping" class="badge badge-primary">Par défaut</span>
+                    </div>
+                    <p class="address-details">
+                      {{ address.address_line_1 }}<br>
+                      {{ address.city }}, {{ address.postal_code }}<br>
+                      {{ address.country }}
+                    </p>
+                    <p class="address-phone">📞 {{ address.phone }}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Message si aucune adresse -->
+            <div *ngIf="!userAddresses || userAddresses.length === 0" class="no-addresses">
+              <i class="fas fa-map-marker-alt"></i>
+              <p>Vous n'avez pas encore d'adresse enregistrée</p>
+            </div>
+
+            <!-- Bouton pour ajouter/modifier une adresse -->
+            <div class="address-actions">
+              <button class="btn btn-outline" (click)="showAddressForm = !showAddressForm">
+                <i class="fas fa-plus"></i>
+                {{ showAddressForm ? 'Annuler' : 'Nouvelle adresse' }}
+              </button>
+            </div>
+
+            <!-- Formulaire d'ajout/modification d'adresse -->
+            <div *ngIf="showAddressForm" class="address-form-section">
+              <h3>{{ selectedAddressId ? 'Modifier l\'adresse' : 'Nouvelle adresse' }}</h3>
+              <form class="checkout-form">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="firstName">Prénom *</label>
+                    <input type="text" id="firstName" [(ngModel)]="shippingAddress.firstName"
+                           name="firstName" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="lastName">Nom *</label>
+                    <input type="text" id="lastName" [(ngModel)]="shippingAddress.lastName"
+                           name="lastName" required>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="email">Email *</label>
+                    <input type="email" id="email" [(ngModel)]="shippingAddress.email"
+                           name="email" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="phone">Téléphone *</label>
+                    <input type="tel" id="phone" [(ngModel)]="shippingAddress.phone"
+                           name="phone" required>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="address">Adresse complète *</label>
+                  <input type="text" id="address" [(ngModel)]="shippingAddress.address"
+                         name="address" placeholder="Rue, numéro, quartier..." required>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="city">Ville *</label>
+                    <input type="text" id="city" [(ngModel)]="shippingAddress.city"
+                           name="city" required>
+                  </div>
+                  <div class="form-group">
+                    <label for="postalCode">Code postal</label>
+                    <input type="text" id="postalCode" [(ngModel)]="shippingAddress.postalCode"
+                           name="postalCode">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="country">Pays *</label>
+                  <select id="country" [(ngModel)]="shippingAddress.country" name="country" required>
+                    <option value="Togo">Togo</option>
+                    <option value="Benin">Bénin</option>
+                    <option value="Ghana">Ghana</option>
+                    <option value="Nigeria">Nigeria</option>
+                    <option value="Côte d'Ivoire">Côte d'Ivoire</option>
+                  </select>
+                </div>
+              </form>
+            </div>
+
+            <div class="step-actions">
+              <button class="btn btn-primary" (click)="nextStep()">
+                Continuer
+                <i class="fas fa-arrow-right"></i>
+              </button>
+            </div>
+          </div>
+  
+          <!-- Step 2: Shipping Method -->
+          <div *ngIf="currentStep === 2" class="form-step">
+            <h2>Mode de livraison</h2>
+            <p class="step-subtitle">Choisissez votre mode de livraison puis confirmez le paiement directement ici.</p>
+            
+            <div class="shipping-options">
+              <div *ngFor="let option of shippingOptions" 
+                   class="shipping-option"
+                   [class.selected]="shippingMethod === option.id"
+                   (click)="shippingMethod = option.id">
+                <div class="option-radio">
+                  <input type="radio" 
+                         [id]="option.id" 
+                         [value]="option.id"
+                         [(ngModel)]="shippingMethod"
+                         name="shipping">
+                  <span class="radio-custom"></span>
+                </div>
+                <div class="option-info">
+                  <h3>{{ option.name }}</h3>
+                  <p>{{ option.duration }}</p>
+                </div>
+                <div class="option-price">
+                  {{ option.price === 0 ? 'Gratuit' : (option.price | number) + ' FCFA' }}
+                </div>
+              </div>
+            </div>
+
+            <div class="checkout-subsection payment-subsection">
+              <div class="subsection-head">
+                <h2>Méthode de paiement</h2>
+                <span class="secure-pill"><i class="fas fa-shield-alt"></i> Sécurisé</span>
+              </div>
+
+              <div class="payment-methods">
+                <div class="payment-option"
+                     [class.selected]="paymentMethod === 'card'"
+                     (click)="paymentMethod = 'card'">
+                  <input type="radio" value="card" [(ngModel)]="paymentMethod" name="payment">
+                  <i class="fas fa-credit-card"></i>
+                  <span>Carte bancaire</span>
+                </div>
+                <div class="payment-option"
+                     [class.selected]="paymentMethod === 'mobile_money'"
+                     (click)="paymentMethod = 'mobile_money'">
+                  <input type="radio" value="mobile_money" [(ngModel)]="paymentMethod" name="payment">
+                  <i class="fas fa-mobile-alt"></i>
+                  <span>Mobile Money</span>
+                </div>
+                <div class="payment-option"
+                     [class.selected]="paymentMethod === 'cash_on_delivery'"
+                     (click)="paymentMethod = 'cash_on_delivery'">
+                  <input type="radio" value="cash_on_delivery" [(ngModel)]="paymentMethod" name="payment">
+                  <i class="fas fa-money-bill-wave"></i>
+                  <span>Paiement à la livraison</span>
+                </div>
+                <div class="payment-option"
+                     [class.selected]="paymentMethod === 'bank_transfer'"
+                     (click)="paymentMethod = 'bank_transfer'">
+                  <input type="radio" value="bank_transfer" [(ngModel)]="paymentMethod" name="payment">
+                  <i class="fas fa-university"></i>
+                  <span>Virement bancaire</span>
+                </div>
+              </div>
+
+              <div *ngIf="paymentMethod === 'mobile_money'" class="payment-form payment-info-note">
+                <p class="provider-note">
+                  <i class="fas fa-info-circle"></i>
+                  Vous choisirez votre opérateur (Mixx by Yas, Moov Money...) et saisirez
+                  votre numéro directement sur la page sécurisée FedaPay, en une seule fois.
+                </p>
+              </div>
+
+              <p *ngIf="paymentMethod === 'mobile_money' || paymentMethod === 'card'" class="fees-note">
+                <i class="fas fa-shield-alt"></i>
+                Aucun frais supplémentaire AfrikMode — le montant à payer est exactement
+                celui du récapitulatif. Des frais de traitement de l'opérateur peuvent
+                être affichés par FedaPay avant validation.
+              </p>
+            </div>
+
+            <div class="terms-checkbox">
+              <label>
+                <input type="checkbox" [(ngModel)]="acceptTerms" required>
+                <span>
+                  J'accepte les
+                  <a routerLink="/terms" target="_blank">conditions générales</a>
+                  et la
+                  <a routerLink="/privacy" target="_blank">politique de confidentialité</a>
+                </span>
+              </label>
+            </div>
+  
+            <div class="step-actions">
+              <button class="btn btn-outline" (click)="previousStep()">
+                <i class="fas fa-arrow-left"></i>
+                Retour
+              </button>
+              <button class="btn btn-primary"
+                      [disabled]="isProcessing || !acceptTerms"
+                      (click)="submitOrderFromShippingStep()">
+                <span *ngIf="!isProcessing">
+                  <i class="fas fa-lock"></i>
+                  Paiement
+                </span>
+                <span *ngIf="isProcessing">
+                  <i class="fas fa-spinner fa-spin"></i>
+                  Traitement...
+                </span>
+              </button>
+            </div>
+          </div>
+  
+        </div>
+  
+        <!-- Right Side - Order Summary -->
+        <div class="order-summary-section">
+          <div class="order-summary">
+            <h3>Récapitulatif</h3>
+  
+            <!-- Cart Items -->
+            <div class="summary-items">
+              <div *ngFor="let item of cartItems" class="summary-item">
+                <img [src]="item.image" [alt]="item.name">
+                <div class="item-details">
+                  <h4>{{ item.name }}</h4>
+                  <p>Quantité: {{ item.quantity }}</p>
+                </div>
+                <div class="item-price">
+                  {{ (item.price * item.quantity) | number }} FCFA
+                </div>
+              </div>
+            </div>
+  
+            <!-- Price Breakdown -->
+            <div class="summary-totals">
+              <div class="total-row">
+                <span>Sous-total</span>
+                <span>{{ getSubtotal() | number }} FCFA</span>
+              </div>
+              <div class="total-row">
+                <span>Livraison</span>
+                <span>{{ getShippingCost() === 0 ? 'Gratuit' : (getShippingCost() | number) + ' FCFA' }}</span>
+              </div>
+              <div *ngIf="getDiscount() > 0" class="total-row discount-row">
+                <span>
+                  <i class="fas fa-tag"></i> Code promo
+                  <span *ngIf="appliedCoupon" class="coupon-code-badge">{{ appliedCoupon.code }}</span>
+                </span>
+                <span class="discount-value">-{{ getDiscount() | number }} FCFA</span>
+              </div>
+              <div class="total-row total">
+                <span>Total</span>
+                <span>{{ getTotal() | number }} FCFA</span>
+              </div>
+            </div>
+
+            <!-- Code Promo -->
+            <div class="coupon-section">
+              <div *ngIf="!appliedCoupon">
+                <label><i class="fas fa-tag"></i> Code promo</label>
+                <div class="coupon-input-group">
+                  <input type="text" [(ngModel)]="couponCode" name="couponCode"
+                         placeholder="Entrez votre code" class="coupon-input"
+                         (keyup.enter)="applyCoupon()">
+                  <button class="btn btn-outline btn-sm" (click)="applyCoupon()" [disabled]="isApplyingCoupon">
+                    <i *ngIf="isApplyingCoupon" class="fas fa-spinner fa-spin"></i>
+                    <span *ngIf="!isApplyingCoupon">Appliquer</span>
+                  </button>
+                </div>
+                <small *ngIf="couponError" class="coupon-error">{{ couponError }}</small>
+              </div>
+              <div *ngIf="appliedCoupon" class="applied-coupon">
+                <i class="fas fa-check-circle"></i>
+                Code <strong>{{ appliedCoupon.code }}</strong> appliqué (-{{ appliedCoupon.discount_amount | number }} FCFA)
+                <button class="btn-remove-coupon" (click)="removeCoupon()">
+                  <i class="fas fa-times"></i>
+                </button>
+              </div>
+            </div>
+  
+            <!-- Security -->
+            <div class="security-badge">
+              <i class="fas fa-lock"></i>
+              <span>Paiement 100% sécurisé</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

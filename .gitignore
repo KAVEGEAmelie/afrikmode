@@ -1,0 +1,38 @@
+# ===== Secrets (NE JAMAIS COMMITER) =====
+.env
+*.env
+config.env
+backend/config.env
+backend/firebase-service-account.json
+**/firebase-service-account.json
+
+# ===== Dépendances =====
+node_modules/
+**/node_modules/
+
+# ===== Builds =====
+dist/
+**/dist/
+.angular/
+**/.angular/
+build/
+
+# ===== Uploads & fichiers générés =====
+backend/uploads/
+backend/logs/
+*.log
+logs/
+
+# ===== IDE / OS =====
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# ===== Divers =====
+coverage/
+.nyc_output/
+tmp/
+*.tmp
+.cache/

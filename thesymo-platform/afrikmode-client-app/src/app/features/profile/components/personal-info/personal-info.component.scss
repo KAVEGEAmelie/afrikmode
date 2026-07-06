@@ -1,0 +1,410 @@
+// src/app/features/profile/components/personal-info/personal-info.component.scss
+@use '../../styles/profile-shared' as *;
+
+.personal-info {
+  @include fade-in;
+
+  .section-header {
+    margin-bottom: $spacing-2xl;
+    @include page-header;
+  }
+
+// Messages d'état
+.loading-message, .error-message, .success-message {
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+
+.loading-message {
+  background: #e3f2fd;
+  color: #1976d2;
+  border: 1px solid #bbdefb;
+}
+
+.error-message {
+  background: #ffebee;
+  color: #c62828;
+  border: 1px solid #ffcdd2;
+}
+
+.success-message {
+  background: #e8f5e8;
+  color: #2e7d32;
+  border: 1px solid #c8e6c9;
+}
+
+// Photo de profil
+.photo-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.avatar-circle {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+  
+  &:hover {
+    transform: scale(1.05);
+  }
+}
+
+.photo-overlay {
+  transition: opacity 0.2s ease;
+}
+
+.avatar-circle:hover .photo-overlay {
+  opacity: 1;
+}
+
+  .personal-info-form {
+    @include section-card;
+    padding: $spacing-2xl;
+
+    // Photo de profil
+    .profile-photo-section {
+      padding: $spacing-2xl;
+      background: linear-gradient(135deg, $secondary-color 0%, $primary-dark 100%);
+      color: white;
+      border-radius: $radius-lg;
+      margin-bottom: $spacing-2xl;
+      position: relative;
+      overflow: hidden;
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+        animation: float 8s ease-in-out infinite;
+      }
+      
+      .photo-container {
+        display: flex;
+        align-items: center;
+        gap: $spacing-xl;
+        position: relative;
+        z-index: 2;
+
+        @include mobile-only {
+          flex-direction: column;
+          text-align: center;
+          gap: $spacing-lg;
+        }
+      }
+      
+      .avatar-circle {
+        position: relative;
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        overflow: hidden;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        cursor: pointer;
+        transition: all $transition-normal;
+        box-shadow: $shadow-lg;
+        
+        &:hover {
+          transform: scale(1.05);
+          
+          .photo-overlay {
+            opacity: 1;
+          }
+        }
+        
+        .avatar-img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        
+        .photo-overlay {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0, 0, 0, 0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          opacity: 0;
+          transition: opacity $transition-normal;
+          
+          i {
+            font-size: 1.5rem;
+            color: white;
+          }
+        }
+      }
+      
+      .photo-info {
+        flex: 1;
+        
+        h3 {
+          font-family: $font-family-heading;
+          font-size: 1.3rem;
+          font-weight: 600;
+          margin: 0 0 $spacing-sm 0;
+        }
+        
+        p {
+          font-size: 0.95rem;
+          opacity: 0.9;
+          margin: 0 0 $spacing-md 0;
+          line-height: 1.4;
+        }
+        
+        .btn {
+          @include button-secondary;
+          background: rgba(255, 255, 255, 0.2);
+          border-color: rgba(255, 255, 255, 0.3);
+          color: white;
+          backdrop-filter: blur(10px);
+
+          &:hover {
+            background: white;
+            color: $secondary-color;
+            transform: translateY(-2px);
+          }
+        }
+      }
+    }
+
+    // Sections de formulaire
+    .form-section {
+      margin-bottom: $spacing-2xl;
+      padding-bottom: $spacing-2xl;
+      border-bottom: 1px solid $border-light;
+
+      &:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+        padding-bottom: 0;
+      }
+
+      .form-section-title {
+        font-family: $font-family-heading;
+        font-size: 1.3rem;
+        font-weight: 600;
+        color: $text-primary;
+        margin: 0 0 $spacing-lg 0;
+        display: flex;
+        align-items: center;
+        gap: $spacing-sm;
+
+        &::before {
+          content: '';
+          width: 4px;
+          height: 24px;
+          background: linear-gradient(135deg, $primary-color 0%, $primary-dark 100%);
+          border-radius: 2px;
+        }
+      }
+
+      .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: $spacing-lg;
+        margin-bottom: $spacing-lg;
+
+        @include mobile-only {
+          grid-template-columns: 1fr;
+          gap: $spacing-md;
+        }
+
+        .form-group {
+          @include form-group;
+
+          &.full-width {
+            grid-column: 1 / -1;
+          }
+
+          label {
+            font-weight: 600;
+            color: $text-primary;
+            margin-bottom: $spacing-sm;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: $spacing-xs;
+
+            &::after {
+              content: '*';
+              color: $danger-color;
+              font-weight: 700;
+            }
+
+            &:not([for*="required"])::after {
+              display: none;
+            }
+          }
+
+          .form-control {
+            @include input-style;
+            font-size: 0.95rem;
+
+            &:focus {
+              border-color: $primary-color;
+              box-shadow: 0 0 0 3px rgba($primary-color, 0.1);
+            }
+
+            &.ng-invalid.ng-touched {
+              border-color: $danger-color;
+              box-shadow: 0 0 0 3px rgba($danger-color, 0.1);
+            }
+          }
+
+          .error-message {
+            color: $danger-color;
+            font-size: 0.8rem;
+            margin-top: $spacing-xs;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+
+            &::before {
+              content: '⚠';
+              font-size: 0.7rem;
+            }
+          }
+        }
+      }
+
+      // Grille des préférences
+      .preferences-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: $spacing-lg;
+
+        @include mobile-only {
+          grid-template-columns: 1fr;
+        }
+
+        .preference-item {
+          @include card-style;
+          padding: $spacing-lg;
+          display: flex;
+          align-items: center;
+          gap: $spacing-lg;
+
+          .preference-info {
+            flex: 1;
+
+            h4 {
+              font-family: $font-family-heading;
+              font-size: 1.1rem;
+              font-weight: 600;
+              color: $text-primary;
+              margin: 0 0 $spacing-xs 0;
+            }
+
+            p {
+              color: $text-secondary;
+              margin: 0;
+              font-size: 0.9rem;
+            }
+          }
+
+          .preference-control {
+            min-width: 150px;
+            @include input-style;
+            font-size: 0.9rem;
+          }
+        }
+      }
+    }
+
+    // Actions du formulaire
+    .form-actions {
+      display: flex;
+      gap: $spacing-md;
+      justify-content: flex-end;
+      padding-top: $spacing-xl;
+      border-top: 1px solid $border-light;
+      margin-top: $spacing-xl;
+
+      @include mobile-only {
+        flex-direction: column-reverse;
+        gap: $spacing-sm;
+      }
+
+      .btn {
+        @include button-outline;
+        padding: 12px 24px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        min-width: 140px;
+
+        @include mobile-only {
+          width: 100%;
+          justify-content: center;
+        }
+
+        &.btn-primary {
+          @include button-primary;
+          min-width: 200px;
+
+          @include mobile-only {
+            width: 100%;
+          }
+
+          &:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+          }
+
+          .loading {
+            display: flex;
+            align-items: center;
+            gap: $spacing-sm;
+
+            i {
+              animation: spin 1s linear infinite;
+            }
+          }
+        }
+
+        &.btn-outline {
+          @include button-outline;
+          color: $text-secondary;
+          border-color: $border-medium;
+
+          &:hover {
+            background: $bg-secondary;
+            border-color: $primary-color;
+            color: $primary-color;
+          }
+        }
+      }
+    }
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-20px) rotate(180deg);
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

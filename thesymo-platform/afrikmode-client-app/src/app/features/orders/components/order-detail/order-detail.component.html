@@ -1,0 +1,462 @@
+<!-- src/app/features/orders/components/order-detail/order-detail.component.html -->
+<div class="order-detail-page">
+
+    <!-- Loading State -->
+    @if (isLoading) {
+      <div class="loading-container">
+        <div class="spinner"></div>
+        <p>Chargement de la commande...</p>
+      </div>
+    }
+  
+    <!-- Error State -->
+    @if (error && !isLoading) {
+      <div class="error-container">
+        <i class="fas fa-exclamation-circle"></i>
+        <p>{{ error }}</p>
+        <button class="btn btn-primary" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i>
+          Retour aux commandes
+        </button>
+      </div>
+    }
+  
+    <!-- Order Detail -->
+    @if (order && !isLoading) {
+      <div class="order-detail-content">
+      
+      <!-- Header -->
+      <div class="detail-header">
+        <button class="back-btn" (click)="goBack()">
+          <i class="fas fa-arrow-left"></i>
+          Retour
+        </button>
+  
+        <div class="header-info">
+          <h1>Commande {{ order.order_number }}</h1>
+          <div class="header-meta">
+            <span class="date">
+              <i class="fas fa-calendar"></i>
+              {{ order.created_at | date:'dd/MM/yyyy à HH:mm' }}
+            </span>
+            <span class="status-badge" 
+                  [style.background-color]="getStatusColor(order.status) + '20'"
+                  [style.color]="getStatusColor(order.status)"
+                  [style.border-color]="getStatusColor(order.status)">
+              {{ getStatusLabel(order.status) }}
+            </span>
+          </div>
+        </div>
+  
+        <div class="header-actions">
+          @if (canContinuePayment()) {
+            <button class="btn btn-warning"
+                    [disabled]="isContinuingPayment"
+                    (click)="continuePayment()">
+              <i class="fas" [class.fa-spinner]="isContinuingPayment" [class.fa-spin]="isContinuingPayment" [class.fa-credit-card]="!isContinuingPayment"></i>
+              {{ isContinuingPayment ? 'Redirection...' : 'Continuer le paiement' }}
+            </button>
+          }
+          @if (canTrack()) {
+            <button class="btn btn-outline" (click)="trackOrder()">
+              <i class="fas fa-map-marker-alt"></i>
+              Suivre la commande
+            </button>
+          }
+          @if (order.payment_status === 'paid') {
+            <button class="btn btn-outline" (click)="downloadInvoice()">
+              <i class="fas fa-file-download"></i>
+              Facture
+            </button>
+          }
+          <button class="btn btn-outline no-print" (click)="printOrder()">
+            <i class="fas fa-print"></i>
+            Imprimer
+          </button>
+        </div>
+      </div>
+  
+      <!-- Main Content Grid -->
+      <div class="detail-grid">
+        
+        <!-- Left Column -->
+        <div class="detail-main">
+          
+          <!-- Order Items -->
+          @if (order.items) {
+            <div class="detail-card">
+              <h2>
+                <i class="fas fa-shopping-bag"></i>
+                Articles commandés ({{ order.items.length }})
+              </h2>
+    
+              <div class="items-list">
+                @for (item of order.items; track item.id || $index) {
+                  <div class="order-item">
+                <img [src]="item.product.image_url || 'assets/images/product-placeholder.jpg'" 
+                     [alt]="item.product.name || 'Image du produit'" 
+                     [title]="item.product.name || 'Image du produit'"
+                     alt="Image du produit">
+                
+                    <div class="item-details">
+                      <h3>{{ item.product.name }}</h3>
+                      <div class="item-meta">
+                        @if (item.variant) {
+                          <span>Variante: {{ item.variant.name }}</span>
+                        }
+                        <span>Quantité: {{ item.quantity }}</span>
+                        <span>Prix unitaire: {{ item.unit_price | number }} {{ order.currency }}</span>
+                      </div>
+                      <div class="item-status">
+                        Statut: <strong>{{ item.status }}</strong>
+                      </div>
+                    </div>
+      
+                    <div class="item-price">
+                      {{ item.total_price | number }} {{ order.currency }}
+                    </div>
+                  </div>
+                }
+              </div>
+    
+              <div class="items-actions">
+                @if (order.status === 'delivered') {
+                  <button class="btn btn-primary" (click)="reorder()">
+                    <i class="fas fa-redo"></i>
+                    Recommander ces articles
+                  </button>
+                }
+              </div>
+            </div>
+          }
+  
+          <!-- Shipping Address -->
+          @if (order.shipping_address) {
+            <div class="detail-card">
+              <h2>
+                <i class="fas fa-map-marker-alt"></i>
+                Adresse de livraison
+              </h2>
+    
+              @if (order.shipping_address) {
+                <div class="address-info">
+                  <p><strong>{{ order.shipping_address.first_name || '' }} {{ order.shipping_address.last_name || '' }}</strong></p>
+                  <p>{{ order.shipping_address.address_line_1 || 'Non renseigné' }}</p>
+                  @if (order.shipping_address.address_line_2) {
+                    <p>{{ order.shipping_address.address_line_2 }}</p>
+                  }
+                  <p>{{ order.shipping_address.city || 'Non renseigné' }}, {{ order.shipping_address.postal_code || 'Non renseigné' }}</p>
+                  <p>{{ order.shipping_address.country || 'Non renseigné' }}</p>
+                  @if (order.shipping_address.phone) {
+                    <p class="contact-info">
+                      <i class="fas fa-phone"></i>
+                      {{ order.shipping_address.phone }}
+                    </p>
+                  }
+                  @if (order.shipping_address.email) {
+                    <p class="contact-info">
+                      <i class="fas fa-envelope"></i>
+                      {{ order.shipping_address.email }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          }
+  
+          <!-- Tracking Info -->
+          @if (order.tracking_info) {
+            <div class="detail-card">
+              <h2>
+                <i class="fas fa-truck"></i>
+                Informations de suivi
+              </h2>
+    
+              <div class="tracking-info">
+                @if (order.tracking_info.carrier) {
+                  <div class="tracking-row">
+                    <span>Transporteur:</span>
+                    <strong>{{ order.tracking_info.carrier || '' }}</strong>
+                  </div>
+                }
+                @if (order.tracking_info.tracking_number) {
+                  <div class="tracking-row">
+                    <span>Numéro de suivi:</span>
+                    <strong>{{ order.tracking_info.tracking_number || '' }}</strong>
+                  </div>
+                }
+                @if (order.tracking_info.estimated_delivery) {
+                  <div class="tracking-row">
+                    <span>Livraison estimée:</span>
+                    <strong>{{ order.tracking_info.estimated_delivery | date:'dd/MM/yyyy' }}</strong>
+                  </div>
+                }
+                @if (order.tracking_info.tracking_url) {
+                  <a [href]="order.tracking_info.tracking_url || '#'" 
+                     target="_blank"
+                     class="tracking-link">
+                    <i class="fas fa-external-link-alt"></i>
+                    Suivre en ligne
+                  </a>
+                }
+              </div>
+
+              <!-- Tracking Timeline -->
+              @if (order.tracking_info.updates && (order.tracking_info.updates.length || 0) > 0) {
+                <div class="tracking-timeline">
+                  @for (update of order.tracking_info.updates; track update?.date || $index) {
+                    <div class="timeline-item">
+                      <div class="timeline-dot"></div>
+                      <div class="timeline-content">
+                        <div class="timeline-date">
+                          {{ update?.date | date:'dd/MM/yyyy HH:mm' }}
+                        </div>
+                        <div class="timeline-status">{{ update?.status || '' }}</div>
+                        <div class="timeline-description">{{ update?.description || '' }}</div>
+                        @if (update?.location) {
+                          <div class="timeline-location">
+                            <i class="fas fa-map-pin"></i>
+                            {{ update?.location }}
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+  
+          <!-- Notes -->
+          @if (order.notes) {
+            <div class="detail-card">
+              <h2>
+                <i class="fas fa-sticky-note"></i>
+                Notes
+              </h2>
+              <p class="notes-content">{{ order.notes }}</p>
+            </div>
+          }
+        </div>
+  
+        <!-- Right Column - Summary -->
+        <div class="detail-sidebar">
+          
+          <!-- Order Summary -->
+          <div class="detail-card summary-card">
+            <h2>Récapitulatif</h2>
+  
+            <div class="summary-rows">
+              <div class="summary-row">
+                <span>Sous-total</span>
+                <span>{{ order.subtotal | number }} {{ order.currency }}</span>
+              </div>
+              <div class="summary-row">
+                <span>Livraison</span>
+                <span>{{ order.shipping_cost | number }} {{ order.currency }}</span>
+              </div>
+              <div class="summary-row">
+                <span>Taxes</span>
+                <span>{{ order.tax_amount | number }} {{ order.currency }}</span>
+              </div>
+              @if (order.discount_amount != null && order.discount_amount > 0) {
+                <div class="summary-row discount">
+                  <span>Réduction</span>
+                  <span>-{{ order.discount_amount | number }} {{ order.currency }}</span>
+                </div>
+              }
+              <div class="summary-row total">
+                <span>Total</span>
+                <span>{{ order.total | number }} {{ order.currency }}</span>
+              </div>
+            </div>
+          </div>
+  
+          <!-- Payment Info -->
+          <div class="detail-card">
+            <h2>Paiement</h2>
+            
+            <div class="payment-details">
+              @if (order.payment_method) {
+                <div class="payment-row">
+                  <span>Méthode:</span>
+                  <strong>{{ order.payment_method }}</strong>
+                </div>
+              }
+              @if (order.payment_status) {
+                <div class="payment-row">
+                  <span>Statut:</span>
+                  <span class="payment-status" 
+                        [class.paid]="getEffectivePaymentStatus(order) === 'paid'"
+                        [class.pending]="getEffectivePaymentStatus(order) === 'pending'"
+                        [class.failed]="getEffectivePaymentStatus(order) === 'failed'">
+                    {{ getPaymentStatusLabel(getEffectivePaymentStatus(order)) }}
+                  </span>
+                </div>
+              }
+              @if (order.payment_provider) {
+                <div class="payment-row">
+                  <span>Fournisseur:</span>
+                  <strong>{{ order.payment_provider }}</strong>
+                </div>
+              }
+            </div>
+          </div>
+  
+          <!-- Actions -->
+          <div class="detail-card actions-card">
+            <h2>Actions</h2>
+  
+            <div class="action-buttons">
+              @if (canContinuePayment()) {
+                <button class="btn btn-warning-full"
+                        [disabled]="isContinuingPayment"
+                        (click)="continuePayment()">
+                  <i class="fas" [class.fa-spinner]="isContinuingPayment" [class.fa-spin]="isContinuingPayment" [class.fa-credit-card]="!isContinuingPayment"></i>
+                  {{ isContinuingPayment ? 'Redirection...' : 'Continuer le paiement' }}
+                </button>
+              }
+
+              @if (canConfirmDelivery()) {
+                <button class="btn btn-success-full" (click)="confirmDelivery()">
+                  <i class="fas fa-check"></i>
+                  Confirmer la réception
+                </button>
+                <p class="confirmation-info">
+                  <i class="fas fa-info-circle"></i>
+                  En confirmant, vous autorisez le transfert de 90% au vendeur (après 7 jours)
+                </p>
+              }
+  
+              @if (order.confirmed_at) {
+                <div class="confirmed-badge">
+                  <i class="fas fa-check-circle"></i>
+                  <span>Livraison confirmée le {{ order.confirmed_at | date:'dd/MM/yyyy' }}</span>
+                </div>
+              }
+
+              @if (canReturn()) {
+                <button class="btn btn-outline-full" (click)="openReturnModal()">
+                  <i class="fas fa-undo"></i>
+                  Demander un retour
+                </button>
+              }
+  
+              @if (canCancel()) {
+                <button class="btn btn-danger-full" (click)="openCancelModal()">
+                  <i class="fas fa-times"></i>
+                  Annuler la commande
+                </button>
+              }
+  
+              <button class="btn btn-outline-full" (click)="reorder()">
+                <i class="fas fa-redo"></i>
+                Recommander
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      </div>
+    }
+  
+    <!-- Cancel Modal -->
+    @if (showCancelModal) {
+      <div class="modal-overlay" (click)="closeCancelModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Annuler la commande</h3>
+            <button class="close-btn" (click)="closeCancelModal()" title="Fermer">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+    
+          <div class="modal-body">
+            <p>Êtes-vous sûr de vouloir annuler cette commande ?</p>
+            
+            <div class="form-group">
+              <label for="cancelReason">Raison de l'annulation *</label>
+              <textarea id="cancelReason" 
+                        [(ngModel)]="cancelReason" 
+                        rows="4"
+                        placeholder="Expliquez pourquoi vous annulez cette commande..."></textarea>
+            </div>
+          </div>
+    
+          <div class="modal-footer">
+            <button class="btn btn-outline" (click)="closeCancelModal()">
+              Fermer
+            </button>
+            <button class="btn btn-danger" 
+                    [disabled]="isCancelling || !cancelReason.trim()"
+                    (click)="confirmCancel()">
+              @if (!isCancelling) {
+                <span>Confirmer l'annulation</span>
+              }
+              @if (isCancelling) {
+                <span>
+                  <i class="fas fa-spinner fa-spin"></i>
+                  Annulation...
+                </span>
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Confirm Delivery Modal -->
+    @if (showConfirmModal) {
+      <div class="modal-overlay" (click)="closeConfirmModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Confirmer la réception</h3>
+            <button class="close-btn" (click)="closeConfirmModal()" title="Fermer">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+    
+          <div class="modal-body">
+            <div class="confirm-info">
+              <i class="fas fa-info-circle"></i>
+              <p>En confirmant la réception :</p>
+              <ul>
+                <li>✅ Vous certifiez avoir reçu votre commande</li>
+                <li>💰 Le vendeur recevra 90% du montant ({{ (order?.total || 0) * 0.9 | number }} {{ order?.currency }})</li>
+                <li>⏱️ Les fonds seront disponibles pour retrait après 7 jours</li>
+                <li>📊 La plateforme perçoit 10% de commission ({{ (order?.total || 0) * 0.1 | number }} {{ order?.currency }})</li>
+              </ul>
+            </div>
+            
+            <div class="form-group">
+              <label for="deliveryNotes">Commentaire (optionnel)</label>
+              <textarea id="deliveryNotes" 
+                        [(ngModel)]="deliveryNotes" 
+                        rows="3"
+                        placeholder="Votre avis sur la livraison..."></textarea>
+            </div>
+          </div>
+    
+          <div class="modal-footer">
+            <button class="btn btn-outline" (click)="closeConfirmModal()">
+              Annuler
+            </button>
+            <button class="btn btn-success" 
+                    [disabled]="isConfirming"
+                    (click)="submitConfirmDelivery()">
+              @if (!isConfirming) {
+                <span>✅ Confirmer la réception</span>
+              }
+              @if (isConfirming) {
+                <span>
+                  <i class="fas fa-spinner fa-spin"></i>
+                  Confirmation...
+                </span>
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+  
+  </div>

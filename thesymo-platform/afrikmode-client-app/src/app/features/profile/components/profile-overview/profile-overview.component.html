@@ -1,0 +1,114 @@
+<!-- src/app/features/profile/components/profile-overview/profile-overview.component.html -->
+<div class="profile-overview">
+  
+  <!-- Loading state -->
+  @if (loading) {
+    <div class="loading-message">
+      <i class="fas fa-spinner fa-spin"></i>
+      Chargement des données...
+    </div>
+  }
+  
+  <!-- Error state -->
+  @if (errorMessage) {
+    <div class="error-message">
+      <i class="fas fa-exclamation-triangle"></i>
+      {{ errorMessage }}
+    </div>
+  }
+  
+  <!-- Content -->
+  @if (!loading && !errorMessage) {
+    <div class="content">
+      <div class="welcome-banner">
+        <h1>Bienvenue, <span class="highlight">{{ user?.name || 'Utilisateur' }}</span> !</h1>
+        <p>Retrouvez ici l'essentiel de votre compte</p>
+      </div>
+
+      <!-- Stats Cards -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon orders">
+        <i class="fas fa-shopping-bag"></i>
+      </div>
+      <div class="stat-info">
+        <h3>{{ user?.totalOrders || 0 }}</h3>
+        <p>Commandes totales</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon spent">
+        <i class="fas fa-coins"></i>
+      </div>
+      <div class="stat-info">
+        <h3>{{ (user?.totalSpent || 0) | number }} {{ user?.currency || 'FCFA' }}</h3>
+        <p>Total dépensé</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon member">
+        <i class="fas fa-calendar"></i>
+      </div>
+      <div class="stat-info">
+        <h3>{{ user?.memberSince || 'Date inconnue' }}</h3>
+        <p>Membre depuis</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Links -->
+  <div class="section">
+    <h2>Accès rapide</h2>
+    <div class="quick-links-grid">
+      @for (link of quickLinks; track link.title) {
+        <div class="quick-link-card" 
+             (click)="navigateTo(link.path)">
+        <div class="link-icon" [style.background-color]="link.color + '20'">
+          <i class="fas" [class]="'fas ' + link.icon" [style.color]="link.color"></i>
+        </div>
+        <h3>{{ link.title }}</h3>
+        <p>{{ link.description }}</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Recent Orders -->
+  <div class="section">
+    <div class="section-header">
+      <h2>Commandes récentes</h2>
+      <button class="btn-text" (click)="viewAllOrders()">
+        Voir tout
+        <i class="fas fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <div class="orders-list">
+      @for (order of recentOrders; track order.id) {
+        <div class="order-card">
+        <div class="order-info">
+          <div class="order-number">
+            <strong>{{ order.order_number }}</strong>
+            <span class="order-date">{{ order.date | date:'dd/MM/yyyy' }}</span>
+          </div>
+          <span class="order-items">{{ order.items_count }} article(s)</span>
+        </div>
+        <div class="order-status">
+          <span class="status-badge"
+                [style.background-color]="getStatusColor(order.status) + '20'"
+                [style.color]="getStatusColor(order.status)">
+            {{ getStatusLabel(order.status) }}
+          </span>
+        </div>
+        <div class="order-total">
+          <strong>{{ order.total | number }} FCFA</strong>
+        </div>
+        </div>
+      }
+    </div>
+  </div>
+    </div> <!-- End content div -->
+  }
+</div>

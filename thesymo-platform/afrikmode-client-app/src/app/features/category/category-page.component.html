@@ -1,0 +1,91 @@
+<div class="category-page">
+  <!-- Hero Banner -->
+  <section class="category-hero">
+    <div class="container">
+      <h1>{{ categoryTitle }}</h1>
+      <p>{{ categoryDescription }}</p>
+      <nav class="breadcrumb">
+        <a routerLink="/">Accueil</a>
+        <span>/</span>
+        <span>{{ categoryTitle }}</span>
+      </nav>
+    </div>
+  </section>
+
+  <!-- Products Grid -->
+  <section class="products-section">
+    <div class="container">
+      
+      <!-- Loading State -->
+      <div *ngIf="isLoading" class="loading-state">
+        <div class="spinner"></div>
+        <p>Chargement des produits...</p>
+      </div>
+
+      <!-- Products Count -->
+      <div *ngIf="!isLoading" class="products-header">
+        <h2>{{ products.length }} produit(s) trouvé(s)</h2>
+      </div>
+
+      <!-- Products Grid -->
+      <div *ngIf="!isLoading && products.length > 0" class="products-grid">
+        <div *ngFor="let product of products" class="product-card" [routerLink]="['/product', product.id]">
+          
+          <!-- Product Image -->
+          <div class="product-image">
+            <img 
+              [src]="product.image" 
+              [alt]="product.name"
+              loading="lazy"
+              (error)="$event.target.src='https://placehold.co/300x300?text=' + encodeText(product.name)">
+            
+            <!-- Badges -->
+            <div class="product-badges">
+              <span *ngIf="product.isNew" class="badge badge-new">Nouveau</span>
+              <span *ngIf="product.discount && product.discount > 0" class="badge badge-sale">
+                -{{ product.discount }}%
+              </span>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="product-actions">
+              <button 
+                class="action-btn"
+                (click)="addToWishlist(product, $event)"
+                title="Ajouter aux favoris">
+                <i class="fas fa-heart"></i>
+              </button>
+              <button 
+                class="action-btn"
+                (click)="addToCart(product, $event)"
+                title="Ajouter au panier">
+                <i class="fas fa-shopping-cart"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Product Info -->
+          <div class="product-info">
+            <p class="product-category">{{ product.category }}</p>
+            <h3 class="product-name">{{ product.name }}</h3>
+            <div class="product-price">
+              <span class="current-price">{{ product.price | currency:'XOF':'symbol':'1.0-0' }}</span>
+              <span *ngIf="product.oldPrice" class="old-price">
+                {{ product.oldPrice | currency:'XOF':'symbol':'1.0-0' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div *ngIf="!isLoading && products.length === 0" class="empty-state">
+        <i class="fas fa-box-open"></i>
+        <h3>Aucun produit trouvé</h3>
+        <p>Il n'y a pas encore de produits dans cette catégorie.</p>
+        <a routerLink="/shop" class="btn btn-primary">Voir tous les produits</a>
+      </div>
+
+    </div>
+  </section>
+</div>

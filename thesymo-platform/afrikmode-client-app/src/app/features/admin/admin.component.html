@@ -1,0 +1,21 @@
+<!-- src/app/features/admin/admin.component.html -->
+<div class="admin-container">
+  <!-- Sidebar -->
+  <app-admin-sidebar 
+    [collapsed]="false">
+  </app-admin-sidebar>
+
+  <!-- Main Content -->
+  <div class="admin-main">
+    <!-- Topbar -->
+    <app-admin-topbar 
+      (menuClick)="toggleSidenav()"
+      class="admin-topbar">
+    </app-admin-topbar>
+
+    <!-- Content -->
+    <div class="admin-content">
+      <router-outlet></router-outlet>
+    </div>
+  </div>
+</div>

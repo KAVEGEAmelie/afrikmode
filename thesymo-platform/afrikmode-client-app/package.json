@@ -1,0 +1,75 @@
+{
+  "name": "afrikmode-client-app",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "node --max-old-space-size=12288 --expose-gc ./node_modules/@angular/cli/bin/ng serve --port 4200 --host 0.0.0.0 --configuration development",
+    "start:poll": "node --max-old-space-size=12288 --expose-gc ./node_modules/@angular/cli/bin/ng serve --port 4200 --host 0.0.0.0 --configuration development --poll=2000",
+    "start:light": "node --max-old-space-size=6144 ./node_modules/@angular/cli/bin/ng serve --port 4200 --configuration development",
+    "start:prod": "node --max-old-space-size=12288 ./node_modules/@angular/cli/bin/ng serve --port 4200 --configuration production",
+    "build": "node --max-old-space-size=16384 ./node_modules/@angular/cli/bin/ng build",
+    "watch": "node --max-old-space-size=8192 ./node_modules/@angular/cli/bin/ng build --watch --configuration development",
+    "test": "ng test",
+    "clean": "rm -rf dist .angular .tsbuildinfo node_modules/.cache",
+    "clean:win": "if exist dist rmdir /s /q dist && if exist .angular rmdir /s /q .angular && if exist .tsbuildinfo del /q .tsbuildinfo && if exist node_modules\\.cache rmdir /s /q node_modules\\.cache"
+  },
+  "prettier": {
+    "printWidth": 100,
+    "singleQuote": true,
+    "overrides": [
+      {
+        "files": "*.html",
+        "options": {
+          "parser": "angular"
+        }
+      }
+    ]
+  },
+  "private": true,
+  "dependencies": {
+    "@angular/animations": "^20.3.2",
+    "@angular/cdk": "^20.2.5",
+    "@angular/common": "^20.3.0",
+    "@angular/compiler": "^20.3.0",
+    "@angular/core": "^20.3.0",
+    "@angular/forms": "^20.3.0",
+    "@angular/material": "^20.2.5",
+    "@angular/platform-browser": "^20.3.0",
+    "@angular/platform-browser-dynamic": "^20.3.2",
+    "@angular/router": "^20.3.0",
+    "@fortawesome/fontawesome-free": "^7.0.1",
+    "@ngrx/effects": "^20.0.1",
+    "@ngrx/entity": "^20.0.1",
+    "@ngrx/store": "^20.0.1",
+    "@ngrx/store-devtools": "^20.0.1",
+    "chart.js": "^4.5.1",
+    "jwt-decode": "^4.0.0",
+    "ng2-charts": "^8.0.0",
+    "ngx-color-picker": "^20.1.1",
+    "ngx-toastr": "^19.1.0",
+    "rxjs": "^7.8.1",
+    "socket.io-client": "^4.8.1",
+    "tslib": "^2.3.0",
+    "xlsx": "^0.18.5",
+    "zone.js": "~0.15.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^20.3.2",
+    "@angular/build": "^20.3.2",
+    "@angular/cli": "^20.3.2",
+    "@angular/compiler-cli": "^20.3.0",
+    "@tailwindcss/postcss": "^4.1.16",
+    "@types/jasmine": "~5.1.0",
+    "@types/socket.io-client": "^3.0.0",
+    "autoprefixer": "^10.4.21",
+    "jasmine-core": "~5.9.0",
+    "karma": "~6.4.0",
+    "karma-chrome-launcher": "~3.2.0",
+    "karma-coverage": "~2.2.0",
+    "karma-jasmine": "~5.1.0",
+    "karma-jasmine-html-reporter": "~2.1.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.0",
+    "typescript": "~5.9.2"
+  }
+}

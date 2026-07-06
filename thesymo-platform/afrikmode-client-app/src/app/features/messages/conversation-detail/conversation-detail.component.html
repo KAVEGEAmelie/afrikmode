@@ -1,0 +1,195 @@
+<div class="conversation-container">
+  <!-- Header -->
+  <div class="conversation-header">
+    <button mat-icon-button routerLink="/messages" class="back-btn">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+
+    @if (conversation) {
+      <div class="header-info">
+        <div class="vendor-avatar">
+          @if (conversation.vendor.avatar) {
+            <img [src]="conversation.vendor.avatar" [alt]="conversation.vendor.firstName">
+          } @else {
+            <div class="avatar-placeholder">{{ getInitials(conversation.vendor) }}</div>
+          }
+        </div>
+        <div class="vendor-details">
+          <div class="vendor-title-row">
+            <h2>{{ conversation.vendor.firstName }} {{ conversation.vendor.lastName }}</h2>
+            <span class="status-pill" [class]="conversation.status">
+              {{ conversation.status === 'active' ? 'Active' : conversation.status === 'closed' ? 'Fermee' : 'Archivee' }}
+            </span>
+          </div>
+          @if (conversation.product) {
+            <span class="product-name"><mat-icon>shopping_bag</mat-icon> {{ conversation.product.name }}</span>
+          }
+        </div>
+      </div>
+    }
+
+    <div class="header-actions">
+      <button mat-icon-button [matMenuTriggerFor]="menu" title="Options" class="menu-btn">
+        <mat-icon>more_vert</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu">
+        <button mat-menu-item (click)="archiveConversation()">
+          <mat-icon>archive</mat-icon>
+          <span>Archiver</span>
+        </button>
+        <button mat-menu-item (click)="closeConversation()">
+          <mat-icon>close</mat-icon>
+          <span>Fermer</span>
+        </button>
+        <button mat-menu-item (click)="deleteConversation()" class="delete-option">
+          <mat-icon>delete</mat-icon>
+          <span>Supprimer</span>
+        </button>
+      </mat-menu>
+    </div>
+  </div>
+
+  <!-- Product Info (if exists) -->
+  @if (conversation?.product) {
+    <div class="product-banner">
+      <img [src]="conversation.product.image" [alt]="conversation.product.name">
+      <div class="product-info">
+        <mat-icon>shopping_bag</mat-icon>
+        <span>Conversation a propos de <strong>{{ conversation.product.name }}</strong></span>
+      </div>
+    </div>
+  }
+
+  <!-- Messages -->
+  <div class="messages-area" #messagesContainer>
+    @if (isLoading) {
+      <div class="loading-spinner">
+        <mat-spinner diameter="40"></mat-spinner>
+        <p>Chargement des messages...</p>
+      </div>
+    }
+
+    @if (!isLoading && messages.length === 0) {
+      <div class="empty-messages">
+        <mat-icon>chat_bubble_outline</mat-icon>
+        <p>Aucun message pour le moment</p>
+      </div>
+    }
+
+    @if (!isLoading && messages.length > 0) {
+      @for (message of messages; track message.id; let i = $index) {
+        <!-- Date separator -->
+        @if (shouldShowDateSeparator(i)) {
+          <div class="date-separator">
+            <span>{{ getMessageDate(message.createdAt) }}</span>
+          </div>
+        }
+
+        <!-- Message -->
+        <div class="message" [class.my-message]="isMyMessage(message)" [class.their-message]="!isMyMessage(message)">
+          <div class="message-content">
+            @if (!isMyMessage(message)) {
+              <div class="message-avatar">
+                @if (conversation?.vendor.avatar) {
+                  <img [src]="conversation.vendor.avatar" [alt]="conversation.vendor.firstName">
+                } @else {
+                  <div class="avatar-mini">{{ getInitials(conversation?.vendor) }}</div>
+                }
+              </div>
+            }
+            <div class="message-bubble">
+              @if (message.attachments && message.attachments.length > 0) {
+                <div class="message-attachments">
+                  @for (attachment of message.attachments; track attachment.url) {
+                    @if (isImage(attachment.type)) {
+                      <img [src]="attachment.url" [alt]="attachment.name" class="message-image" (click)="openImage(attachment.url)">
+                    } @else {
+                      <a [href]="attachment.url" target="_blank" class="message-file">
+                        <mat-icon>attach_file</mat-icon>
+                        <span>{{ attachment.name }}</span>
+                      </a>
+                    }
+                  }
+                </div>
+              }
+              @if (message.content) {
+                <p>{{ message.content }}</p>
+              }
+              <div class="message-meta">
+                <span class="message-time">{{ getMessageTime(message.createdAt) }}</span>
+                @if (isMyMessage(message)) {
+                  @if (message.is_read) {
+                    <mat-icon class="read-indicator read">done_all</mat-icon>
+                  } @else {
+                    <mat-icon class="read-indicator">done</mat-icon>
+                  }
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Input Area -->
+  <div class="input-area">
+    @if (selectedFiles.length > 0) {
+      <div class="files-preview">
+        @for (file of selectedFiles; track file.name; let i = $index) {
+          <div class="file-preview">
+            @if (file.type.startsWith('image/')) {
+              <img [src]="getFilePreview(file)" [alt]="file.name">
+            } @else {
+              <div class="file-icon">
+                <mat-icon>attach_file</mat-icon>
+                <span>{{ file.name }}</span>
+              </div>
+            }
+            <button mat-icon-button class="remove-file" (click)="removeFile(i)">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <div class="input-controls">
+      <input
+        type="file"
+        #fileInput
+        (change)="onFileSelected($event)"
+        accept="image/*,.pdf,.doc,.docx"
+        multiple
+        style="display: none;"
+      />
+      <button mat-icon-button (click)="fileInput.click()" title="Joindre un fichier" class="attach-btn">
+        <mat-icon>attach_file</mat-icon>
+      </button>
+
+      <mat-form-field appearance="outline" class="message-input">
+        <textarea
+          matInput
+          [(ngModel)]="newMessage"
+          placeholder="Écrivez votre message..."
+          rows="1"
+          (keydown.enter)="$event.preventDefault(); !$event.shiftKey && sendMessage()"
+          (input)="adjustTextareaHeight($event)"
+        ></textarea>
+      </mat-form-field>
+
+      <button
+        mat-mini-fab
+        (click)="sendMessage()"
+        [disabled]="(!newMessage.trim() && selectedFiles.length === 0) || isSending"
+        class="send-button"
+      >
+        @if (isSending) {
+          <mat-spinner diameter="20"></mat-spinner>
+        } @else {
+          <mat-icon>send</mat-icon>
+        }
+      </button>
+    </div>
+  </div>
+</div>

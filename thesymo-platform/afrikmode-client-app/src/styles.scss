@@ -1,0 +1,461 @@
+// src/styles.scss
+
+// Import Google Material Icons
+@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+// Import Font Awesome
+@import '@fortawesome/fontawesome-free/css/all.min.css';
+
+// Reset global
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  background-color: #f8f9fa;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  overflow-y: scroll;
+  overflow-x: hidden;
+}
+
+* {
+  &:not(.no-transition) {
+    transition: opacity 0.2s ease-in-out;
+  }
+}
+
+// Styles pour le lazy loading des images
+img {
+  &.lazy-loading {
+    opacity: 0.5;
+    filter: blur(5px);
+    transition: opacity 0.3s ease-in-out, filter 0.3s ease-in-out;
+  }
+
+  &.lazy-loaded {
+    opacity: 1;
+    filter: blur(0);
+  }
+
+  &.lazy-error {
+    opacity: 0.3;
+  }
+}
+
+// Scrollbar personnalisée
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+// Override Material styles
+.mat-mdc-card {
+  border-radius: 12px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+}
+
+.mat-mdc-chip {
+  border-radius: 16px !important;
+}
+
+// ============= FIX POUR LES OVERLAYS MATERIAL =============
+
+// Container principal des overlays
+.cdk-overlay-container {
+  position: fixed !important;
+  z-index: 10000 !important; /* Bien au-dessus du vendor-fullscreen (999) */
+  pointer-events: none !important;
+}
+
+// Position des overlays
+.cdk-overlay-connected-position-bounding-box {
+  position: absolute !important;
+  z-index: 10000 !important;
+}
+
+// ============= BACKDROPS (FONDS SOMBRES) =============
+
+.cdk-overlay-backdrop {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  pointer-events: auto !important;
+
+  // Backdrop transparent (pour les menus normaux)
+  &.cdk-overlay-transparent-backdrop {
+    z-index: 10000 !important;
+    background-color: transparent !important;
+  }
+
+  // Backdrop sombre (pour les dialogs)
+  &.cdk-overlay-dark-backdrop {
+    z-index: 10010 !important; /* Au-dessus du container */
+    background-color: rgba(0, 0, 0, 0.5) !important;
+  }
+
+  // Backdrop pour les dialogs de catégories
+  &.category-dialog-backdrop {
+    z-index: 10010 !important; /* Même niveau que dark-backdrop */
+    background-color: rgba(0, 0, 0, 0.6) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    backdrop-filter: blur(4px) !important;
+  }
+
+  // Backdrop pour les dialogs de promotion (vendor marketing)
+  &.promotion-dialog-backdrop {
+    z-index: 10010 !important;
+    background-color: rgba(0, 0, 0, 0.6) !important;
+    -webkit-backdrop-filter: blur(4px) !important;
+    backdrop-filter: blur(4px) !important;
+  }
+}
+
+// ============= PANES (CONTENEURS D'OVERLAYS) =============
+
+.cdk-overlay-pane {
+  pointer-events: auto !important;
+  position: absolute !important;
+  z-index: 10020 !important; /* IMPORTANT: Au-dessus du backdrop (10010) */
+
+  // Menus normaux (profile, notifications, etc.) - même z-index élevé
+  &:not(:has(.mat-mdc-dialog-container)):not(:has(.category-dialog-panel)) {
+    z-index: 10020 !important; /* Au-dessus du backdrop */
+  }
+
+  // Dialogs Material standards
+  &:has(.mat-mdc-dialog-container) {
+    position: fixed !important;
+    z-index: 10020 !important; /* Au-dessus du backdrop (10010) */
+  }
+
+  // Dialogs de catégories - Z-INDEX CRITIQUE !
+  &:has(.category-dialog-panel) {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    z-index: 10020 !important; /* Au-dessus du backdrop (10010) */
+  }
+
+  // Dialogs de promotion (vendor marketing)
+  &:has(.promotion-dialog-panel) {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    z-index: 10020 !important;
+  }
+}
+
+// ============= MENUS MATERIAL =============
+
+.mat-mdc-menu-panel {
+  z-index: 1001 !important;
+  max-width: 400px !important;
+  pointer-events: auto !important;
+  background: white !important;
+  
+  &.profile-menu {
+    min-width: 320px !important;
+  }
+}
+
+// ============= DIALOGS DE CATÉGORIES =============
+
+.category-dialog-panel {
+  z-index: 1100 !important; // ← CRITIQUE: Plus élevé que le backdrop
+  position: relative !important;
+  pointer-events: auto !important;
+  display: block !important;
+  
+  // Container Material du dialog
+  .mat-mdc-dialog-container {
+    border-radius: 16px !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
+    overflow: visible !important;
+    z-index: 1100 !important;
+    position: relative !important;
+    pointer-events: auto !important;
+    background: white !important;
+    max-height: 90vh !important;
+    
+    // Surface du dialog
+    .mdc-dialog__surface {
+      border-radius: 16px !important;
+      overflow: visible !important;
+      pointer-events: auto !important;
+      background: white !important;
+      position: relative !important;
+    }
+  }
+}
+
+// ============= DIALOGS DE PROMOTION (VENDOR MARKETING) =============
+
+.promotion-dialog-panel {
+  z-index: 1100 !important;
+  position: relative !important;
+  pointer-events: auto !important;
+  display: block !important;
+  
+  // Container Material du dialog
+  .mat-mdc-dialog-container {
+    border-radius: 16px !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3) !important;
+    overflow: visible !important;
+    z-index: 1100 !important;
+    position: relative !important;
+    pointer-events: auto !important;
+    background: white !important;
+    max-height: 90vh !important;
+    
+    // Surface du dialog
+    .mdc-dialog__surface {
+      border-radius: 16px !important;
+      overflow: visible !important;
+      pointer-events: auto !important;
+      background: white !important;
+      position: relative !important;
+    }
+  }
+}
+
+// ============= TOUS LES DIALOGS MATERIAL =============
+
+.mat-mdc-dialog-container {
+  position: relative !important;
+  z-index: 1 !important; /* Z-index relatif au parent (.cdk-overlay-pane) */
+  pointer-events: auto !important;
+  background: white !important;
+
+  .mdc-dialog__surface {
+    border-radius: 12px !important;
+    pointer-events: auto !important;
+    background: white !important;
+    position: relative !important;
+    z-index: 1 !important;
+  }
+  
+  // Contenu du dialog cliquable
+  .mat-mdc-dialog-content,
+  mat-dialog-content {
+    pointer-events: auto !important;
+    
+    // Tous les éléments à l'intérieur sont cliquables
+    * {
+      pointer-events: auto !important;
+    }
+  }
+  
+  // Actions du dialog cliquables
+  .mat-mdc-dialog-actions,
+  mat-dialog-actions {
+    pointer-events: auto !important;
+    
+    button {
+      pointer-events: auto !important;
+      cursor: pointer !important;
+      
+      &:not(:disabled) {
+        opacity: 1 !important;
+      }
+    }
+  }
+  
+  // Form fields cliquables
+  mat-form-field,
+  .mat-mdc-form-field {
+    pointer-events: auto !important;
+    
+    input,
+    textarea,
+    select,
+    .mat-mdc-select {
+      pointer-events: auto !important;
+      cursor: text !important;
+    }
+    
+    // Les overlays de select
+    .mat-mdc-select-trigger {
+      pointer-events: auto !important;
+      cursor: pointer !important;
+    }
+  }
+  
+  // Slide toggles cliquables
+  mat-slide-toggle,
+  .mat-mdc-slide-toggle {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
+}
+
+// ============= OVERLAYS DES SELECTS DANS LES DIALOGS =============
+
+.cdk-overlay-pane.mat-mdc-select-panel {
+  z-index: 10030 !important; // ← Plus élevé que les dialogs (10020)
+  pointer-events: auto !important;
+
+  .mat-mdc-option {
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
+}
+
+// ============= FIX SUPPLÉMENTAIRE POUR GARANTIR VISIBILITÉ =============
+
+// Forcer TOUS les overlays de dialog à être au-dessus du backdrop
+.cdk-overlay-pane:has(.mat-mdc-dialog-container) {
+  z-index: 10020 !important; /* CRITIQUE: Au-dessus du backdrop dark (10010) */
+  position: fixed !important;
+}
+
+// Alternative pour les navigateurs qui ne supportent pas :has()
+.cdk-global-overlay-wrapper {
+  z-index: 10020 !important;
+  pointer-events: none !important;
+
+  .cdk-overlay-pane {
+    pointer-events: auto !important;
+  }
+}
+
+// ============= CORRECTIONS SUPPLÉMENTAIRES =============
+
+// S'assurer que les inputs ne sont pas bloqués
+input, textarea, select, button {
+  &:not(:disabled) {
+    pointer-events: auto !important;
+  }
+}
+
+// Forcer le curseur correct
+.mat-mdc-form-field input,
+.mat-mdc-form-field textarea {
+  cursor: text !important;
+}
+
+.mat-mdc-button,
+.mat-mdc-raised-button,
+.mat-mdc-icon-button,
+button {
+  cursor: pointer !important;
+  
+  &:disabled {
+    cursor: not-allowed !important;
+  }
+}
+
+// Container global
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  width: 100%;
+}
+
+// ============= BADGE "NOUVEAU" (produits sans avis) =============
+.new-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #0f7b3f;
+  background-color: #e6f7ec;
+  border: 1px solid #b7e4c7;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+// ============= DEBUG (à retirer en production) =============
+// Décommentez ces lignes pour déboguer les z-index
+
+// .cdk-overlay-backdrop {
+//   border: 3px solid red !important;
+// }
+
+// .cdk-overlay-pane {
+//   border: 3px solid blue !important;
+// }
+
+// .category-dialog-panel {
+//   border: 3px solid green !important;
+// }
+
+// ============= SELECTS NATIFS — STYLE AFRIKMODE GLOBAL =============
+// Applique un design moderne (chevron doré, focus bordeaux) à toutes les
+// listes déroulantes natives de l'application. Les composants qui définissent
+// leur propre style de select le conservent (spécificité locale supérieure).
+
+select:not([multiple]):not(.mat-mdc-select) {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  padding: 10px 40px 10px 14px;
+  border: 1.5px solid #e3dcd2;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: #2C2C2C;
+  background-color: #fdfcfa;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%238B2E2E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease;
+
+  &:hover:not(:disabled):not(:focus) {
+    border-color: #D4AF37;
+    background-color: #fff;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #8B2E2E;
+    background-color: #fff;
+    box-shadow: 0 0 0 4px rgba(139, 46, 46, 0.1);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background-color: #f3f0eb;
+  }
+
+  option {
+    color: #2C2C2C;
+    background: #fff;
+  }
+}

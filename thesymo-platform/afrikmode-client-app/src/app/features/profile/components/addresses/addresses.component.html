@@ -1,0 +1,411 @@
+<!-- src/app/features/profile/components/addresses/addresses.component.html -->
+<div class="addresses-page">
+  
+  <div class="page-header">
+    <div class="header-content">
+      <h1>Mes adresses</h1>
+      <button class="btn" (click)="addNewAddress()">
+        <i class="fas fa-plus"></i>
+        Ajouter une adresse
+      </button>
+    </div>
+  </div>
+
+  <!-- Messages d'état -->
+  @if (loading) {
+    <div class="loading-message">
+      <i class="fas fa-spinner fa-spin"></i>
+      Chargement des adresses...
+    </div>
+  }
+  
+  @if (errorMessage) {
+    <div class="error-message">
+      <i class="fas fa-exclamation-triangle"></i>
+      {{ errorMessage }}
+    </div>
+  }
+  
+  @if (successMessage) {
+    <div class="success-message">
+      <i class="fas fa-check-circle"></i>
+      {{ successMessage }}
+    </div>
+  }
+
+  <!-- Formulaire d'édition d'adresse -->
+  @if (showEditForm && editingAddress) {
+    <div class="add-address-form">
+    <div class="form-header">
+      <h2>Modifier l'adresse</h2>
+      <button class="btn btn-secondary" (click)="cancelEditAddress()">
+        <i class="fas fa-times"></i>
+        Annuler
+      </button>
+    </div>
+    
+    <form class="address-form" (ngSubmit)="saveEditedAddress()">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit_type">Type d'adresse *</label>
+          <select id="edit_type" name="edit_type" [(ngModel)]="editingAddress.type" required>
+            <option value="shipping">Livraison</option>
+            <option value="billing">Facturation</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="edit_is_default">Adresse par défaut</label>
+          <input type="checkbox" id="edit_is_default" name="edit_is_default" [(ngModel)]="editingAddress.is_default">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit_first_name">Prénom *</label>
+          <input type="text" id="edit_first_name" name="edit_first_name" [(ngModel)]="editingAddress.first_name" required>
+        </div>
+        <div class="form-group">
+          <label for="edit_last_name">Nom *</label>
+          <input type="text" id="edit_last_name" name="edit_last_name" [(ngModel)]="editingAddress.last_name" required>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="edit_address_line_1">Adresse *</label>
+        <input type="text" id="edit_address_line_1" name="edit_address_line_1" [(ngModel)]="editingAddress.address_line_1" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="edit_address_line_2">Complément d'adresse</label>
+        <input type="text" id="edit_address_line_2" name="edit_address_line_2" [(ngModel)]="editingAddress.address_line_2">
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit_city">Ville *</label>
+          <input type="text" id="edit_city" name="edit_city" [(ngModel)]="editingAddress.city" required>
+        </div>
+        <div class="form-group">
+          <label for="edit_postal_code">Code postal</label>
+          <input type="text" id="edit_postal_code" name="edit_postal_code" [(ngModel)]="editingAddress.postal_code">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="edit_country">Pays *</label>
+          <select id="edit_country" name="edit_country" [(ngModel)]="editingAddress.country" required>
+            <option value="CI">Côte d'Ivoire</option>
+            <option value="SN">Sénégal</option>
+            <option value="ML">Mali</option>
+            <option value="BF">Burkina Faso</option>
+            <option value="NE">Niger</option>
+            <option value="TG">Togo</option>
+            <option value="BJ">Bénin</option>
+            <option value="CM">Cameroun</option>
+            <option value="FR">France</option>
+            <option value="US">États-Unis</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="edit_phone">Téléphone *</label>
+          <input type="tel" id="edit_phone" name="edit_phone" [(ngModel)]="editingAddress.phone" required>
+        </div>
+      </div>
+
+      <!-- Section Localisation GPS -->
+      <div class="location-section">
+        <h3><i class="fas fa-map-marked-alt"></i> Localisation GPS (optionnelle)</h3>
+        <p class="location-help">Modifiez ou ajoutez la position GPS</p>
+        
+        <div class="location-options">
+          <button type="button" class="btn-location" (click)="getCurrentLocationForEdit()" [disabled]="isLoadingLocation">
+            @if (isLoadingLocation) {
+              <i class="fas fa-spinner fa-spin"></i>
+              Obtention de la position...
+            } @else {
+              <i class="fas fa-crosshairs"></i>
+              Obtenir ma position actuelle
+            }
+          </button>
+          
+          <div class="divider">
+            <span>OU</span>
+          </div>
+          
+          <div class="form-group">
+            <label for="edit_location_url">Coller un lien Google Maps</label>
+            <input 
+              type="url" 
+              id="edit_location_url" 
+              name="edit_location_url" 
+              [(ngModel)]="editingAddress.location_url"
+              (input)="onLocationUrlChangeForEdit($event)"
+              placeholder="https://www.google.com/maps?q=...">
+          </div>
+        </div>
+
+        @if (editingAddress.latitude && editingAddress.longitude) {
+          <div class="map-preview">
+            <iframe 
+              [src]="getMapEmbedUrlForEdit() | safeUrl" 
+              title="Aperçu de la localisation sur Google Maps"
+              width="100%" 
+              height="250"
+              frameborder="0"
+              style="border:0"
+              allowfullscreen>
+            </iframe>
+            <p class="coordinates">
+              <i class="fas fa-map-pin"></i>
+              Coordonnées : {{ editingAddress.latitude }}, {{ editingAddress.longitude }}
+            </p>
+          </div>
+        }
+      </div>
+      
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="cancelEditAddress()">
+          <i class="fas fa-times"></i>
+          Annuler
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="loading">
+          @if (loading) {
+            <i class="fas fa-spinner fa-spin"></i>
+            Sauvegarde...
+          } @else {
+            <i class="fas fa-save"></i>
+            Enregistrer
+          }
+        </button>
+      </div>
+    </form>
+    </div>
+  }
+
+  <!-- Formulaire d'ajout d'adresse -->
+  @if (showAddForm && !showEditForm) {
+    <div class="add-address-form">
+    <div class="form-header">
+      <h2>Ajouter une nouvelle adresse</h2>
+      <button class="btn btn-secondary" (click)="cancelAddAddress()">
+        <i class="fas fa-times"></i>
+        Annuler
+      </button>
+    </div>
+    
+    <form class="address-form" (ngSubmit)="saveNewAddress()" #addressForm="ngForm">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="type">Type d'adresse *</label>
+          <select id="type" name="type" [(ngModel)]="newAddress.type">
+            <option value="shipping">Livraison</option>
+            <option value="billing">Facturation</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="is_default">Adresse par défaut</label>
+          <input type="checkbox" id="is_default" name="is_default" [(ngModel)]="newAddress.is_default">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="first_name">Prénom *</label>
+          <input type="text" id="first_name" name="first_name" [(ngModel)]="newAddress.first_name">
+        </div>
+        <div class="form-group">
+          <label for="last_name">Nom *</label>
+          <input type="text" id="last_name" name="last_name" [(ngModel)]="newAddress.last_name">
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="address_line_1">Adresse *</label>
+        <input type="text" id="address_line_1" name="address_line_1" [(ngModel)]="newAddress.address_line_1">
+      </div>
+      
+      <div class="form-group">
+        <label for="address_line_2">Complément d'adresse</label>
+        <input type="text" id="address_line_2" name="address_line_2" [(ngModel)]="newAddress.address_line_2">
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="city">Ville *</label>
+          <input type="text" id="city" name="city" [(ngModel)]="newAddress.city">
+        </div>
+        <div class="form-group">
+          <label for="postal_code">Code postal</label>
+          <input type="text" id="postal_code" name="postal_code" [(ngModel)]="newAddress.postal_code">
+        </div>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="country">Pays *</label>
+          <select id="country" name="country" [(ngModel)]="newAddress.country">
+            <option value="CI">Côte d'Ivoire</option>
+            <option value="SN">Sénégal</option>
+            <option value="ML">Mali</option>
+            <option value="BF">Burkina Faso</option>
+            <option value="NE">Niger</option>
+            <option value="TG">Togo</option>
+            <option value="BJ">Bénin</option>
+            <option value="CM">Cameroun</option>
+            <option value="FR">France</option>
+            <option value="US">États-Unis</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="phone">Téléphone *</label>
+          <input type="tel" id="phone" name="phone" [(ngModel)]="newAddress.phone">
+        </div>
+      </div>
+
+      <!-- Section Localisation GPS -->
+      <div class="location-section">
+        <h3><i class="fas fa-map-marked-alt"></i> Localisation GPS (optionnelle)</h3>
+        <p class="location-help">Ajoutez votre position GPS pour faciliter la livraison</p>
+        
+        <div class="location-options">
+          <button type="button" class="btn-location" (click)="getCurrentLocation()" [disabled]="isLoadingLocation">
+            @if (isLoadingLocation) {
+              <i class="fas fa-spinner fa-spin"></i>
+              Obtention de la position...
+            } @else {
+              <i class="fas fa-crosshairs"></i>
+              Obtenir ma position actuelle
+            }
+          </button>
+          
+          <div class="divider">
+            <span>OU</span>
+          </div>
+          
+          <div class="form-group">
+            <label for="location_url">Coller un lien Google Maps</label>
+            <input 
+              type="url" 
+              id="location_url" 
+              name="location_url" 
+              [(ngModel)]="newAddress.location_url"
+              (input)="onLocationUrlChange($event)"
+              placeholder="https://www.google.com/maps?q=...">
+          </div>
+        </div>
+
+        @if (newAddress.latitude && newAddress.longitude) {
+          <div class="map-preview">
+            <iframe 
+              [src]="getMapEmbedUrl() | safeUrl" 
+              title="Aperçu de la localisation sur Google Maps"
+              width="100%" 
+              height="250"
+              frameborder="0"
+              style="border:0"
+              allowfullscreen>
+            </iframe>
+            <p class="coordinates">
+              <i class="fas fa-map-pin"></i>
+              Coordonnées : {{ newAddress.latitude }}, {{ newAddress.longitude }}
+            </p>
+          </div>
+        }
+      </div>
+      
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" (click)="cancelAddAddress()">
+          <i class="fas fa-times"></i>
+          Annuler
+        </button>
+        <button type="submit" class="btn btn-primary" [disabled]="loading">
+          @if (loading) {
+            <i class="fas fa-spinner fa-spin"></i>
+            Sauvegarde...
+          } @else {
+            <i class="fas fa-save"></i>
+            Sauvegarder
+          }
+        </button>
+      </div>
+    </form>
+    </div>
+  }
+
+  <div class="addresses-content">
+    <div class="addresses-grid">
+      @for (address of (addresses || []); track address.id) {
+        <div class="address-card" [class.default]="address.is_default">
+        
+        <div class="address-header">
+          <span class="address-type">{{ getTypeLabel(address.type) }}</span>
+          @if (address.is_default) {
+            <span class="default-badge">Par défaut</span>
+          }
+        </div>
+
+        <div class="address-body">
+          <div class="address-name">
+            <h3>{{ address.first_name }} {{ address.last_name }}</h3>
+            @if (address.label) {
+              <span class="address-label">{{ address.label }}</span>
+            }
+          </div>
+          
+          <div class="address-content">
+            <p class="address-line">
+              <i class="fas fa-map-marker-alt"></i>
+              <span>{{ address.address_line_1 }}</span>
+            </p>
+            @if (address.address_line_2) {
+              <p class="address-line-2">
+                <i class="fas fa-building"></i>
+                <span>{{ address.address_line_2 }}</span>
+              </p>
+            }
+            <p class="address-location">
+              <i class="fas fa-city"></i>
+              <span>{{ address.city }}, {{ address.postal_code }}</span>
+            </p>
+            <p class="address-country">
+              <i class="fas fa-globe"></i>
+              <span>{{ getCountryName(address.country) }}</span>
+            </p>
+            <p class="address-phone">
+              <i class="fas fa-phone"></i>
+              <span>{{ address.phone }}</span>
+            </p>
+            @if (address.email) {
+              <p class="address-email">
+                <i class="fas fa-envelope"></i>
+                <span>{{ address.email }}</span>
+              </p>
+            }
+          </div>
+          
+          <button class="btn-view-details" (click)="viewAddressDetails(address)">
+            <i class="fas fa-eye"></i> Voir détails
+          </button>
+        </div>
+
+        <div class="address-actions">
+          <button class="btn btn-primary" (click)="editAddress(address)">
+            <i class="fas fa-edit"></i> Modifier
+          </button>
+          @if (!address.is_default && address.id) {
+            <button class="btn btn-outline" (click)="setDefaultAddress(address.id!, address.type || 'shipping')">
+              <i class="fas fa-star"></i> Défaut
+            </button>
+          }
+          @if (address.id) {
+            <button class="btn btn-danger" (click)="deleteAddress(address.id!)">
+              <i class="fas fa-trash"></i>
+            </button>
+          }
+        </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

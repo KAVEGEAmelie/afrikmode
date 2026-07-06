@@ -1,0 +1,712 @@
+// src/app/features/orders/components/orders-list/orders-list.component.scss
+@use 'sass:color';
+
+// Variables
+$primary-color: #e74c3c;
+$primary-dark: #c0392b;
+$secondary-color: #2c3e50;
+$text-color: #333;
+$text-light: #666;
+$border-color: #e0e0e0;
+$bg-light: #f8f9fa;
+$success-color: #28a745;
+$warning-color: #ffc107;
+$danger-color: #dc3545;
+$info-color: #17a2b8;
+$shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.08);
+$shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+$shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+// Animations
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+// ============================================================================
+// ORDERS PAGE
+// ============================================================================
+
+.orders-page {
+  min-height: 100vh;
+  background: $bg-light;
+  padding-bottom: 60px;
+
+  // Page Header
+  .page-header {
+    background: linear-gradient(135deg, $secondary-color 0%, $primary-dark 100%);
+    color: white !important;
+    padding: 40px 0;
+    margin-bottom: 40px;
+    box-shadow: $shadow-md;
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      color: white !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+
+      i {
+        font-size: 1.8rem;
+      }
+      
+      @media (max-width: 768px) {
+        font-size: 1.5rem;
+      }
+    }
+
+    p {
+      font-size: 1rem;
+      color: white !important;
+      margin: 0;
+    }
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+}
+
+// ============================================================================
+// FILTERS BAR
+// ============================================================================
+
+.filters-bar {
+  margin-bottom: 30px;
+
+  // Status Tabs
+  .status-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    overflow-x: auto;
+    padding-bottom: 10px;
+
+    &::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: $bg-light;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: $border-color;
+      border-radius: 3px;
+    }
+
+    .status-tab {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border: 2px solid $border-color;
+      border-radius: 8px;
+      background: white;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      white-space: nowrap;
+      color: $text-color;
+
+      i {
+        font-size: 1rem;
+      }
+
+      &:hover {
+        border-color: var(--status-color, $primary-color);
+        background: rgba(var(--status-color, $primary-color), 0.05);
+        transform: translateY(-2px);
+      }
+
+      &.active {
+        border-color: var(--status-color, $primary-color);
+        background: var(--status-color, $primary-color);
+        color: white;
+        box-shadow: $shadow-md;
+      }
+    }
+  }
+
+  // Search and Sort Bar
+  .search-sort-bar {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: $shadow-sm;
+
+    @media (max-width: 768px) {
+      flex-direction: column;
+    }
+
+    .search-box {
+      flex: 1;
+      position: relative;
+
+      i {
+        position: absolute;
+        left: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: $text-light;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px 12px 12px 45px;
+        border: 2px solid $border-color;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+
+        &:focus {
+          outline: none;
+          border-color: $primary-color;
+          box-shadow: 0 0 0 3px rgba($primary-color, 0.1);
+        }
+      }
+    }
+
+    .sort-controls {
+      display: flex;
+      gap: 10px;
+
+      .sort-btn {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 16px;
+        border: 2px solid $border-color;
+        border-radius: 8px;
+        background: white;
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        color: $text-color;
+
+        i:first-child {
+          color: $primary-color;
+        }
+
+        &:hover {
+          border-color: $primary-color;
+          background: rgba($primary-color, 0.05);
+        }
+      }
+    }
+  }
+}
+
+// ============================================================================
+// LOADING, ERROR, EMPTY STATES
+// ============================================================================
+
+.loading-container,
+.error-container,
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 20px;
+  text-align: center;
+  background: white;
+  border-radius: 12px;
+  box-shadow: $shadow-sm;
+
+  i {
+    font-size: 4rem;
+    color: $text-light;
+    margin-bottom: 20px;
+  }
+
+  h3 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: $secondary-color;
+    margin: 0 0 10px 0;
+  }
+
+  p {
+    font-size: 1rem;
+    color: $text-light;
+    margin: 0 0 20px 0;
+  }
+
+  .btn {
+    padding: 12px 32px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border: none;
+
+    &.btn-primary {
+      background: $primary-color;
+      color: white;
+
+      &:hover {
+        background: $primary-dark;
+        transform: translateY(-2px);
+        box-shadow: $shadow-md;
+      }
+    }
+  }
+}
+
+.loading-container {
+  .spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid $bg-light;
+    border-top-color: $primary-color;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 20px;
+  }
+}
+
+.error-container {
+  i {
+    color: $danger-color;
+  }
+}
+
+.empty-state {
+  i {
+    color: $primary-color;
+  }
+}
+
+// ============================================================================
+// ORDERS LIST
+// ============================================================================
+
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  .order-card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: $shadow-sm;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    animation: fadeInUp 0.5s ease;
+
+    &:hover {
+      box-shadow: $shadow-md;
+      transform: translateY(-2px);
+    }
+
+    // Order Header
+    .order-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      border-bottom: 1px solid $bg-light;
+      background: linear-gradient(to right, rgba($primary-color, 0.02), transparent);
+
+      @media (max-width: 768px) {
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-start;
+      }
+
+      .order-info {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+
+        @media (max-width: 768px) {
+          flex-direction: column;
+          gap: 8px;
+          align-items: flex-start;
+        }
+
+        .order-number {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 1.1rem;
+          color: $secondary-color;
+
+          i {
+            color: $primary-color;
+          }
+        }
+
+        .order-date {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 0.9rem;
+          color: $text-light;
+        }
+      }
+
+      .order-status {
+        .status-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 8px 16px;
+          border-radius: 20px;
+          font-size: 0.85rem;
+          font-weight: 600;
+          border: 2px solid;
+        }
+      }
+    }
+
+    // Order Items
+    .order-items {
+      padding: 20px;
+      border-bottom: 1px solid $bg-light;
+
+      .order-item {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid $bg-light;
+
+        &:last-child {
+          border-bottom: none;
+        }
+
+        img {
+          width: 60px;
+          height: 60px;
+          object-fit: cover;
+          border-radius: 8px;
+          flex-shrink: 0;
+        }
+
+        .item-info {
+          flex: 1;
+          min-width: 0;
+
+          h4 {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: $text-color;
+            margin: 0 0 5px 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+
+          p {
+            font-size: 0.85rem;
+            color: $text-light;
+            margin: 0;
+          }
+        }
+
+        .item-price {
+          font-size: 0.95rem;
+          font-weight: 700;
+          color: $primary-color;
+          flex-shrink: 0;
+        }
+      }
+
+      .more-items {
+        padding: 12px 0 0 0;
+        font-size: 0.9rem;
+        color: $text-light;
+        font-weight: 600;
+        text-align: center;
+      }
+    }
+
+    // Order Footer
+    .order-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px;
+      gap: 15px;
+
+      @media (max-width: 768px) {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .order-total {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+
+        span {
+          font-size: 0.9rem;
+          color: $text-light;
+        }
+
+        strong {
+          font-size: 1.3rem;
+          color: $primary-color;
+        }
+      }
+
+      .order-actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+
+        @media (max-width: 768px) {
+          justify-content: stretch;
+
+          button {
+            flex: 1;
+          }
+        }
+
+        .btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 16px;
+          border-radius: 8px;
+          font-size: 0.9rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.3s ease;
+          border: none;
+          white-space: nowrap;
+
+          i {
+            font-size: 0.9rem;
+          }
+
+          &.btn-outline-sm {
+            background: white;
+            color: $secondary-color;
+            border: 2px solid $border-color;
+
+            &:hover {
+              border-color: $primary-color;
+              color: $primary-color;
+              background: rgba($primary-color, 0.05);
+            }
+          }
+
+          &.btn-primary-sm {
+            background: $primary-color;
+            color: white;
+
+            &:hover {
+              background: $primary-dark;
+              transform: translateY(-2px);
+              box-shadow: $shadow-sm;
+            }
+          }
+
+          &.btn-warning-sm {
+            background: #f39c12;
+            color: white;
+
+            &:hover:not(:disabled) {
+              background: #d68910;
+              transform: translateY(-2px);
+              box-shadow: $shadow-sm;
+            }
+          }
+
+          &.btn-danger-sm {
+            background: #dc3545;
+            color: white;
+            border: 1px solid #dc3545;
+
+            &:hover {
+              background: #c82333;
+              border-color: #bd2130;
+              transform: translateY(-2px);
+              box-shadow: $shadow-sm;
+            }
+          }
+
+          &:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+          }
+        }
+      }
+    }
+
+    // Payment Alert
+    .payment-alert {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      background: rgba($warning-color, 0.1);
+      border-top: 2px solid $warning-color;
+      color: color.adjust($warning-color, $lightness: -20%);
+      font-size: 0.9rem;
+      font-weight: 600;
+
+      i {
+        font-size: 1.1rem;
+      }
+    }
+  }
+}
+
+// ============================================================================
+// PAGINATION
+// ============================================================================
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 40px;
+  padding: 20px;
+  background: white;
+  border-radius: 10px;
+  box-shadow: $shadow-sm;
+
+  .pagination-btn {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border: 2px solid $border-color;
+    border-radius: 8px;
+    background: white;
+    color: $text-color;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover:not(:disabled):not(.active) {
+      border-color: $primary-color;
+      color: $primary-color;
+      background: rgba($primary-color, 0.05);
+    }
+
+    &.active {
+      background: $primary-color;
+      border-color: $primary-color;
+      color: white;
+      box-shadow: $shadow-sm;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    i {
+      font-size: 0.85rem;
+    }
+  }
+}
+
+// ============================================================================
+// RESPONSIVE DESIGN
+// ============================================================================
+
+@media (max-width: 768px) {
+  .orders-page {
+    .page-header {
+      padding: 30px 0;
+
+      h1 {
+        font-size: 1.5rem;
+
+        i {
+          font-size: 1.3rem;
+        }
+      }
+    }
+  }
+
+  .filters-bar {
+    .status-tabs {
+      .status-tab {
+        padding: 10px 16px;
+        font-size: 0.85rem;
+      }
+    }
+
+    .search-sort-bar {
+      padding: 12px;
+
+      .sort-controls {
+        width: 100%;
+        
+        .sort-btn {
+          flex: 1;
+          justify-content: center;
+        }
+      }
+    }
+  }
+
+  .orders-list {
+    .order-card {
+      .order-footer {
+        .order-actions {
+          flex-direction: column;
+
+          .btn {
+            width: 100%;
+            justify-content: center;
+          }
+        }
+      }
+    }
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    padding: 15px;
+
+    .pagination-btn {
+      min-width: 36px;
+      height: 36px;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+            conname            |                                                                                                               pg_get_constraintdef                                                                                                               
+-------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ payments_payment_method_check | CHECK ((payment_method = ANY (ARRAY['tmoney'::text, 'flooz'::text, 'orange_money'::text, 'mtn_money'::text, 'moov_money'::text, 'cash_on_delivery'::text, 'bank_transfer'::text, 'paypal'::text, 'stripe'::text, 'wave'::text, 'other'::text])))
+ payments_status_check         | CHECK ((status = ANY (ARRAY['pending'::text, 'processing'::text, 'completed'::text, 'failed'::text, 'cancelled'::text, 'expired'::text, 'refunded'::text, 'partially_refunded'::text])))
+(2 rows)
+

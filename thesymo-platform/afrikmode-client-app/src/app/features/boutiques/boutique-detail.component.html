@@ -1,0 +1,132 @@
+<div class="boutique-detail-page">
+  <!-- Chargement -->
+  <div class="state-message" *ngIf="loading">
+    <i class="fas fa-spinner fa-spin"></i>
+    <p>Chargement de la boutique...</p>
+  </div>
+
+  <!-- Introuvable -->
+  <div class="state-message" *ngIf="notFound && !loading">
+    <i class="fas fa-store-slash"></i>
+    <p>Cette boutique est introuvable.</p>
+    <a routerLink="/boutiques" class="back-link">Retour aux boutiques</a>
+  </div>
+
+  <ng-container *ngIf="boutique && !loading">
+    <!-- Bannière + en-tête -->
+    <section class="boutique-header">
+      <div class="header-banner" [style.background]="boutique.themeColor">
+        <img
+          *ngIf="boutique.banner"
+          [src]="boutique.banner | safeImage:'store'"
+          [alt]="boutique.name"
+          (error)="$any($event.target).style.display='none'"
+        >
+      </div>
+
+      <div class="container">
+        <div class="header-content">
+          <div class="header-logo" [style.background]="boutique.themeColor">
+            <img
+              *ngIf="boutique.logo; else detailInitials"
+              [src]="boutique.logo | safeImage:'store'"
+              [alt]="boutique.name"
+              (error)="$any($event.target).style.display='none'"
+            >
+            <ng-template #detailInitials>
+              <span class="header-initials">{{ boutique.initials }}</span>
+            </ng-template>
+          </div>
+
+          <div class="header-info">
+            <h1>
+              {{ boutique.name }}
+              <i class="fas fa-check-circle verified" *ngIf="boutique.isVerified" title="Boutique vérifiée"></i>
+            </h1>
+            <p class="header-location" *ngIf="boutique.city || boutique.country">
+              <i class="fas fa-map-marker-alt"></i>
+              {{ boutique.city ? boutique.city + ', ' : '' }}{{ boutique.country }}
+            </p>
+            <p class="header-owner" *ngIf="boutique.ownerName">
+              <i class="fas fa-user"></i> Par {{ boutique.ownerName }}
+            </p>
+          </div>
+
+          <div class="header-stats">
+            <div class="stat">
+              <span class="stat-value">{{ boutique.productsCount }}</span>
+              <span class="stat-label">Produit{{ boutique.productsCount > 1 ? 's' : '' }}</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value">{{ boutique.ordersCount }}</span>
+              <span class="stat-label">Commande{{ boutique.ordersCount > 1 ? 's' : '' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="boutique-description" *ngIf="boutique.description">{{ boutique.description }}</p>
+      </div>
+    </section>
+
+    <!-- Produits -->
+    <section class="boutique-products">
+      <div class="container">
+        <div class="section-header">
+          <h2>Les créations de la boutique</h2>
+        </div>
+
+        <div class="state-message small" *ngIf="loadingProducts">
+          <i class="fas fa-spinner fa-spin"></i>
+          <p>Chargement des produits...</p>
+        </div>
+
+        <div class="state-message small" *ngIf="!loadingProducts && !products.length">
+          <i class="fas fa-box-open"></i>
+          <p>Cette boutique n'a pas encore de produits en ligne.</p>
+        </div>
+
+        <div class="products-grid" *ngIf="!loadingProducts && products.length">
+          <article
+            *ngFor="let product of products; trackBy: trackByProduct"
+            class="product-card"
+            (click)="navigateToProduct(product)"
+          >
+            <div class="product-image">
+              <img
+                [src]="product.image | safeImage:'product'"
+                [alt]="product.name"
+                (error)="$any($event.target).src='https://placehold.co/300x300?text=' + encodeText(product.name)"
+              >
+              <div class="product-actions">
+                <button class="action-btn" (click)="addToWishlist(product, $event)" title="Ajouter aux favoris">
+                  <i class="far fa-heart"></i>
+                </button>
+              </div>
+            </div>
+
+            <div class="product-info">
+              <span class="product-category" *ngIf="product.category">{{ product.category }}</span>
+              <h3 class="product-name">{{ product.name }}</h3>
+              <div class="product-rating">
+                <ng-container *ngIf="product.reviews; else newBadgeBoutique">
+                  <i class="fas fa-star"></i>
+                  <span>{{ product.rating | number:'1.1-1' }} <small>({{ product.reviews }} avis)</small></span>
+                </ng-container>
+                <ng-template #newBadgeBoutique>
+                  <span class="new-badge">Nouveau</span>
+                </ng-template>
+              </div>
+              <div class="product-price">
+                <span class="current-price">{{ product.price | number }} FCFA</span>
+                <span class="old-price" *ngIf="product.oldPrice">{{ product.oldPrice | number }} FCFA</span>
+              </div>
+              <button class="btn-add-cart" (click)="addToCart(product, $event)">
+                <i class="fas fa-shopping-bag"></i> Ajouter au panier
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  </ng-container>
+</div>

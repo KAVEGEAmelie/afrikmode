@@ -1,0 +1,195 @@
+<div class="admin-page theme-page">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-left">
+      <h1 class="page-title">
+        <mat-icon>palette</mat-icon>
+        Thème & Couleurs
+      </h1>
+      <p class="page-subtitle">Personnalisez l'apparence de votre plateforme</p>
+    </div>
+    <div class="header-actions">
+      <input type="file" 
+             #fileInput 
+             (change)="importTheme($event)" 
+             accept=".json" 
+             style="display: none;">
+      <button mat-stroked-button (click)="fileInput.click()">
+        <mat-icon>file_upload</mat-icon>
+        Importer
+      </button>
+      <button mat-stroked-button (click)="exportTheme()">
+        <mat-icon>file_download</mat-icon>
+        Exporter
+      </button>
+      <button mat-raised-button color="primary" (click)="saveTheme()">
+        <mat-icon>save</mat-icon>
+        Enregistrer
+      </button>
+    </div>
+  </div>
+
+  <div class="theme-content">
+    <!-- Left Panel: Settings -->
+    <div class="settings-panel">
+      
+      <!-- Presets -->
+      <mat-card class="settings-card">
+        <h3>
+          <mat-icon>auto_awesome</mat-icon>
+          Thèmes Prédéfinis
+        </h3>
+        <div class="presets-grid">
+          <div *ngFor="let preset of presetThemes" 
+               class="preset-card"
+               (click)="applyPreset(preset)">
+            <div class="preset-colors">
+              <div class="color-circle" [style.background]="preset.colors.primary_color"></div>
+              <div class="color-circle" [style.background]="preset.colors.secondary_color"></div>
+              <div class="color-circle" [style.background]="preset.colors.accent_color"></div>
+            </div>
+            <p>{{ preset.name }}</p>
+          </div>
+        </div>
+      </mat-card>
+
+      <!-- Color Settings -->
+      <mat-card class="settings-card">
+        <h3>
+          <mat-icon>color_lens</mat-icon>
+          Couleurs Principales
+        </h3>
+        
+        <div class="color-row">
+          <label>Couleur Primaire</label>
+          <div class="color-input">
+            <input type="color"
+                   [(ngModel)]="colors.primary_color"
+                   (change)="onColorChange()"
+                   class="color-box">
+            <span>{{ colors.primary_color }}</span>
+          </div>
+        </div>
+
+        <div class="color-row">
+          <label>Couleur Secondaire</label>
+          <div class="color-input">
+            <input type="color"
+                   [(ngModel)]="colors.secondary_color"
+                   (change)="onColorChange()"
+                   class="color-box">
+            <span>{{ colors.secondary_color }}</span>
+          </div>
+        </div>
+
+        <div class="color-row">
+          <label>Couleur Accent</label>
+          <div class="color-input">
+            <input type="color"
+                   [(ngModel)]="colors.accent_color"
+                   (change)="onColorChange()"
+                   class="color-box">
+            <span>{{ colors.accent_color }}</span>
+          </div>
+        </div>
+      </mat-card>
+
+      <!-- System Colors -->
+      <mat-card class="settings-card">
+        <h3>
+          <mat-icon>warning</mat-icon>
+          Couleurs Système
+        </h3>
+        
+        <!-- System colors are not editable in this version -->
+        <p style="color: #64748b; font-size: 14px; margin-top: 16px;">
+          Les couleurs système (succès, avertissement, erreur) seront disponibles dans une prochaine version.
+        </p>
+      </mat-card>
+
+      <!-- Typography and Style options will be available in future versions -->
+      <mat-card class="settings-card">
+        <h3>
+          <mat-icon>info</mat-icon>
+          Fonctionnalités à venir
+        </h3>
+        <p style="color: #64748b; font-size: 14px;">
+          Les options de typographie, style de bordures et mode sombre seront disponibles dans une prochaine version.
+        </p>
+      </mat-card>
+
+      <!-- Actions -->
+      <div class="actions-row">
+        <button mat-stroked-button (click)="resetTheme()" class="reset-btn" [disabled]="isLoading">
+          <mat-icon>refresh</mat-icon>
+          Réinitialiser
+        </button>
+        <button mat-raised-button color="primary" (click)="saveTheme()" [disabled]="isSaving || isLoading">
+          <mat-spinner *ngIf="isSaving" diameter="20" style="display: inline-block; margin-right: 8px;"></mat-spinner>
+          <mat-icon *ngIf="!isSaving">save</mat-icon>
+          <span *ngIf="!isSaving">Enregistrer les modifications</span>
+          <span *ngIf="isSaving">Enregistrement...</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Panel: Preview -->
+    <div class="preview-panel">
+      <mat-card class="preview-card">
+        <h3>
+          <mat-icon>visibility</mat-icon>
+          Aperçu en temps réel
+        </h3>
+        
+        <div class="preview-content">
+          <!-- Header Preview -->
+          <div class="preview-header" [style.background]="colors.primary_color">
+            <h2 style="color: white;">AfrikMode</h2>
+            <button class="preview-btn" [style.background]="colors.secondary_color">
+              Explorer
+            </button>
+          </div>
+
+          <!-- Buttons Preview -->
+          <div class="preview-section">
+            <h4>Boutons</h4>
+            <div class="buttons-row">
+              <button class="preview-button primary" [style.background]="colors.primary_color">
+                Primaire
+              </button>
+              <button class="preview-button secondary" [style.background]="colors.secondary_color">
+                Secondaire
+              </button>
+              <button class="preview-button accent" [style.background]="colors.accent_color">
+                Accent
+              </button>
+            </div>
+          </div>
+
+          <!-- Cards Preview -->
+          <div class="preview-section">
+            <h4>Cartes</h4>
+            <div class="preview-cards">
+              <div class="preview-product-card">
+                <div class="card-image" [style.background]="colors.primary_color"></div>
+                <div class="card-content">
+                  <h5>Produit Exemple</h5>
+                  <p class="price" [style.color]="colors.primary_color">49,99 €</p>
+                  <button class="add-to-cart" [style.background]="colors.accent_color">
+                    Ajouter au panier
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Text Preview -->
+          <div class="preview-section">
+            <h4>Aperçu des couleurs</h4>
+            <p>Visualisez en temps réel l'effet de vos modifications de couleur sur l'interface.</p>
+          </div>
+        </div>
+      </mat-card>
+    </div>
+  </div>
+</div>

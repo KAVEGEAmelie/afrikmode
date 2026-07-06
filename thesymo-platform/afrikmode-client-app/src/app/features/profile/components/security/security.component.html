@@ -1,0 +1,263 @@
+<!-- src/app/features/profile/components/security/security.component.html -->
+<div class="security-page">
+  <!-- Header avec gradient -->
+  <div class="page-header">
+    <div class="header-content">
+      <h1>
+        <i class="fas fa-shield-alt"></i>
+        Sécurité
+      </h1>
+      <p>Protégez votre compte avec des paramètres de sécurité avancés</p>
+    </div>
+  </div>
+
+  <!-- Contenu principal -->
+  <div class="security-content">
+    <div class="security-sections">
+      
+      <!-- Changement de mot de passe -->
+      <div class="security-section">
+        <div class="section-header">
+          <div class="section-icon">
+            <i class="fas fa-key"></i>
+          </div>
+          <div class="section-info">
+            <h2>Changer le mot de passe</h2>
+            <p>Mettez à jour votre mot de passe pour maintenir la sécurité de votre compte</p>
+          </div>
+        </div>
+        
+        <div class="section-content">
+          <form [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+            <div class="form-group">
+              <label for="currentPassword">Mot de passe actuel</label>
+              <input 
+                type="password" 
+                id="currentPassword" 
+                formControlName="currentPassword"
+                class="form-control"
+                placeholder="Entrez votre mot de passe actuel">
+              <div *ngIf="passwordForm.get('currentPassword')?.invalid && passwordForm.get('currentPassword')?.touched" 
+                   class="form-error">
+                Le mot de passe actuel est requis
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="newPassword">Nouveau mot de passe</label>
+              <input 
+                type="password" 
+                id="newPassword" 
+                formControlName="newPassword"
+                class="form-control"
+                placeholder="Entrez votre nouveau mot de passe">
+              <div class="form-help">Minimum 8 caractères avec des lettres, chiffres et symboles</div>
+              <div *ngIf="passwordForm.get('newPassword')?.invalid && passwordForm.get('newPassword')?.touched" 
+                   class="form-error">
+                Le mot de passe doit contenir au moins 8 caractères
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="confirmPassword">Confirmer le mot de passe</label>
+              <input 
+                type="password" 
+                id="confirmPassword" 
+                formControlName="confirmPassword"
+                class="form-control"
+                placeholder="Confirmez votre nouveau mot de passe">
+              <div *ngIf="passwordForm.get('confirmPassword')?.errors?.['passwordMismatch'] && passwordForm.get('confirmPassword')?.touched" 
+                   class="form-error">
+                Les mots de passe ne correspondent pas
+              </div>
+              <div *ngIf="passwordForm.get('confirmPassword')?.errors?.['required'] && passwordForm.get('confirmPassword')?.touched" 
+                   class="form-error">
+                La confirmation du mot de passe est requise
+              </div>
+            </div>
+            
+            <div class="section-actions">
+              <button type="submit" class="btn btn-primary" [disabled]="!passwordForm.valid || isChangingPassword">
+                <i *ngIf="!isChangingPassword" class="fas fa-save"></i>
+                <i *ngIf="isChangingPassword" class="fas fa-spinner fa-spin"></i>
+                {{ isChangingPassword ? 'Modification...' : 'Changer le mot de passe' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Authentification à deux facteurs -->
+      <div class="security-section">
+        <div class="section-header">
+          <div class="section-icon">
+            <i class="fas fa-mobile-alt"></i>
+          </div>
+          <div class="section-info">
+            <h2>Authentification à deux facteurs</h2>
+            <p>Ajoutez une couche de sécurité supplémentaire à votre compte</p>
+          </div>
+        </div>
+        
+        <div class="section-content">
+          <div class="two-factor-section">
+            <div class="two-factor-status">
+              <div class="status-info">
+                <div class="status-icon" [class.enabled]="twoFactorEnabled" [class.disabled]="!twoFactorEnabled">
+                  <i class="fas" [ngClass]="twoFactorEnabled ? 'fa-check' : 'fa-times'"></i>
+                </div>
+                <div class="status-text">
+                  <h4>{{ twoFactorEnabled ? 'Activée' : 'Désactivée' }}</h4>
+                  <p>{{ twoFactorEnabled ? 'Votre compte est protégé par 2FA' : 'Activez la 2FA pour plus de sécurité' }}</p>
+                </div>
+              </div>
+              <div class="status-badge" [class.enabled]="twoFactorEnabled" [class.disabled]="!twoFactorEnabled">
+                {{ twoFactorEnabled ? 'Activée' : 'Désactivée' }}
+              </div>
+            </div>
+            
+            <div class="two-factor-setup" *ngIf="!twoFactorEnabled">
+              <h5>Comment activer l'authentification à deux facteurs :</h5>
+              <div class="setup-steps">
+                <div class="step">
+                  <div class="step-number">1</div>
+                  <div class="step-content">
+                    <h5>Téléchargez une application d'authentification</h5>
+                    <p>Google Authenticator, Authy ou Microsoft Authenticator</p>
+                  </div>
+                </div>
+                <div class="step">
+                  <div class="step-number">2</div>
+                  <div class="step-content">
+                    <h5>Scannez le code QR</h5>
+                    <p>Utilisez votre application pour scanner le code QR qui apparaîtra</p>
+                  </div>
+                </div>
+                <div class="step">
+                  <div class="step-number">3</div>
+                  <div class="step-content">
+                    <h5>Entrez le code de vérification</h5>
+                    <p>Confirmez l'activation avec le code généré par l'application</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Messages feedback mot de passe -->
+          <div *ngIf="successMessage" class="alert alert-success">{{ successMessage }}</div>
+          <div *ngIf="errorMessage" class="alert alert-error">{{ errorMessage }}</div>
+
+          <!-- Bouton activation/désactivation 2FA -->
+          <div class="section-actions">
+            <button class="btn btn-outline" (click)="toggleTwoFactor()" [disabled]="isLoadingTwoFactor">
+              <i *ngIf="!isLoadingTwoFactor" class="fas" [ngClass]="twoFactorEnabled ? 'fa-times' : 'fa-plus'"></i>
+              <i *ngIf="isLoadingTwoFactor" class="fas fa-spinner fa-spin"></i>
+              {{ twoFactorEnabled ? 'Désactiver 2FA' : 'Activer 2FA' }}
+            </button>
+          </div>
+
+          <!-- Formulaire de configuration 2FA -->
+          <div *ngIf="showTwoFactorSetup" class="two-factor-modal">
+            <h4><i class="fas fa-qrcode"></i> Configurer l'authentification à deux facteurs</h4>
+            <p>Scannez ce QR code avec <strong>Google Authenticator</strong> ou <strong>Authy</strong> :</p>
+            <div class="qr-container">
+              <img *ngIf="twoFactorQrCode" [src]="twoFactorQrCode" alt="QR Code 2FA" class="qr-code">
+            </div>
+            <p *ngIf="twoFactorSecret" class="secret-key">
+              Clé manuelle : <code>{{ twoFactorSecret }}</code>
+            </p>
+            <div class="form-group">
+              <label>Code de vérification (6 chiffres)</label>
+              <input type="text" [(ngModel)]="twoFactorVerifyCode" maxlength="6"
+                     class="form-control" placeholder="123456">
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-primary" (click)="verifyTwoFactorSetup()" [disabled]="isVerifying2FA">
+                <i *ngIf="isVerifying2FA" class="fas fa-spinner fa-spin"></i>
+                {{ isVerifying2FA ? 'Vérification...' : 'Activer' }}
+              </button>
+              <button class="btn btn-outline" (click)="cancelTwoFactorSetup()">Annuler</button>
+            </div>
+          </div>
+
+          <!-- Formulaire désactivation 2FA -->
+          <div *ngIf="showDisable2FA" class="two-factor-modal">
+            <h4><i class="fas fa-exclamation-triangle"></i> Désactiver la 2FA</h4>
+            <p>Confirmez votre mot de passe pour désactiver l'authentification à deux facteurs :</p>
+            <div class="form-group">
+              <label>Mot de passe</label>
+              <input type="password" [(ngModel)]="disable2FAPassword"
+                     class="form-control" placeholder="Votre mot de passe">
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-danger" (click)="confirmDisable2FA()" [disabled]="isDisabling2FA">
+                <i *ngIf="isDisabling2FA" class="fas fa-spinner fa-spin"></i>
+                {{ isDisabling2FA ? 'Désactivation...' : 'Confirmer la désactivation' }}
+              </button>
+              <button class="btn btn-outline" (click)="cancelDisable2FA()">Annuler</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historique de connexion -->
+      <div class="security-section">
+        <div class="section-header">
+          <div class="section-icon">
+            <i class="fas fa-history"></i>
+          </div>
+          <div class="section-info">
+            <h2>Sessions actives</h2>
+            <p>Surveillez les connexions à votre compte et gérez les sessions actives</p>
+          </div>
+        </div>
+        
+        <div class="section-content">
+
+          <!-- Chargement sessions -->
+          <div *ngIf="isLoadingSessions" class="loading-sessions">
+            <i class="fas fa-spinner fa-spin"></i> Chargement des sessions...
+          </div>
+
+          <!-- Aucune session -->
+          <div *ngIf="!isLoadingSessions && loginHistory.length === 0" class="empty-sessions">
+            <p>Aucune session trouvée.</p>
+          </div>
+
+          <div class="sessions-list">
+            <div *ngFor="let session of loginHistory" class="session-item">
+              <div class="session-info">
+                <div class="session-icon">
+                  <i class="fas fa-desktop"></i>
+                </div>
+                <div class="session-details">
+                  <h5>{{ session.device || session.user_agent || 'Appareil inconnu' }}</h5>
+                  <p>{{ session.ip_address || session.ip || '' }} • {{ session.created_at || session.last_used_at | date:'short' }}</p>
+                </div>
+              </div>
+              <div class="session-actions">
+                <span *ngIf="session.is_current || session.current" class="current-badge">Session actuelle</span>
+                <button *ngIf="!session.is_current && !session.current"
+                        class="btn btn-danger"
+                        [disabled]="isRevokingSession"
+                        (click)="logoutSession(session)">
+                  <i class="fas fa-sign-out-alt"></i>
+                  Déconnecter
+                </button>
+              </div>
+            </div>
+          </div>
+          
+          <div *ngIf="loginHistory.length > 0" class="section-actions">
+            <button class="btn btn-outline" (click)="logoutAllDevices()" [disabled]="isRevokingAll">
+              <i *ngIf="!isRevokingAll" class="fas fa-sign-out-alt"></i>
+              <i *ngIf="isRevokingAll" class="fas fa-spinner fa-spin"></i>
+              {{ isRevokingAll ? 'Déconnexion...' : 'Déconnecter tous les appareils' }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

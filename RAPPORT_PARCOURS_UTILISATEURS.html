@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Rapport des Parcours Utilisateurs — AfrikMode</title>
+<style>
+  @page {
+    size: A4;
+    margin: 18mm 15mm;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'DejaVu Sans', 'Segoe UI', Arial, sans-serif;
+    color: #2b2b2b;
+    font-size: 11px;
+    line-height: 1.55;
+    margin: 0;
+  }
+  .cover {
+    text-align: center;
+    padding: 90px 40px 60px;
+    page-break-after: always;
+  }
+  .cover .logo {
+    display: inline-block;
+    background: linear-gradient(135deg, #8B2E2E, #6E2020);
+    color: #fff;
+    font-size: 30px;
+    font-weight: 800;
+    padding: 18px 44px;
+    border-radius: 16px;
+    letter-spacing: 1px;
+  }
+  .cover h1 {
+    font-size: 30px;
+    color: #8B2E2E;
+    margin: 50px 0 8px;
+  }
+  .cover .subtitle {
+    font-size: 15px;
+    color: #6a5a52;
+    margin-bottom: 40px;
+  }
+  .cover .meta {
+    display: inline-block;
+    text-align: left;
+    background: #FBF4EF;
+    border: 1px solid #F0E3DA;
+    border-radius: 12px;
+    padding: 18px 28px;
+    font-size: 12px;
+    color: #555;
+  }
+  .cover .meta b { color: #8B2E2E; }
+  h2 {
+    font-size: 18px;
+    color: #8B2E2E;
+    border-bottom: 3px solid #D9744F;
+    padding-bottom: 6px;
+    margin: 28px 0 14px;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 13.5px;
+    color: #6E2020;
+    margin: 18px 0 8px;
+    page-break-after: avoid;
+  }
+  p { margin: 6px 0; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 16px;
+    font-size: 10.5px;
+    page-break-inside: auto;
+  }
+  th {
+    background: #8B2E2E;
+    color: #fff;
+    text-align: left;
+    padding: 7px 9px;
+    font-weight: 600;
+  }
+  td {
+    border: 1px solid #EAD9CE;
+    padding: 6px 9px;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #FBF4EF; }
+  tr { page-break-inside: avoid; }
+  ol, ul { margin: 6px 0 12px; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .badge {
+    display: inline-block;
+    background: #F6E7DF;
+    color: #8B2E2E;
+    font-weight: 700;
+    font-size: 10px;
+    padding: 2px 10px;
+    border-radius: 12px;
+    margin-right: 6px;
+  }
+  .phase {
+    background: #FBF4EF;
+    border-left: 4px solid #D9744F;
+    padding: 4px 12px;
+    font-weight: 700;
+    color: #6E2020;
+    margin: 14px 0 8px;
+    font-size: 12px;
+    page-break-after: avoid;
+  }
+  .note {
+    background: #FFF6E9;
+    border: 1px solid #F2DCBB;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin: 12px 0;
+    font-size: 10.5px;
+  }
+  .note b { color: #9A6A1F; }
+  .flow {
+    text-align: center;
+    margin: 18px 0;
+    page-break-inside: avoid;
+  }
+  .flow .step {
+    display: inline-block;
+    background: #8B2E2E;
+    color: #fff;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 10.5px;
+    font-weight: 600;
+    margin: 4px 2px;
+  }
+  .flow .arrow {
+    display: inline-block;
+    color: #D9744F;
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0 4px;
+  }
+  .flow .step.alt { background: #D9744F; }
+  .flow .step.plat { background: #4a2c2a; }
+  .page-break { page-break-before: always; }
+  .footer-note {
+    margin-top: 30px;
+    font-size: 9.5px;
+    color: #9a8a82;
+    text-align: center;
+    border-top: 1px solid #EAD9CE;
+    padding-top: 10px;
+  }
+  code {
+    background: #F6E7DF;
+    color: #6E2020;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: 'DejaVu Sans Mono', monospace;
+    font-size: 10px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= COUVERTURE ================= -->
+<div class="cover">
+  <div class="logo">AfrikMode</div>
+  <h1>Rapport des Parcours Utilisateurs</h1>
+  <div class="subtitle">Cartographie complète des actions par rôle — du début à la fin de chaque parcours</div>
+  <div class="meta">
+    <b>Plateforme :</b> AfrikMode — Marketplace de la mode africaine<br>
+    <b>Architecture :</b> Angular 20 (frontend) · Node.js/Express (backend) · PostgreSQL<br>
+    <b>Paiement :</b> FedaPay (Mobile Money &amp; Carte) — Webhook sécurisé<br>
+    <b>Rôles couverts :</b> Visiteur · Client · Vendeur · Admin<br>
+    <b>Auteure :</b> Amélie KAVEGE<br>
+    <b>Date :</b> 3 juillet 2026
+  </div>
+</div>
+
+<!-- ================= VISITEUR ================= -->
+<h2>1. 👤 Visiteur (non connecté)</h2>
+<p><b>Point d'entrée :</b> page d'accueil <code>/</code> — <b>Objectif :</b> découvrir la marketplace et se convertir en client ou en vendeur.</p>
+
+<table>
+  <tr><th style="width:6%">#</th><th style="width:64%">Action</th><th>Où</th></tr>
+  <tr><td>1</td><td>Arrive sur la home : héro, grille des 6 catégories, produits vedettes, carrousel « Nos Créateurs », section « Devenir Vendeur », bannière promo</td><td><code>/</code></td></tr>
+  <tr><td>2</td><td>Navigue les catégories : Femmes, Hommes, Enfants, Chaussures, Accessoires, Tissus &amp; Textiles, Promotions</td><td>Barre de navigation</td></tr>
+  <tr><td>3</td><td>Recherche des produits, filtre (prix, taille, couleur, disponibilité), trie (prix, nouveautés, popularité)</td><td><code>/shop</code></td></tr>
+  <tr><td>4</td><td>Consulte une fiche produit : galerie d'images, prix FCFA, prix barré, description, avis clients, badge « Nouveau »</td><td><code>/products/:id</code></td></tr>
+  <tr><td>5</td><td>Découvre les boutiques des créateurs : liste publique + recherche par nom, ville ou pays</td><td><code>/boutiques</code></td></tr>
+  <tr><td>6</td><td>Visite une boutique : bannière, logo, badge vérifié, localisation, propriétaire, statistiques, tous ses produits</td><td><code>/boutiques/:id</code></td></tr>
+  <tr><td>7</td><td>Clique « Devenir vendeur » (header ou section home) → redirigé vers le parcours d'inscription</td><td><code>/vendor/apply</code></td></tr>
+  <tr><td>8</td><td><b>Fin de parcours A :</b> s'inscrit et devient <b>Client</b></td><td><code>/register</code></td></tr>
+  <tr><td>9</td><td><b>Fin de parcours B :</b> quitte le site — l'ajout au panier / aux favoris exige la connexion (message + redirection <code>/login</code>)</td><td>—</td></tr>
+</table>
+
+<!-- ================= CLIENT ================= -->
+<h2 class="page-break">2. 🛍️ Client</h2>
+<p><b>Début :</b> inscription — <b>Fin :</b> commande livrée + avis déposé.</p>
+
+<div class="phase">Phase A — Création de compte</div>
+<ol>
+  <li>S'inscrit avec email + mot de passe → <code>/register</code> → page de succès</li>
+  <li>Vérifie son email via le lien de confirmation</li>
+  <li>Se connecte → <code>/login</code> (2FA si activée ; « mot de passe oublié » disponible)</li>
+</ol>
+
+<div class="phase">Phase B — Configuration du profil</div>
+<ol start="4">
+  <li>Complète son profil : nom, prénom, téléphone, avatar, langue, devise → <code>/profile</code></li>
+  <li>Enregistre ses adresses de livraison (ajout, modification, suppression, adresse par défaut)</li>
+</ol>
+
+<div class="phase">Phase C — Achat</div>
+<ol start="6">
+  <li>Parcourt le catalogue, ajoute des produits aux <b>favoris</b> (<code>/wishlist</code>) et au <b>panier</b></li>
+  <li>Ouvre le panier <code>/cart</code> : gère les quantités, applique un coupon ; total = sous-total + livraison − remise ; message « livraison gratuite dès 50 000 FCFA »</li>
+  <li>Lance le checkout → <b>Étape 1 « Adresse »</b> : choisit une adresse enregistrée ou en crée une nouvelle</li>
+  <li><b>Étape 2 « Livraison &amp; Paiement »</b> :
+    <ul>
+      <li>Mode de livraison : Standard 2 500 FCFA / Express 5 000 FCFA / <b>Retrait chez le créateur</b> (gratuit) — total recalculé en direct</li>
+      <li>Méthode de paiement : Carte bancaire, Mobile Money, Paiement à la livraison, Virement bancaire</li>
+      <li>Note sur les frais opérateur affichée avant redirection ; case CGV obligatoire</li>
+    </ul>
+  </li>
+  <li>Paiement en ligne → redirection vers <b>FedaPay</b> (client pré-rempli : une seule saisie opérateur/numéro)</li>
+  <li>Retour sur <code>/order-confirmation</code> avec 3 issues possibles :
+    <ul>
+      <li>✅ <b>Succès</b> : commande confirmée (statut mis à jour par le webhook serveur, source de vérité)</li>
+      <li>❌ <b>Échec / Annulation</b> : bannière « paiement non abouti — votre panier est conservé »</li>
+      <li>⏳ <b>En attente</b> : bannière d'attente de validation du paiement</li>
+    </ul>
+  </li>
+</ol>
+
+<div class="phase">Phase D — Suivi et après-vente</div>
+<ol start="12">
+  <li>Suit ses commandes : 3 dernières sur <code>/profile</code> + historique complet ; statuts cohérents (Payée → En préparation → Expédiée → Livrée)</li>
+  <li>Suit la livraison (<code>/order-tracking</code>) et consulte le détail de chaque commande</li>
+  <li><b>Laisse un avis</b> (note 1-5 étoiles + commentaire) sur les produits reçus</li>
+  <li>Contacte le vendeur via la <b>messagerie</b> intégrée ; ouvre un ticket support en cas de litige</li>
+  <li>Gère son compte : changement de mot de passe, préférences de notifications, historique de connexion, suppression du compte</li>
+  <li><b>Fin de parcours possible :</b> clique « Devenir vendeur » → bascule vers le parcours Vendeur</li>
+</ol>
+
+<!-- ================= VENDEUR ================= -->
+<h2 class="page-break">3. 🏪 Vendeur</h2>
+<p><b>Début :</b> candidature — <b>Fin :</b> encaissement des revenus.</p>
+
+<div class="phase">Phase A — Devenir vendeur</div>
+<ol>
+  <li>Client connecté clique « Devenir vendeur » → wizard <code>/vendor/apply</code></li>
+  <li>Remplit : infos boutique (nom, description ≥ 50 caractères, ville, adresse), contact (email, téléphone, WhatsApp), type d'entreprise, logo et bannière</li>
+  <li>Soumet la candidature → statut <b>« En attente »</b> (validation par l'admin sous 48 h)</li>
+  <li>Une fois approuvé → accès à l'espace vendeur <code>/vendor/dashboard</code></li>
+</ol>
+
+<div class="phase">Phase B — Mise en place de la boutique</div>
+<ol start="5">
+  <li>Configure la boutique : nom, slug, description, logo, bannière, couleurs, réseaux sociaux, politique de retour → visible publiquement sur <code>/boutiques/:id</code></li>
+  <li>Renseigne les informations juridiques (RCCM, NIF) et de paiement (Mobile Money / RIB)</li>
+</ol>
+
+<div class="phase">Phase C — Catalogue</div>
+<ol start="7">
+  <li><b>Crée ses produits</b> (<code>/vendor/products/add</code>) : nom, descriptions, catégorie, prix + prix barré, stock, SKU, images, variantes (tailles, couleurs), statut actif/brouillon</li>
+  <li>Gère la liste : filtres, recherche, modification, duplication, suppression</li>
+  <li>Gère l'<b>inventaire</b> : niveaux de stock, alertes de rupture</li>
+  <li>Crée des <b>promotions</b> et coupons ; campagnes d'<b>email marketing</b> ; programme de <b>fidélité</b></li>
+</ol>
+
+<div class="phase">Phase D — Ventes (cycle de commande)</div>
+<ol start="11">
+  <li>Reçoit une notification de <b>nouvelle commande</b> (statut « Payée » confirmé par webhook, ou « À payer à la livraison »)</li>
+  <li>Traite la commande : Payée → <b>En préparation</b> → <b>Expédiée</b> (transporteur + n° de suivi, transporteur personnalisé possible) → <b>Livrée</b></li>
+  <li>Répond aux <b>messages</b> clients et aux <b>avis</b> produits</li>
+  <li>Gère les retours et litiges le cas échéant</li>
+</ol>
+
+<div class="phase">Phase E — Revenus (fin de cycle)</div>
+<ol start="15">
+  <li>Consulte le dashboard : ventes du jour, revenus du mois, panier moyen, top produits, graphiques d'évolution</li>
+  <li>Voit ses <b>commissions</b> : 90 % vendeur / 10 % plateforme ; solde disponible vs solde en attente (7 jours)</li>
+  <li><b>Demande un retrait</b> de son solde (Mobile Money / virement) → fin du cycle économique</li>
+  <li>Gère l'expédition (<code>/vendor/shipping</code>), les paramètres, et peut désactiver sa boutique</li>
+</ol>
+
+<!-- ================= ADMIN ================= -->
+<h2 class="page-break">4. 🛡️ Admin</h2>
+<p><b>Début :</b> supervision — <b>Fin :</b> santé globale de la plateforme.</p>
+
+<div class="phase">Phase A — Pilotage</div>
+<ol>
+  <li>Se connecte → <code>/admin/dashboard</code> : KPIs globaux (utilisateurs, vendeurs actifs, commandes du jour, <b>revenus plateforme = commissions 10 %</b>, boutiques en attente), graphiques, alertes critiques</li>
+</ol>
+
+<div class="phase">Phase B — Validation des vendeurs (flux critique)</div>
+<ol start="2">
+  <li>Consulte les <b>candidatures vendeurs</b> en attente</li>
+  <li>Examine le dossier (infos boutique, documents) → <b>Approuve</b> (boutique activée) ou <b>Rejette</b> (avec raison)</li>
+</ol>
+
+<div class="phase">Phase C — Gestion des utilisateurs</div>
+<ol start="4">
+  <li>Liste, filtre et recherche tous les utilisateurs (rôle, statut, email vérifié, pays)</li>
+  <li>Actions : créer, modifier, <b>changer le rôle</b> (client / vendeur / admin), suspendre (avec raison/durée), bannir, réinitialiser un mot de passe, forcer la vérification email, supprimer / restaurer (soft delete)</li>
+  <li>Exporte (CSV/Excel) et génère des rapports</li>
+</ol>
+
+<div class="phase">Phase D — Modération du contenu</div>
+<ol start="7">
+  <li>Modère les <b>produits</b> (filtre par les 6 catégories réelles) : approbation, dépublication</li>
+  <li>Gère les <b>catégories</b> (arborescence : 6 catégories principales + sous-catégories)</li>
+  <li>Modère les <b>avis</b> et gère les boutiques (suspension, badge vérifié ✓)</li>
+</ol>
+
+<div class="phase">Phase E — Commandes, paiements et litiges</div>
+<ol start="10">
+  <li>Supervise <b>toutes les commandes</b> de la plateforme, tous statuts confondus</li>
+  <li>Suit les <b>paiements</b> (FedaPay / T-Money / Flooz), peut initier un <b>remboursement</b></li>
+  <li>Traite les <b>tickets support</b> et arbitre les litiges client / vendeur</li>
+</ol>
+
+<div class="phase">Phase F — Système</div>
+<ol start="13">
+  <li>Paramètres plateforme : taux de commission, apparence, contenus (bannières)</li>
+  <li>Consulte les logs d'accès admin et les statistiques financières globales → boucle de supervision continue</li>
+</ol>
+
+<!-- ================= SYNTHESE ================= -->
+<h2 class="page-break">5. 🔄 Interactions entre les rôles</h2>
+
+<div class="flow">
+  <span class="step">Visiteur</span><span class="arrow">→</span>
+  <span class="step">s'inscrit : Client</span><span class="arrow">→</span>
+  <span class="step alt">candidature vendeur</span><span class="arrow">→</span>
+  <span class="step plat">Admin valide</span><span class="arrow">→</span>
+  <span class="step">Vendeur actif</span>
+</div>
+<div class="flow">
+  <span class="step">Client commande + paie (FedaPay)</span><span class="arrow">→</span>
+  <span class="step alt">Webhook confirme</span><span class="arrow">→</span>
+  <span class="step">Vendeur expédie</span><span class="arrow">→</span>
+  <span class="step">Client reçoit &amp; note</span>
+</div>
+<div class="flow">
+  <span class="step">Paiement encaissé</span><span class="arrow">→</span>
+  <span class="step plat">10 % commission plateforme</span><span class="arrow">→</span>
+  <span class="step">90 % solde vendeur</span><span class="arrow">→</span>
+  <span class="step alt">Retrait Mobile Money / virement</span>
+</div>
+
+<h3>Les 3 moments de vérité (croisement des rôles)</h3>
+<table>
+  <tr><th style="width:8%">#</th><th style="width:32%">Moment</th><th>Description</th></tr>
+  <tr><td>1</td><td><b>Client → Vendeur</b></td><td>La candidature vendeur validée par l'admin : le cycle marketplace complet (un client devient créateur sur la plateforme)</td></tr>
+  <tr><td>2</td><td><b>La commande</b></td><td>Le client paie → le webhook FedaPay confirme côté serveur → le vendeur expédie → le client reçoit et dépose un avis</td></tr>
+  <tr><td>3</td><td><b>L'argent</b></td><td>Paiement → commission 10 % plateforme → solde vendeur (attente 7 jours) → retrait Mobile Money / virement</td></tr>
+</table>
+
+<div class="note">
+  <b>Sécurité du paiement (points techniques) :</b> confirmation exclusivement par webhook serveur→serveur avec vérification de signature HMAC ; montant recalculé côté backend depuis la base (jamais depuis le navigateur) ; idempotence via l'ID de transaction FedaPay unique ; machine à états stricte des statuts de commande ; page de retour claire en cas d'échec ou d'annulation avec panier conservé.
+</div>
+
+<div class="footer-note">
+  AfrikMode — Rapport des parcours utilisateurs · Amélie KAVEGE · 2 juillet 2026 · Document généré pour préparation de soutenance
+</div>
+
+</body>
+</html>
