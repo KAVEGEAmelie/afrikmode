@@ -5,6 +5,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { OrderService } from '../../../../core/services/order.service';
 import { PaymentService } from '../../../../core/services/payment.service';
+import { TicketService } from '../../../../core/services/ticket.service';
+import { ToastService } from '../../../../core/services/toast.service';
 import { Order } from '../../../../core/models/order.model';
 
 @Component({
@@ -24,15 +26,19 @@ export class OrderDetailComponent implements OnInit {
   showConfirmModal = false;
   cancelReason = '';
   deliveryNotes = '';
+  returnReason = '';
   isCancelling = false;
   isConfirming = false;
+  isSubmittingReturn = false;
   isContinuingPayment = false;
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
     private orderService: OrderService,
-    private paymentService: PaymentService
+    private paymentService: PaymentService,
+    private ticketService: TicketService,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -106,10 +112,40 @@ export class OrderDetailComponent implements OnInit {
 
   openReturnModal(): void {
     this.showReturnModal = true;
+    this.returnReason = '';
   }
 
   closeReturnModal(): void {
     this.showReturnModal = false;
+    this.returnReason = '';
+  }
+
+  submitReturn(): void {
+    if (!this.order || !this.returnReason.trim()) {
+      this.toastService.warning('Veuillez expliquer la raison du retour');
+      return;
+    }
+
+    this.isSubmittingReturn = true;
+
+    const orderRef = (this.order as any).order_number || (this.order as any).orderNumber || this.order.id;
+    this.ticketService.createTicket({
+      subject: `Demande de retour — commande ${orderRef}`,
+      description: `Le client demande un retour pour la commande ${orderRef}.\n\nRaison :\n${this.returnReason.trim()}`,
+      category: 'refund_request',
+      priority: 'high'
+    }).subscribe({
+      next: () => {
+        this.isSubmittingReturn = false;
+        this.closeReturnModal();
+        this.toastService.success('Demande de retour envoyée ! Notre équipe vous répondra sous 48h.');
+      },
+      error: (err) => {
+        console.error('Error creating return request:', err);
+        this.isSubmittingReturn = false;
+        this.toastService.error('Erreur lors de l\'envoi de la demande. Veuillez réessayer.');
+      }
+    });
   }
 
   confirmDelivery(): void {

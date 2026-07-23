@@ -110,13 +110,11 @@ export class LoginComponent {
   }
 
   loginWithGoogle(): void {
-    console.log('Login with Google');
-    // TODO: Implémenter OAuth Google
+    // Connexion sociale non proposée pour le moment (boutons masqués dans le template)
   }
 
   loginWithFacebook(): void {
-    console.log('Login with Facebook');
-    // TODO: Implémenter OAuth Facebook
+    // Connexion sociale non proposée pour le moment (boutons masqués dans le template)
   }
 
   private redirectBasedOnRole(): void {

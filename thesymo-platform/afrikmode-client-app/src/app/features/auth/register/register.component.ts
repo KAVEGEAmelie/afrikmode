@@ -143,12 +143,10 @@ export class RegisterComponent {
   }
 
   registerWithGoogle(): void {
-    console.log('Register with Google');
-    // TODO: Implémenter OAuth Google
+    // Inscription sociale non proposée pour le moment (boutons masqués dans le template)
   }
 
   registerWithFacebook(): void {
-    console.log('Register with Facebook');
-    // TODO: Implémenter OAuth Facebook
+    // Inscription sociale non proposée pour le moment (boutons masqués dans le template)
   }
 }

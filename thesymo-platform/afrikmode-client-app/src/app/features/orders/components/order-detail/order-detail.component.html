@@ -405,6 +405,59 @@
       </div>
     }
 
+    <!-- Return Modal -->
+    @if (showReturnModal) {
+      <div class="modal-overlay" (click)="closeReturnModal()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Demander un retour</h3>
+            <button class="close-btn" (click)="closeReturnModal()" title="Fermer">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+    
+          <div class="modal-body">
+            <div class="confirm-info">
+              <i class="fas fa-info-circle"></i>
+              <p>Retour gratuit sous 30 jours :</p>
+              <ul>
+                <li>📦 L'article doit être non porté, dans son emballage d'origine</li>
+                <li>🎫 Votre demande crée un ticket traité sous 48h</li>
+                <li>💰 Remboursement après réception et vérification de l'article</li>
+              </ul>
+            </div>
+
+            <div class="form-group">
+              <label for="returnReason">Raison du retour *</label>
+              <textarea id="returnReason" 
+                        [(ngModel)]="returnReason" 
+                        rows="4"
+                        placeholder="Expliquez pourquoi vous souhaitez retourner cette commande (taille, défaut, article différent…)"></textarea>
+            </div>
+          </div>
+    
+          <div class="modal-footer">
+            <button class="btn btn-outline" (click)="closeReturnModal()">
+              Fermer
+            </button>
+            <button class="btn btn-danger" 
+                    [disabled]="isSubmittingReturn || !returnReason.trim()"
+                    (click)="submitReturn()">
+              @if (!isSubmittingReturn) {
+                <span>Envoyer la demande</span>
+              }
+              @if (isSubmittingReturn) {
+                <span>
+                  <i class="fas fa-spinner fa-spin"></i>
+                  Envoi...
+                </span>
+              }
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
     <!-- Confirm Delivery Modal -->
     @if (showConfirmModal) {
       <div class="modal-overlay" (click)="closeConfirmModal()">
