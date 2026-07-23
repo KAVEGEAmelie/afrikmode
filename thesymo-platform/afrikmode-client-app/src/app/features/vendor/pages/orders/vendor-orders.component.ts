@@ -2115,7 +2115,33 @@ export class VendorOrdersComponent implements OnInit {
   refreshOrders(): void {    this.loadOrders();
   }
 
-  exportOrders(): void {    // Logique d'export à implémenter
+  exportOrders(): void {
+    if (!this.filteredOrders.length) {
+      this.snackBar.open('Aucune commande à exporter', 'OK', { duration: 3000 });
+      return;
+    }
+    const rows = [
+      ['Référence', 'Date', 'Client', 'Email', 'Articles', 'Statut', 'Paiement', 'Total FCFA'].join(';')
+    ];
+    this.filteredOrders.forEach(o => {
+      rows.push([
+        o.reference,
+        new Date(o.created_at).toLocaleString('fr-FR'),
+        o.customer.name,
+        o.customer.email,
+        o.items.length,
+        this.getStatusLabel(o.status),
+        this.getPaymentStatusLabel(o.payment_status),
+        o.total
+      ].join(';'));
+    });
+    const blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `mes-commandes-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    this.snackBar.open(`✅ ${this.filteredOrders.length} commande(s) exportée(s) en CSV`, 'OK', { duration: 3000 });
   }
 
   confirmOrder(order: Order): void {

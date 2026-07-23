@@ -20,6 +20,8 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatBadgeModule } from '@angular/material/badge';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { AdminOrdersService } from '../../core/services/admin-orders.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { PrintService } from '../../../../core/services/print.service';
 
 export interface Order {
   id: string;
@@ -134,10 +136,6 @@ export interface OrderStats {
           <button mat-raised-button color="accent" (click)="exportOrders()">
             <mat-icon>download</mat-icon>
             Exporter
-          </button>
-          <button mat-raised-button color="primary" (click)="createOrder()">
-            <mat-icon>add</mat-icon>
-            Nouvelle commande
           </button>
         </div>
       </div>
@@ -400,17 +398,13 @@ export interface OrderStats {
                       <mat-icon>visibility</mat-icon>
                       <span>Voir détails</span>
                     </button>
-                    <button mat-menu-item (click)="editOrder(order)">
-                      <mat-icon>edit</mat-icon>
-                      <span>Modifier</span>
-                    </button>
-                    <button mat-menu-item (click)="updateStatus(order)">
+                    <button mat-menu-item (click)="updateStatus(order)" [disabled]="order.status === 'delivered' || order.status === 'cancelled'">
                       <mat-icon>update</mat-icon>
                       <span>Changer statut</span>
                     </button>
-                    <button mat-menu-item (click)="addTracking(order)">
+                    <button mat-menu-item (click)="addTracking(order)" [disabled]="order.status === 'delivered' || order.status === 'cancelled'">
                       <mat-icon>local_shipping</mat-icon>
-                      <span>Ajouter suivi</span>
+                      <span>Expédier / n° de suivi</span>
                     </button>
                     <mat-divider></mat-divider>
                     <button mat-menu-item (click)="printInvoice(order)">
@@ -422,7 +416,7 @@ export interface OrderStats {
                       <span>Envoyer email</span>
                     </button>
                     <mat-divider></mat-divider>
-                    <button mat-menu-item (click)="cancelOrder(order)" class="danger">
+                    <button mat-menu-item (click)="cancelOrder(order)" class="danger" [disabled]="order.status === 'delivered' || order.status === 'cancelled'">
                       <mat-icon>cancel</mat-icon>
                       <span>Annuler</span>
                     </button>
@@ -444,6 +438,124 @@ export interface OrderStats {
           </div>
         </mat-card-content>
       </mat-card>
+
+      <!-- Modale Détails commande -->
+      <div class="am-modal-overlay" *ngIf="showDetailsModal && selectedOrder" (click)="closeModals()">
+        <div class="am-modal" (click)="$event.stopPropagation()">
+          <div class="am-modal-header">
+            <h3>Commande #{{ selectedOrder.orderNumber }}</h3>
+            <button mat-icon-button (click)="closeModals()"><mat-icon>close</mat-icon></button>
+          </div>
+          <div class="am-modal-body">
+            <div class="am-detail-grid">
+              <div class="am-detail-block">
+                <h4><mat-icon>person</mat-icon> Client</h4>
+                <p><strong>{{ selectedOrder.customer.name }}</strong></p>
+                <p>{{ selectedOrder.customer.email }}</p>
+                <p>{{ selectedOrder.customer.phone }}</p>
+              </div>
+              <div class="am-detail-block">
+                <h4><mat-icon>location_on</mat-icon> Livraison</h4>
+                <p>{{ selectedOrder.shippingAddress.street }}</p>
+                <p>{{ selectedOrder.shippingAddress.city }} {{ selectedOrder.shippingAddress.country }}</p>
+                <p *ngIf="selectedOrder.trackingNumber">Suivi : <strong>{{ selectedOrder.trackingNumber }}</strong></p>
+              </div>
+              <div class="am-detail-block">
+                <h4><mat-icon>info</mat-icon> Statut</h4>
+                <p>Commande : <strong>{{ getStatusLabel(selectedOrder.status) }}</strong></p>
+                <p>Paiement : <strong>{{ getPaymentStatusLabel(selectedOrder.paymentStatus) }}</strong> ({{ getPaymentMethodLabel(selectedOrder.paymentMethod) }})</p>
+                <p>Créée le {{ selectedOrder.createdAt | date:'dd/MM/yyyy HH:mm' }}</p>
+              </div>
+            </div>
+            <h4 class="am-items-title"><mat-icon>inventory_2</mat-icon> Articles ({{ selectedOrder.items.length }})</h4>
+            <table class="am-items-table">
+              <tr *ngFor="let item of selectedOrder.items">
+                <td>{{ item.product.name }}<span class="am-store"> — {{ item.store.name }}</span></td>
+                <td>x{{ item.quantity }}</td>
+                <td class="am-right">{{ formatCurrency(item.totalPrice) }}</td>
+              </tr>
+              <tr class="am-total-row" *ngIf="selectedOrder.shipping">
+                <td colspan="2">Livraison</td><td class="am-right">{{ formatCurrency(selectedOrder.shipping) }}</td>
+              </tr>
+              <tr class="am-total-row am-grand-total">
+                <td colspan="2">Total</td><td class="am-right">{{ formatCurrency(selectedOrder.total) }}</td>
+              </tr>
+            </table>
+          </div>
+          <div class="am-modal-footer">
+            <button mat-button (click)="closeModals()">Fermer</button>
+            <button mat-raised-button color="primary" (click)="printInvoice(selectedOrder)">
+              <mat-icon>print</mat-icon> Facture
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modale Changement de statut -->
+      <div class="am-modal-overlay" *ngIf="showStatusModal && selectedOrder" (click)="closeModals()">
+        <div class="am-modal am-modal-sm" (click)="$event.stopPropagation()">
+          <div class="am-modal-header">
+            <h3>Changer le statut — #{{ selectedOrder.orderNumber }}</h3>
+            <button mat-icon-button (click)="closeModals()"><mat-icon>close</mat-icon></button>
+          </div>
+          <div class="am-modal-body">
+            <mat-form-field appearance="outline" class="am-full">
+              <mat-label>Nouveau statut</mat-label>
+              <mat-select [(ngModel)]="newStatus">
+                <mat-option value="confirmed">Confirmée</mat-option>
+                <mat-option value="processing">En préparation</mat-option>
+                <mat-option value="shipped">Expédiée</mat-option>
+                <mat-option value="delivered">Livrée</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <ng-container *ngIf="newStatus === 'shipped'">
+              <mat-form-field appearance="outline" class="am-full">
+                <mat-label>N° de suivi</mat-label>
+                <input matInput [(ngModel)]="trackingNumberInput" placeholder="ex : AFM-TRACK-12345">
+              </mat-form-field>
+              <mat-form-field appearance="outline" class="am-full">
+                <mat-label>Transporteur</mat-label>
+                <input matInput [(ngModel)]="carrierInput" placeholder="ex : DHL, GoZem…">
+              </mat-form-field>
+            </ng-container>
+            <mat-form-field appearance="outline" class="am-full">
+              <mat-label>Note (optionnel)</mat-label>
+              <textarea matInput rows="2" [(ngModel)]="statusNote"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="am-modal-footer">
+            <button mat-button (click)="closeModals()">Annuler</button>
+            <button mat-raised-button color="primary" [disabled]="!newStatus || isUpdating" (click)="submitStatusUpdate()">
+              <mat-icon *ngIf="!isUpdating">check</mat-icon>
+              {{ isUpdating ? 'Mise à jour…' : 'Appliquer' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modale Annulation -->
+      <div class="am-modal-overlay" *ngIf="showCancelModal && selectedOrder" (click)="closeModals()">
+        <div class="am-modal am-modal-sm" (click)="$event.stopPropagation()">
+          <div class="am-modal-header">
+            <h3>Annuler la commande #{{ selectedOrder.orderNumber }}</h3>
+            <button mat-icon-button (click)="closeModals()"><mat-icon>close</mat-icon></button>
+          </div>
+          <div class="am-modal-body">
+            <p>Cette action est définitive. Le client sera notifié.</p>
+            <mat-form-field appearance="outline" class="am-full">
+              <mat-label>Raison de l'annulation *</mat-label>
+              <textarea matInput rows="3" [(ngModel)]="cancelReasonInput" placeholder="Expliquez la raison…"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="am-modal-footer">
+            <button mat-button (click)="closeModals()">Fermer</button>
+            <button mat-raised-button color="warn" [disabled]="!cancelReasonInput.trim() || isUpdating" (click)="submitCancelOrder()">
+              <mat-icon *ngIf="!isUpdating">cancel</mat-icon>
+              {{ isUpdating ? 'Annulation…' : "Confirmer l'annulation" }}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   `,
   styleUrls: ['./admin-orders-management.component.scss']
@@ -482,9 +594,23 @@ export class AdminOrdersManagementComponent implements OnInit {
 
   loading = true;
 
+  // Modales d'action
+  selectedOrder: Order | null = null;
+  showDetailsModal = false;
+  showStatusModal = false;
+  showCancelModal = false;
+  newStatus = '';
+  statusNote = '';
+  trackingNumberInput = '';
+  carrierInput = '';
+  cancelReasonInput = '';
+  isUpdating = false;
+
   constructor(
     private fb: FormBuilder,
-    private ordersService: AdminOrdersService
+    private ordersService: AdminOrdersService,
+    private toastService: ToastService,
+    private printService: PrintService
   ) {}
 
   ngOnInit(): void {
@@ -725,39 +851,146 @@ export class AdminOrdersManagementComponent implements OnInit {
   }
 
   exportOrders(): void {
-    console.log('Exporter commandes');
-  }
-
-  createOrder(): void {
-    console.log('Créer nouvelle commande');
+    if (!this.filteredOrders.length) {
+      this.toastService.warning('Aucune commande à exporter');
+      return;
+    }
+    const rows = [
+      ['N° commande', 'Date', 'Client', 'Email', 'Articles', 'Statut', 'Paiement', 'Méthode', 'Total FCFA'].join(';')
+    ];
+    this.filteredOrders.forEach(o => {
+      rows.push([
+        o.orderNumber,
+        new Date(o.createdAt).toLocaleString('fr-FR'),
+        o.customer.name,
+        o.customer.email,
+        o.items.length,
+        this.getStatusLabel(o.status),
+        this.getPaymentStatusLabel(o.paymentStatus),
+        this.getPaymentMethodLabel(o.paymentMethod),
+        o.total
+      ].join(';'));
+    });
+    const blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `commandes-afrikmode-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    this.toastService.success(`${this.filteredOrders.length} commande(s) exportée(s) en CSV`);
   }
 
   viewOrder(order: Order): void {
-    console.log('Voir commande:', order);
-  }
-
-  editOrder(order: Order): void {
-    console.log('Modifier commande:', order);
+    this.selectedOrder = order;
+    this.showDetailsModal = true;
   }
 
   updateStatus(order: Order): void {
-    console.log('Changer statut commande:', order);
+    this.selectedOrder = order;
+    this.newStatus = '';
+    this.statusNote = '';
+    this.trackingNumberInput = order.trackingNumber || '';
+    this.carrierInput = '';
+    this.showStatusModal = true;
   }
 
   addTracking(order: Order): void {
-    console.log('Ajouter suivi commande:', order);
+    this.updateStatus(order);
+    this.newStatus = 'shipped';
+  }
+
+  submitStatusUpdate(): void {
+    if (!this.selectedOrder || !this.newStatus) return;
+    this.isUpdating = true;
+    const trackingInfo = this.newStatus === 'shipped'
+      ? { trackingNumber: this.trackingNumberInput.trim() || undefined, carrier: this.carrierInput.trim() || undefined }
+      : undefined;
+    this.ordersService.updateOrderStatus(this.selectedOrder.id, this.newStatus, this.statusNote.trim() || undefined, trackingInfo).subscribe({
+      next: () => {
+        this.isUpdating = false;
+        this.toastService.success(`Commande #${this.selectedOrder?.orderNumber} → ${this.getStatusLabel(this.newStatus)}`);
+        this.closeModals();
+        this.loadOrders();
+      },
+      error: (err) => {
+        this.isUpdating = false;
+        this.toastService.error(err?.error?.message || 'Erreur lors de la mise à jour du statut');
+      }
+    });
   }
 
   printInvoice(order: Order): void {
-    console.log('Imprimer facture commande:', order);
+    this.printService.printInvoice({
+      order: {
+        id: order.id,
+        reference: order.orderNumber,
+        created_at: order.createdAt.toISOString(),
+        status: this.getStatusLabel(order.status),
+        payment_status: this.getPaymentStatusLabel(order.paymentStatus),
+        payment_method: this.getPaymentMethodLabel(order.paymentMethod),
+        tracking_number: order.trackingNumber
+      },
+      customer: {
+        name: order.customer.name,
+        email: order.customer.email,
+        phone: order.customer.phone
+      },
+      shipping_address: {
+        address_line_1: order.shippingAddress.street,
+        city: order.shippingAddress.city,
+        state: order.shippingAddress.region,
+        postal_code: order.shippingAddress.postalCode,
+        country: order.shippingAddress.country
+      },
+      items: order.items.map(i => ({
+        product_name: i.product.name,
+        quantity: i.quantity,
+        price: i.unitPrice
+      })),
+      subtotal: order.subtotal,
+      shipping_cost: order.shipping,
+      tax: order.tax,
+      total: order.total,
+      vendor: {
+        name: order.items[0]?.store?.name || 'AfrikMode'
+      }
+    });
   }
 
   sendEmail(order: Order): void {
-    console.log('Envoyer email commande:', order);
+    const subject = encodeURIComponent(`Votre commande ${order.orderNumber} — AfrikMode`);
+    const body = encodeURIComponent(`Bonjour ${order.customer.name},\n\nConcernant votre commande ${order.orderNumber} (statut : ${this.getStatusLabel(order.status)}).\n\nCordialement,\nL'équipe AfrikMode`);
+    window.open(`mailto:${order.customer.email}?subject=${subject}&body=${body}`, '_blank');
   }
 
   cancelOrder(order: Order): void {
-    console.log('Annuler commande:', order);
+    this.selectedOrder = order;
+    this.cancelReasonInput = '';
+    this.showCancelModal = true;
+  }
+
+  submitCancelOrder(): void {
+    if (!this.selectedOrder || !this.cancelReasonInput.trim()) return;
+    this.isUpdating = true;
+    this.ordersService.cancelOrder(this.selectedOrder.id, this.cancelReasonInput.trim()).subscribe({
+      next: () => {
+        this.isUpdating = false;
+        this.toastService.success(`Commande #${this.selectedOrder?.orderNumber} annulée`);
+        this.closeModals();
+        this.loadOrders();
+      },
+      error: (err) => {
+        this.isUpdating = false;
+        this.toastService.error(err?.error?.message || 'Erreur lors de l\'annulation');
+      }
+    });
+  }
+
+  closeModals(): void {
+    this.showDetailsModal = false;
+    this.showStatusModal = false;
+    this.showCancelModal = false;
+    this.selectedOrder = null;
   }
 }
 

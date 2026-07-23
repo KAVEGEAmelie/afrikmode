@@ -375,10 +375,9 @@ export class UsersComponent implements OnInit {
   }
 
   exportUsers(): void {
-    console.log('Export users');
     const csvContent = this.generateCSV();
-    this.downloadCSV(csvContent, 'utilisateurs.csv');
-    alert('Export des utilisateurs en cours...');
+    this.downloadCSV(csvContent, `utilisateurs-${new Date().toISOString().slice(0, 10)}.csv`);
+    this.toastService.success('Export des utilisateurs téléchargé');
   }
 
   addUser(): void {

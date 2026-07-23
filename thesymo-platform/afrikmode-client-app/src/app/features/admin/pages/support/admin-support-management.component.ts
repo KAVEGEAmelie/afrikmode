@@ -21,6 +21,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { AdminTicketService, AdminTicket, AdminTicketStats } from '../../../../core/services/admin-ticket.service';
+import { ToastService } from '../../../../core/services/toast.service';
 import { Router } from '@angular/router';
 
 export interface SupportTicket {
@@ -385,13 +386,9 @@ export interface SupportStats {
                       <span>Changer statut</span>
                     </button>
                     <mat-divider></mat-divider>
-                    <button mat-menu-item (click)="closeTicket(ticket)">
+                    <button mat-menu-item (click)="closeTicket(ticket)" [disabled]="ticket.status === 'closed'">
                       <mat-icon>close</mat-icon>
                       <span>Fermer</span>
-                    </button>
-                    <button mat-menu-item (click)="deleteTicket(ticket)" class="danger">
-                      <mat-icon>delete</mat-icon>
-                      <span>Supprimer</span>
                     </button>
                   </mat-menu>
                 </td>
@@ -411,6 +408,116 @@ export interface SupportStats {
           </div>
         </mat-card-content>
       </mat-card>
+
+      <!-- Modale Détails ticket -->
+      <div class="sup-modal-overlay" *ngIf="showDetailsModal && selectedTicket" (click)="closeModals()">
+        <div class="sup-modal" (click)="$event.stopPropagation()">
+          <div class="sup-modal-header">
+            <h3><mat-icon>confirmation_number</mat-icon> {{ selectedTicket.ticket_number }} — {{ selectedTicket.subject }}</h3>
+            <button mat-icon-button (click)="closeModals()"><mat-icon>close</mat-icon></button>
+          </div>
+          <div class="sup-modal-body">
+            <div class="sup-meta">
+              <span class="sup-chip">{{ getStatusLabel(selectedTicket.status) }}</span>
+              <span class="sup-chip">{{ getPriorityLabel(selectedTicket.priority) }}</span>
+              <span class="sup-chip light">{{ selectedTicket.customerName || (selectedTicket.first_name + ' ' + selectedTicket.last_name) }} · {{ selectedTicket.email }}</span>
+            </div>
+            <p class="sup-description">{{ selectedTicket.description }}</p>
+            <h4 *ngIf="ticketMessages.length"><mat-icon>forum</mat-icon> Échanges ({{ ticketMessages.length }})</h4>
+            <div class="sup-messages" *ngIf="ticketMessages.length">
+              <div class="sup-message" *ngFor="let msg of ticketMessages" [class.admin]="msg.role === 'admin'">
+                <div class="sup-message-author">{{ msg.senderName || (msg.first_name + ' ' + msg.last_name) }} <span class="sup-date">{{ msg.created_at | date:'dd/MM HH:mm' }}</span></div>
+                <div class="sup-message-text">{{ msg.message }}</div>
+              </div>
+            </div>
+          </div>
+          <div class="sup-modal-footer">
+            <button mat-button (click)="closeModals()">Fermer</button>
+            <button mat-raised-button color="primary" (click)="replyTicket(selectedTicket)">
+              <mat-icon>reply</mat-icon> Répondre
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modale Réponse -->
+      <div class="sup-modal-overlay" *ngIf="showReplyModal && selectedTicket" (click)="closeModals()">
+        <div class="sup-modal sup-modal-sm" (click)="$event.stopPropagation()">
+          <div class="sup-modal-header">
+            <h3><mat-icon>reply</mat-icon> Répondre — {{ selectedTicket.ticket_number }}</h3>
+            <button mat-icon-button (click)="closeModals()"><mat-icon>close</mat-icon></button>
+          </div>
+          <div class="sup-modal-body">
+            <mat-form-field appearance="outline" class="sup-full">
+              <mat-label>Votre réponse *</mat-label>
+              <textarea matInput rows="5" [(ngModel)]="replyMessage" placeholder="Bonjour, …"></textarea>
+            </mat-form-field>
+          </div>
+          <div class="sup-modal-footer">
+            <button mat-button (click)="closeModals()">Annuler</button>
+            <button mat-raised-button color="primary" [disabled]="!replyMessage.trim() || isSubmitting" (click)="submitReply()">
+              <mat-icon *ngIf="!isSubmitting">send</mat-icon>
+              {{ isSubmitting ? 'Envoi…' : 'Envoyer' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modale Assignation -->
+      <div class="sup-modal-overlay" *ngIf="showAssignModal && selectedTicket" (click)="closeModals()">
+        <div class="sup-modal sup-modal-sm" (click)="$event.stopPropagation()">
+          <div class="sup-modal-header">
+            <h3><mat-icon>person_add</mat-icon> Assigner — {{ selectedTicket.ticket_number }}</h3>
+            <button mat-icon-button (click)="closeModals()"><mat-icon>close</mat-icon></button>
+          </div>
+          <div class="sup-modal-body">
+            <mat-form-field appearance="outline" class="sup-full">
+              <mat-label>Agent</mat-label>
+              <mat-select [(ngModel)]="selectedAgentId">
+                <mat-option *ngFor="let agent of availableAgents" [value]="agent.id">
+                  {{ agent.first_name }} {{ agent.last_name }} ({{ agent.email }})
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+            <p class="sup-hint" *ngIf="!availableAgents.length">Chargement des agents…</p>
+          </div>
+          <div class="sup-modal-footer">
+            <button mat-button (click)="closeModals()">Annuler</button>
+            <button mat-raised-button color="primary" [disabled]="!selectedAgentId || isSubmitting" (click)="submitAssign()">
+              <mat-icon *ngIf="!isSubmitting">check</mat-icon>
+              {{ isSubmitting ? 'Assignation…' : 'Assigner' }}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modale Statut / Fermeture -->
+      <div class="sup-modal-overlay" *ngIf="showStatusModal && selectedTicket" (click)="closeModals()">
+        <div class="sup-modal sup-modal-sm" (click)="$event.stopPropagation()">
+          <div class="sup-modal-header">
+            <h3><mat-icon>update</mat-icon> Statut — {{ selectedTicket.ticket_number }}</h3>
+            <button mat-icon-button (click)="closeModals()"><mat-icon>close</mat-icon></button>
+          </div>
+          <div class="sup-modal-body">
+            <mat-form-field appearance="outline" class="sup-full">
+              <mat-label>Nouveau statut</mat-label>
+              <mat-select [(ngModel)]="newTicketStatus">
+                <mat-option value="open">Ouvert</mat-option>
+                <mat-option value="in_progress">En cours</mat-option>
+                <mat-option value="resolved">Résolu</mat-option>
+                <mat-option value="closed">Fermé</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="sup-modal-footer">
+            <button mat-button (click)="closeModals()">Annuler</button>
+            <button mat-raised-button color="primary" [disabled]="!newTicketStatus || isSubmitting" (click)="submitStatus()">
+              <mat-icon *ngIf="!isSubmitting">check</mat-icon>
+              {{ isSubmitting ? 'Mise à jour…' : 'Appliquer' }}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   `,
   styleUrls: ['./admin-support-management.component.scss']
@@ -447,11 +554,25 @@ export class AdminSupportManagementComponent implements OnInit {
 
   loading = true;
 
+  // Modales d'action
+  selectedTicket: AdminTicket | null = null;
+  ticketMessages: any[] = [];
+  showDetailsModal = false;
+  showReplyModal = false;
+  showAssignModal = false;
+  showStatusModal = false;
+  replyMessage = '';
+  selectedAgentId = '';
+  newTicketStatus = '';
+  availableAgents: any[] = [];
+  isSubmitting = false;
+
   constructor(
     private fb: FormBuilder,
     private adminTicketService: AdminTicketService,
     private router: Router,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
@@ -613,7 +734,32 @@ export class AdminSupportManagementComponent implements OnInit {
   }
 
   exportTickets(): void {
-    console.log('Exporter tickets');
+    if (!this.filteredTickets.length) {
+      this.toastService.warning('Aucun ticket à exporter');
+      return;
+    }
+    const rows = [
+      ['N° ticket', 'Sujet', 'Client', 'Email', 'Catégorie', 'Priorité', 'Statut', 'Créé le'].join(';')
+    ];
+    this.filteredTickets.forEach(t => {
+      rows.push([
+        t.ticket_number,
+        (t.subject || '').replace(/;/g, ','),
+        t.customerName || `${t.first_name || ''} ${t.last_name || ''}`.trim(),
+        t.email || '',
+        t.category,
+        this.getPriorityLabel(t.priority),
+        this.getStatusLabel(t.status),
+        new Date(t.created_at).toLocaleString('fr-FR')
+      ].join(';'));
+    });
+    const blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `tickets-afrikmode-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+    this.toastService.success(`${this.filteredTickets.length} ticket(s) exporté(s)`);
   }
 
   createTicket(): void {
@@ -621,84 +767,116 @@ export class AdminSupportManagementComponent implements OnInit {
   }
 
   viewTicket(ticket: AdminTicket): void {
-    // Ouvrir modal ou page de détail
+    this.selectedTicket = ticket;
+    this.ticketMessages = [];
+    this.showDetailsModal = true;
     this.adminTicketService.getTicketDetail(ticket.id).subscribe({
       next: (response) => {
-        console.log('Détail ticket:', response.data);
-        // TODO: Ouvrir modal avec détails
+        if (response.success && response.data) {
+          this.selectedTicket = response.data.ticket || ticket;
+          this.ticketMessages = response.data.messages || [];
+        }
       },
-      error: (error) => {
-        console.error('Erreur:', error);
+      error: () => {
+        this.toastService.error('Erreur lors du chargement du détail du ticket');
       }
     });
   }
 
   replyTicket(ticket: AdminTicket): void {
-    const message = prompt('Votre réponse :');
-    if (message) {
-      this.adminTicketService.replyToTicket(ticket.id, message).subscribe({
-        next: () => {
-          alert('Réponse envoyée avec succès');
-          this.loadTickets();
-        },
-        error: (error) => {
-          console.error('Erreur:', error);
-          alert('Erreur lors de l\'envoi de la réponse');
-        }
-      });
-    }
+    this.selectedTicket = ticket;
+    this.replyMessage = '';
+    this.showDetailsModal = false;
+    this.showReplyModal = true;
+  }
+
+  submitReply(): void {
+    if (!this.selectedTicket || !this.replyMessage.trim()) return;
+    this.isSubmitting = true;
+    this.adminTicketService.replyToTicket(this.selectedTicket.id, this.replyMessage.trim()).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.toastService.success('Réponse envoyée au client');
+        this.closeModals();
+        this.loadTickets();
+      },
+      error: (error) => {
+        this.isSubmitting = false;
+        this.toastService.error(error?.error?.message || 'Erreur lors de l\'envoi de la réponse');
+      }
+    });
   }
 
   assignTicket(ticket: AdminTicket): void {
-    const adminId = prompt('ID de l\'admin à assigner :');
-    if (adminId) {
-      this.adminTicketService.assignTicket(ticket.id, adminId).subscribe({
-        next: () => {
-          alert('Ticket assigné avec succès');
-          this.loadTickets();
+    this.selectedTicket = ticket;
+    this.selectedAgentId = '';
+    this.showAssignModal = true;
+    if (!this.availableAgents.length) {
+      this.adminTicketService.getAvailableAgents().subscribe({
+        next: (response) => {
+          const data = response?.data?.users || response?.data || response?.users || [];
+          this.availableAgents = Array.isArray(data) ? data : [];
         },
-        error: (error) => {
-          console.error('Erreur:', error);
-          alert('Erreur lors de l\'assignation');
+        error: () => {
+          this.toastService.error('Impossible de charger la liste des agents');
         }
       });
     }
+  }
+
+  submitAssign(): void {
+    if (!this.selectedTicket || !this.selectedAgentId) return;
+    this.isSubmitting = true;
+    this.adminTicketService.assignTicket(this.selectedTicket.id, this.selectedAgentId).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.toastService.success('Ticket assigné avec succès');
+        this.closeModals();
+        this.loadTickets();
+      },
+      error: (error) => {
+        this.isSubmitting = false;
+        this.toastService.error(error?.error?.message || 'Erreur lors de l\'assignation');
+      }
+    });
   }
 
   updateStatus(ticket: AdminTicket): void {
-    const status = prompt('Nouveau statut (open, in_progress, resolved, closed) :');
-    if (status && ['open', 'in_progress', 'resolved', 'closed'].includes(status)) {
-      this.adminTicketService.updateTicketStatus(ticket.id, status).subscribe({
-        next: () => {
-          alert('Statut mis à jour avec succès');
-          this.loadTickets();
-        },
-        error: (error) => {
-          console.error('Erreur:', error);
-          alert('Erreur lors de la mise à jour du statut');
-        }
-      });
-    }
+    this.selectedTicket = ticket;
+    this.newTicketStatus = '';
+    this.showStatusModal = true;
+  }
+
+  submitStatus(): void {
+    if (!this.selectedTicket || !this.newTicketStatus) return;
+    this.isSubmitting = true;
+    this.adminTicketService.updateTicketStatus(this.selectedTicket.id, this.newTicketStatus).subscribe({
+      next: () => {
+        this.isSubmitting = false;
+        this.toastService.success(`Ticket → ${this.getStatusLabel(this.newTicketStatus)}`);
+        this.closeModals();
+        this.loadTickets();
+      },
+      error: (error) => {
+        this.isSubmitting = false;
+        this.toastService.error(error?.error?.message || 'Erreur lors de la mise à jour du statut');
+      }
+    });
   }
 
   closeTicket(ticket: AdminTicket): void {
-    if (confirm('Fermer ce ticket ?')) {
-      this.adminTicketService.updateTicketStatus(ticket.id, 'closed').subscribe({
-        next: () => {
-          alert('Ticket fermé avec succès');
-          this.loadTickets();
-        },
-        error: (error) => {
-          console.error('Erreur:', error);
-          alert('Erreur lors de la fermeture');
-        }
-      });
-    }
+    this.selectedTicket = ticket;
+    this.newTicketStatus = 'closed';
+    this.showStatusModal = true;
   }
 
-  deleteTicket(ticket: AdminTicket): void {
-    console.log('Supprimer ticket:', ticket);
-    alert('Fonctionnalité de suppression non implémentée');
+  closeModals(): void {
+    this.showDetailsModal = false;
+    this.showReplyModal = false;
+    this.showAssignModal = false;
+    this.showStatusModal = false;
+    this.selectedTicket = null;
+    this.ticketMessages = [];
   }
 }
 

@@ -68,9 +68,9 @@ export class AdminOrdersService {
   updateOrderStatus(id: string, status: string, note?: string, trackingInfo?: any): Observable<any> {
     return this.http.put(`${this.apiUrl}/${id}/status`, {
       status,
-      admin_notes: note,
-      tracking_info: trackingInfo,
-      notify_customer: true
+      notes: note,
+      trackingNumber: trackingInfo?.trackingNumber,
+      carrier: trackingInfo?.carrier
     });
   }
 

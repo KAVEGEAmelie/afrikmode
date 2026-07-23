@@ -473,3 +473,100 @@
 
 
 
+
+/* ===== Modales d'action (détails / statut / annulation) ===== */
+.am-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 16px;
+}
+
+.am-modal {
+  background: #fff;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+
+  &.am-modal-sm { max-width: 460px; }
+}
+
+.am-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid #F0E3DA;
+
+  h3 { margin: 0; font-size: 1.15rem; font-weight: 700; color: #8B2E2E; }
+}
+
+.am-modal-body { padding: 20px 24px; }
+
+.am-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px 20px;
+  border-top: 1px solid #F0E3DA;
+}
+
+.am-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.am-detail-block {
+  background: #FBF4EF;
+  border: 1px solid #F0E3DA;
+  border-radius: 12px;
+  padding: 14px;
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    font-size: 0.85rem;
+    color: #8B2E2E;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  }
+
+  p { margin: 2px 0; font-size: 0.9rem; color: #444; }
+}
+
+.am-items-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 10px;
+  color: #333;
+  font-size: 1rem;
+
+  mat-icon { color: #D9744F; }
+}
+
+.am-items-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  td { padding: 8px 6px; border-bottom: 1px solid #f3ece6; font-size: 0.9rem; }
+  .am-store { color: #999; font-size: 0.8rem; }
+  .am-right { text-align: right; white-space: nowrap; }
+  .am-total-row td { border-bottom: none; color: #666; }
+  .am-grand-total td { font-weight: 800; color: #8B2E2E; font-size: 1rem; }
+}
+
+.am-full { width: 100%; }
