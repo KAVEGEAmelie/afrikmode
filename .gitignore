@@ -36,3 +36,4 @@ coverage/
 tmp/
 *.tmp
 .cache/
+.tokens-test.json
