@@ -191,10 +191,10 @@ export class ShopComponent implements OnInit {
           rating: product.averageRating || product.average_rating || product.rating || 4.0
         }));
 
-        // Mettre à jour la pagination
+        // Mettre à jour la pagination (côté serveur : le backend renvoie total + pages)
         const pagination = (response as any).pagination || {};
         this.totalProducts = pagination.total || this.allProducts.length;
-        this.totalPages = pagination.total_pages || Math.ceil(this.totalProducts / this.itemsPerPage);
+        this.totalPages = pagination.pages || pagination.total_pages || Math.ceil(this.totalProducts / this.itemsPerPage);
 
         // Appliquer les filtres côté client pour couleurs et tailles
         this.applyClientSideFilters();
@@ -365,10 +365,10 @@ export class ShopComponent implements OnInit {
   }
 
   updatePagination(): void {
-    this.totalPages = Math.ceil(this.filteredProducts.length / this.itemsPerPage);
-    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
-    const endIndex = startIndex + this.itemsPerPage;
-    this.displayedProducts = this.filteredProducts.slice(startIndex, endIndex);
+    // Pagination côté SERVEUR : l'API renvoie déjà la page demandée (12 produits max).
+    // On affiche donc directement les produits chargés (après filtres client couleurs/tailles),
+    // sans re-découper ni écraser totalPages (calculé depuis pagination.total du backend).
+    this.displayedProducts = this.filteredProducts;
   }
 
   // Changement de page
