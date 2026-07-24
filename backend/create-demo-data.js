@@ -61,7 +61,12 @@ async function upsertStore({ slug, name, description, owner_id, city }) {
 
 async function upsertProduct(p, storeId, vendorId, catId) {
   const existing = await knex('products').where('slug', p.slug).first();
-  const images = JSON.stringify([p.image]);
+  // Photos réelles téléchargées dans uploads/products/demo/ (fallback : placeholder couleur)
+  const fs = require('fs');
+  const localImage = `products/demo/${p.slug}.jpg`;
+  const hasLocal = fs.existsSync(`${__dirname}/uploads/${localImage}`);
+  const imagePath = hasLocal ? localImage : p.image;
+  const images = JSON.stringify([imagePath]);
   const base = {
     name: p.name, slug: p.slug, sku: p.sku,
     description: p.description,
@@ -70,7 +75,7 @@ async function upsertProduct(p, storeId, vendorId, catId) {
     price: p.price, compare_at_price: p.oldPrice || null, currency: 'FCFA',
     stock_quantity: p.stock, low_stock_threshold: 5, track_inventory: false,
     status: 'active', featured: !!p.featured,
-    images, primary_image: p.image,
+    images, primary_image: imagePath,
     requires_shipping: true, deleted_at: null,
     updated_at: knex.fn.now()
   };
