@@ -34,25 +34,20 @@ import { MatIconModule } from '@angular/material/icon';
     <mat-dialog-content>
       <form [formGroup]="shippingForm" class="shipping-form">
         <mat-form-field appearance="outline">
-          <mat-label>Numéro de suivi *</mat-label>
+          <mat-label>Numéro de suivi</mat-label>
           <input matInput 
                  formControlName="trackingNumber" 
-                 placeholder="Ex: DHL123456789"
-                 required>
+                 placeholder="Ex: DHL123456789">
           <mat-icon matPrefix>qr_code</mat-icon>
           <mat-hint>Généré automatiquement (modifiable)</mat-hint>
-          <mat-error *ngIf="shippingForm.get('trackingNumber')?.hasError('required')">
-            Le numéro de suivi est obligatoire
-          </mat-error>
         </mat-form-field>
 
         <mat-form-field appearance="outline">
-          <mat-label>Transporteur *</mat-label>
+          <mat-label>Transporteur</mat-label>
           <input matInput 
                  formControlName="carrier" 
                  placeholder="Ex: DHL, Livreur personnel, etc."
-                 list="carriers"
-                 required>
+                 list="carriers">
           <datalist id="carriers">
             <option value="DHL">
             <option value="FedEx">
@@ -67,23 +62,17 @@ import { MatIconModule } from '@angular/material/icon';
             <option value="Express Togo">
           </datalist>
           <mat-icon matPrefix>airport_shuttle</mat-icon>
-          <mat-hint>Tapez ou choisissez dans la liste</mat-hint>
-          <mat-error *ngIf="shippingForm.get('carrier')?.hasError('required')">
-            Le transporteur est obligatoire
-          </mat-error>
+          <mat-hint>Tapez ou choisissez dans la liste (par défaut : Transporteur local)</mat-hint>
         </mat-form-field>
 
         <mat-form-field appearance="outline">
-          <mat-label>Date d'expédition *</mat-label>
+          <mat-label>Date d'expédition</mat-label>
           <input matInput 
                  [matDatepicker]="picker"
-                 formControlName="shippingDate"
-                 required>
+                 formControlName="shippingDate">
           <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
           <mat-datepicker #picker></mat-datepicker>
-          <mat-error *ngIf="shippingForm.get('shippingDate')?.hasError('required')">
-            La date d'expédition est obligatoire
-          </mat-error>
+          <mat-hint>Aujourd'hui par défaut</mat-hint>
         </mat-form-field>
 
         <mat-form-field appearance="outline">
@@ -121,7 +110,6 @@ import { MatIconModule } from '@angular/material/icon';
       </button>
       <button mat-raised-button 
               color="primary" 
-              [disabled]="!shippingForm.valid"
               (click)="onSubmit()">
         <mat-icon>local_shipping</mat-icon>
         Confirmer l'expédition
@@ -192,9 +180,9 @@ export class ShippingDialogComponent {
     const autoTracking = this.generateTogoTrackingNumber();
     
     this.shippingForm = this.fb.group({
-      trackingNumber: [autoTracking, Validators.required],
-      carrier: ['', Validators.required],
-      shippingDate: [new Date(), Validators.required],
+      trackingNumber: [autoTracking],
+      carrier: ['Transporteur local'],
+      shippingDate: [new Date()],
       trackingUrl: [''],
       estimatedDelivery: [''],
       notes: ['']
@@ -215,8 +203,11 @@ export class ShippingDialogComponent {
   }
 
   onSubmit(): void {
-    if (this.shippingForm.valid) {
-      this.dialogRef.close(this.shippingForm.value);
-    }
+    // Valeurs par défaut si champs laissés vides (facilite la démo)
+    const value = { ...this.shippingForm.value };
+    if (!value.trackingNumber) value.trackingNumber = this.generateTogoTrackingNumber();
+    if (!value.carrier) value.carrier = 'Transporteur local';
+    if (!value.shippingDate) value.shippingDate = new Date();
+    this.dialogRef.close(value);
   }
 }
