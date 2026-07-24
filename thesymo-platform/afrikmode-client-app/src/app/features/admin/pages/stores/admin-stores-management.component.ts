@@ -443,8 +443,9 @@ export class AdminStoresManagementComponent implements OnInit {
   private loadStores(): void {
     this.loading = true;
 
-    // Charger les boutiques depuis le backend
+    // Charger les boutiques depuis le backend (toutes, pas seulement en attente)
     this.adminService.getStoreRequests({
+      status: 'all',
       page: 1,
       limit: 1000,
       sortBy: 'created_at',

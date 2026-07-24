@@ -117,6 +117,8 @@ router.get('/requests', asyncHandler(async (req, res) => {
         's.short_description',
         's.status',
         's.is_verified',
+        's.logo_url as logo',
+        's.banner_url as banner',
         's.total_products',
         's.total_orders',
         's.total_revenue',
@@ -145,8 +147,8 @@ router.get('/requests', asyncHandler(async (req, res) => {
       ])
       .whereNull('s.deleted_at');
 
-    // Filtrer par statut
-    if (status) {
+    // Filtrer par statut ('all' = toutes les boutiques)
+    if (status && status !== 'all') {
       query = query.where('s.status', status);
     }
 
@@ -166,7 +168,7 @@ router.get('/requests', asyncHandler(async (req, res) => {
     // Compter le total
     const totalQuery = db('stores')
       .whereNull('deleted_at');
-    if (status) {
+    if (status && status !== 'all') {
       totalQuery.where('status', status);
     }
     if (search) {
@@ -192,6 +194,18 @@ router.get('/requests', asyncHandler(async (req, res) => {
     const storeIds = stores.map((store) => store.id);
     const latestNotesByStore = await getLatestStoreNotesMap(storeIds);
     const warningMetaByStore = await getStoreWarningsMetaMap(storeIds);
+
+    // Compter les produits actifs réels par boutique (colonne total_products obsolète)
+    const productCounts = storeIds.length
+      ? await db('products')
+          .whereIn('store_id', storeIds)
+          .where('status', 'active')
+          .whereNull('deleted_at')
+          .groupBy('store_id')
+          .select('store_id')
+          .count('id as count')
+      : [];
+    const productCountByStore = Object.fromEntries(productCounts.map(p => [p.store_id, parseInt(p.count)]));
 
     const requestBaseUrl = `${req.protocol}://${req.get('host')}`;
 
@@ -273,7 +287,10 @@ router.get('/requests', asyncHandler(async (req, res) => {
     country: store.country || '',
     website: store.website || undefined,
     description: store.description || store.short_description || '',
-    total_products: parseInt(store.total_products) || 0,
+    is_verified: !!store.is_verified,
+    logo: toAbsoluteUrl(store.logo),
+    banner: toAbsoluteUrl(store.banner),
+    total_products: productCountByStore[store.id] || 0,
     total_sales: parseInt(store.total_orders) || 0,
     revenue: parseFloat(store.total_revenue) || 0,
     rating: parseFloat(store.average_rating) || 0,
