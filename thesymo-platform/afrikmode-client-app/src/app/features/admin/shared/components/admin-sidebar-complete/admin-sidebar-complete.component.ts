@@ -148,7 +148,7 @@ export interface AdminMenuItem {
         <div class="sidebar-footer">
           <div class="footer-info">
             <small>Version 1.0.0</small>
-            <small>© 2025 AfrikMode</small>
+            <small>© {{ currentYear }} AfrikMode</small>
           </div>
         </div>
       }
@@ -157,6 +157,7 @@ export interface AdminMenuItem {
   styleUrls: ['./admin-sidebar-complete.component.scss']
 })
 export class AdminSidebarCompleteComponent implements OnInit {
+  currentYear = new Date().getFullYear();
   @Input() collapsed: boolean = false;
   @Input() menuItems: AdminMenuItem[] = [];
   @Output() collapsedChange = new EventEmitter<boolean>();

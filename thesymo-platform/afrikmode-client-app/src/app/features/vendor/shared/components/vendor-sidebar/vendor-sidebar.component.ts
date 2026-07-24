@@ -142,7 +142,7 @@ interface MenuItem {
         <div class="sidebar-footer">
           <div class="footer-info">
             <small>Version 1.0.0</small>
-            <small>© 2025 AfrikMode</small>
+            <small>© {{ currentYear }} AfrikMode</small>
           </div>
         </div>
       }
@@ -151,6 +151,7 @@ interface MenuItem {
   styleUrls: ['./vendor-sidebar.component.scss']
 })
 export class VendorSidebarComponent implements OnInit {
+  currentYear = new Date().getFullYear();
   @Input() collapsed: boolean = false;
   @Input() isMobile: boolean | null = false;
   @Output() toggleCollapse = new EventEmitter<void>();

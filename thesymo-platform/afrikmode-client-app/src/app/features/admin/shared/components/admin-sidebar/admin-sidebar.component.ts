@@ -140,7 +140,7 @@ export interface AdminMenuItem {
             <span>Version 1.0.0</span>
           </div>
           <div class="copyright">
-            © 2025 AfrikMode
+            © {{ currentYear }} AfrikMode
           </div>
         </div>
       }
@@ -516,6 +516,7 @@ export interface AdminMenuItem {
   `]
 })
 export class AdminSidebarComponent implements OnInit {
+  currentYear = new Date().getFullYear();
   @Input() collapsed: boolean = false;
   @Output() collapsedChange = new EventEmitter<boolean>();
 
