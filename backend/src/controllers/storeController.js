@@ -106,6 +106,20 @@ const getAllStores = asyncHandler(async (req, res) => {
   // Pagination
   const result = await db.helpers.paginate(query, page, limit);
 
+  // Compter les produits actifs réels par boutique (la colonne total_products est dénormalisée et peut être obsolète)
+  const storeIds = result.data.map(s => s.id);
+  const productCounts = {};
+  if (storeIds.length) {
+    const counts = await db('products')
+      .whereIn('store_id', storeIds)
+      .where('status', 'active')
+      .whereNull('deleted_at')
+      .select('store_id')
+      .count('* as count')
+      .groupBy('store_id');
+    counts.forEach(c => { productCounts[c.store_id] = parseInt(c.count) || 0; });
+  }
+
   // Formater les résultats
   const stores = result.data.map(store => ({
     id: store.id,
@@ -128,7 +142,7 @@ const getAllStores = asyncHandler(async (req, res) => {
       count: store.total_reviews || 0
     },
     stats: {
-      products: store.total_products || 0,
+      products: productCounts[store.id] ?? (store.total_products || 0),
       orders: store.total_orders || 0,
       followers: store.followers_count || 0
     },
