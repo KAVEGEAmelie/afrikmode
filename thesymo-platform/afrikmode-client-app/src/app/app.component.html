@@ -3,13 +3,16 @@
   <div class="loader-bar"></div>
 </div>
 
-<app-header></app-header>
-<app-navbar></app-navbar>
+<!-- Header/Navbar publics masqués sur les espaces vendeur et admin (ils ont leur propre topbar) -->
+<ng-container *ngIf="!isDashboardRoute">
+  <app-header></app-header>
+  <app-navbar></app-navbar>
+</ng-container>
 
 <main>
   <router-outlet></router-outlet>
 </main>
-<app-footer></app-footer>
+<app-footer *ngIf="!isDashboardRoute"></app-footer>
 
 <!-- Toast notifications -->
 <app-toast-container></app-toast-container>

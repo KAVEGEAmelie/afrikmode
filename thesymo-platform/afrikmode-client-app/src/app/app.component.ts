@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, AfterViewInit, Renderer2 } from '@angular/core';
+import { Component, OnInit, OnDestroy, AfterViewInit, Renderer2, HostBinding } from '@angular/core';
 import { RouterModule, Router, NavigationEnd, NavigationStart, NavigationCancel, NavigationError } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { filter } from 'rxjs/operators';
@@ -26,6 +26,11 @@ import { AuthService } from './core/services/auth.service';
 export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
   title = 'AfrikMode';
   isLoading = false;
+
+  // Vrai sur les routes /vendor et /admin : le header public est masqué
+  // car ces espaces ont leur propre topbar (évite la superposition des deux barres)
+  @HostBinding('class.dashboard-mode')
+  isDashboardRoute = false;
 
   constructor(
     private tokenRefreshService: TokenRefreshService,
@@ -57,6 +62,14 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
           this.isLoading = false;
         }, 100);
       }
+    });
+
+    // Détecter les espaces vendeur/admin pour masquer le header public
+    this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd)
+    ).subscribe((event) => {
+      const url = (event as NavigationEnd).urlAfterRedirects || (event as NavigationEnd).url;
+      this.isDashboardRoute = url.startsWith('/vendor') || url.startsWith('/admin');
     });
 
     // Remonter en haut de page à chaque navigation
