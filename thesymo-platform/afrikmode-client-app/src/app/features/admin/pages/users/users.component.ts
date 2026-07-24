@@ -38,6 +38,7 @@ interface User {
   email: string;
   role: string;
   status: 'active' | 'inactive' | 'suspended';
+  avatar: string | null;
   createdAt: Date;
   lastLogin?: Date;
   totalOrders: number;
@@ -179,8 +180,10 @@ export class UsersComponent implements OnInit {
   }
 
   private mapBackendUserToUser(backendUser: any): User {
-    // Mapper les données du backend vers le format User
+    // Le backend renvoie first_name / last_name (fallback sur name si absent)
     const nameParts = (backendUser.name || '').split(' ');
+    const firstName = backendUser.first_name || nameParts[0] || '';
+    const lastName = backendUser.last_name || nameParts.slice(1).join(' ') || '';
     
     // Parser les dates de manière sécurisée
     const createdAt = this.parseDate(backendUser.created_at) || new Date();
@@ -188,16 +191,26 @@ export class UsersComponent implements OnInit {
     
     return {
       id: backendUser.id,
-      firstName: nameParts[0] || '',
-      lastName: nameParts.slice(1).join(' ') || '',
+      firstName,
+      lastName,
       email: backendUser.email || '',
       role: backendUser.role || 'customer',
       status: this.mapBackendStatusToStatus(backendUser.status || backendUser.is_active),
+      avatar: backendUser.avatar || backendUser.avatar_url || null,
       createdAt: createdAt,
       lastLogin: lastLogin,
       totalOrders: backendUser.total_orders || 0,
       totalSpent: backendUser.total_spent || 0
     };
+  }
+
+  getInitials(user: User): string {
+    return `${(user.firstName || '?').charAt(0)}${(user.lastName || '').charAt(0)}`.toUpperCase();
+  }
+
+  onAvatarError(user: User): void {
+    // Si l'image ne charge pas, revenir aux initiales
+    user.avatar = null;
   }
 
   private mapBackendStatusToStatus(backendStatus: any): 'active' | 'inactive' | 'suspended' {

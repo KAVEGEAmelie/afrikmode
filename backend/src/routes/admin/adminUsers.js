@@ -7,6 +7,7 @@ const { cache, CACHE_KEYS } = require('../../config/redis');
 const { commonErrors } = require('../../middleware/errorHandler');
 const bcrypt = require('bcryptjs');
 const emailService = require('../../services/emailService');
+const { getImageUrl } = require('../../utils/imageHelper');
 
 /**
  * @route GET /api/admin/users
@@ -99,11 +100,33 @@ router.get('/',
     const offset = (page - 1) * limit;
     const users = await query.limit(limit).offset(offset);
 
+    // Statistiques de commandes par utilisateur (une seule requête groupée)
+    const userIds = users.map(u => u.id);
+    const orderStats = userIds.length
+      ? await db('orders')
+          .whereIn('customer_id', userIds)
+          .groupBy('customer_id')
+          .select(
+            'customer_id',
+            db.raw('COUNT(id) as total_orders'),
+            db.raw("SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE 0 END) as total_spent")
+          )
+      : [];
+    const statsById = Object.fromEntries(orderStats.map(s => [s.customer_id, s]));
+
+    // Normaliser les URLs d'avatar (chemins relatifs -> URLs complètes)
+    const normalizedUsers = users.map(u => ({
+      ...u,
+      avatar: u.avatar ? getImageUrl(u.avatar) : null,
+      total_orders: parseInt(statsById[u.id]?.total_orders || 0),
+      total_spent: parseFloat(statsById[u.id]?.total_spent || 0)
+    }));
+
     const totalCount = parseInt(total.count || 0);
     
     res.json({
       success: true,
-      data: users,
+      data: normalizedUsers,
       pagination: {
         page: parseInt(page),
         limit: parseInt(limit),
