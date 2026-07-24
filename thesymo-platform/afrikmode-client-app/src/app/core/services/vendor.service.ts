@@ -404,6 +404,14 @@ export class VendorService {
     return this.apiService.get<any>('vendor/messages', params);
   }
 
+  getConversationMessages(conversationId: string): Observable<any> {
+    return this.apiService.get<any>(`vendor/messages/conversations/${conversationId}`);
+  }
+
+  replyToConversation(conversationId: string, message: string): Observable<any> {
+    return this.apiService.post<any>(`vendor/messages/conversations/${conversationId}/send`, { message });
+  }
+
   sendMessage(message: any): Observable<any> {
     return this.apiService.post<any>('vendor/messages', message);
   }

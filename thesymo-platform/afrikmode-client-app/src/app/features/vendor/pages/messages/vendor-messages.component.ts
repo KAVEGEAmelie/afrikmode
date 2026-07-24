@@ -1031,23 +1031,25 @@ export class VendorMessagesComponent implements OnInit, OnDestroy {
     // Charger les conversations depuis l'API
     this.vendorService.getMessages().subscribe({
       next: (response) => {
-        if (response && response.conversations) {
+        // L'API renvoie { success, data: { conversations, pagination } }
+        const convList = response?.data?.conversations || response?.conversations || [];
+        if (convList.length) {
           // Mapper les données de l'API vers notre interface Conversation
-          this.conversations = response.conversations.map((conv: any) => ({
+          this.conversations = convList.map((conv: any) => ({
             id: conv.id,
             customer: {
-              name: `${conv.customer_first_name} ${conv.customer_last_name}`,
-              email: conv.customer_email,
+              name: `${conv.customer_first_name || ''} ${conv.customer_last_name || ''}`.trim() || 'Client',
+              email: conv.customer_email || '',
               phone: conv.customer_phone || '',
               avatar: conv.customer_avatar || ''
             },
             lastMessage: {
               content: conv.last_message || 'Aucun message',
-              timestamp: conv.last_message_time ? new Date(conv.last_message_time) : new Date(),
+              timestamp: conv.last_message_time ? new Date(conv.last_message_time) : new Date(conv.updated_at || conv.created_at),
               isFromCustomer: conv.last_message_sender === 'customer',
-              isRead: conv.unread_count === 0
+              isRead: Number(conv.unread_count) === 0
             },
-            unreadCount: conv.unread_count || 0,
+            unreadCount: Number(conv.unread_count) || 0,
             status: conv.status || 'active',
             priority: conv.priority || 'medium',
             tags: conv.tags || []
@@ -1187,14 +1189,16 @@ export class VendorMessagesComponent implements OnInit, OnDestroy {
     if (!this.selectedConversation) return;
 
     // Charger les messages depuis l'API
-    this.vendorService.getMessages(this.selectedConversation.id).subscribe({
+    this.vendorService.getConversationMessages(this.selectedConversation.id).subscribe({
       next: (response: any) => {
-        if (response && response.messages) {
-          this.selectedConversationMessages = response.messages.map((msg: any) => ({
+        // L'API renvoie { success, data: { conversation, messages, pagination } }
+        const msgList = response?.data?.messages || response?.messages || [];
+        if (msgList.length) {
+          this.selectedConversationMessages = msgList.map((msg: any) => ({
             id: msg.id,
             content: msg.content || msg.message,
             timestamp: new Date(msg.created_at || msg.timestamp),
-            isFromCustomer: msg.sender_role === 'customer' || msg.is_from_customer || false,
+            isFromCustomer: msg.sender_type === 'customer' || msg.sender_role === 'customer' || msg.is_from_customer || false,
             isRead: msg.read || msg.is_read || false,
             conversationId: msg.conversation_id || this.selectedConversation?.id,
             attachments: msg.attachments || []
@@ -1221,37 +1225,40 @@ export class VendorMessagesComponent implements OnInit, OnDestroy {
   sendMessage(): void {
     if (!this.newMessage.trim() || !this.selectedConversation) return;
 
-    const message: Message = {
-      id: Date.now().toString(),
-      content: this.newMessage.trim(),
-      timestamp: new Date(),
-      isFromCustomer: false,
-      isRead: true,
-      conversationId: this.selectedConversation.id
-    };
-
-    // Envoyer via Socket.io
-    if (this.socket) {
-      this.socket.emit('sendMessage', {
-        conversationId: this.selectedConversation.id,
-        content: message.content,
-        timestamp: message.timestamp,
-        isFromCustomer: false
-      });
-    }
-
-    // Ajouter localement
-    this.selectedConversationMessages.push(message);
-    this.selectedConversation.lastMessage = {
-      content: message.content,
-      timestamp: message.timestamp,
-      isFromCustomer: false,
-      isRead: true
-    };
-    this.selectedConversation.unreadCount = 0;
-
+    const text = this.newMessage.trim();
+    const conversation = this.selectedConversation;
     this.newMessage = '';
-    this.scrollToBottom();  }
+
+    // Envoyer via l'API REST (persistance en base — le client le verra dans sa messagerie)
+    this.vendorService.replyToConversation(conversation.id, text).subscribe({
+      next: (response: any) => {
+        const saved = response?.data?.message || {};
+        const message: Message = {
+          id: saved.id || Date.now().toString(),
+          content: saved.content || text,
+          timestamp: saved.created_at ? new Date(saved.created_at) : new Date(),
+          isFromCustomer: false,
+          isRead: true,
+          conversationId: conversation.id
+        };
+
+        this.selectedConversationMessages.push(message);
+        conversation.lastMessage = {
+          content: message.content,
+          timestamp: message.timestamp,
+          isFromCustomer: false,
+          isRead: true
+        };
+        conversation.unreadCount = 0;
+        this.scrollToBottom();
+      },
+      error: (error: any) => {
+        console.error('Erreur envoi message:', error);
+        this.newMessage = text; // restaurer le brouillon
+        this.snackBar.open('❌ Erreur lors de l\'envoi du message. Réessayez.', 'OK', { duration: 4000 });
+      }
+    });
+  }
 
   useQuickReply(reply: QuickReply): void {
     this.newMessage = reply.content;

@@ -95,10 +95,10 @@ exports.getConversationMessages = async (req, res, next) => {
       .offset(offset)
       .select('*');
 
-    // Mark vendor's unread messages as read
+    // Mark customer's unread messages as read (vendor is viewing them)
     await db('messages')
       .where('conversation_id', id)
-      .where('sender_type', 'user')
+      .where('sender_type', 'customer')
       .where('is_read', false)
       .update({ is_read: true, read_at: db.fn.now() });
 
@@ -121,7 +121,10 @@ exports.sendMessage = async (req, res, next) => {
   try {
     const vendorId = req.user.vendorId || req.user.id;
     const { id } = req.params;
-    const { content, attachments } = req.body;
+    const { content, message, attachments } = req.body;
+    const text = (content || message || '').trim();
+
+    if (!text) throw new AppError('Le message ne peut pas être vide', 400);
 
     // Verify access
     const conversation = await db('conversations')
@@ -131,23 +134,26 @@ exports.sendMessage = async (req, res, next) => {
 
     if (!conversation) throw new AppError('Conversation not found', 404);
 
-    const [messageId] = await db('messages').insert({
-      conversation_id: id,
-      sender_id: req.user.id,
-      sender_type: 'vendor',
-      content,
-      attachments: attachments ? JSON.stringify(attachments) : null,
-      is_read: false,
-      created_at: db.fn.now()
-    });
+    const inserted = await db('messages')
+      .insert({
+        conversation_id: id,
+        sender_id: req.user.id,
+        sender_type: 'vendor',
+        content: text,
+        attachments: attachments ? JSON.stringify(attachments) : null,
+        is_read: false,
+        created_at: db.fn.now()
+      })
+      .returning('id');
+    const messageId = inserted[0]?.id || inserted[0];
 
     // Update conversation
     await db('conversations')
       .where('id', id)
       .update({ updated_at: db.fn.now() });
 
-    const message = await db('messages').where('id', messageId).first();
-    successResponse(res, { message }, 'Message sent successfully', 201);
+    const sentMessage = await db('messages').where('id', messageId).first();
+    successResponse(res, { message: sentMessage }, 'Message sent successfully', 201);
   } catch (error) {
     next(error);
   }
