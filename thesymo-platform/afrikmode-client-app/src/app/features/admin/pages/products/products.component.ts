@@ -219,7 +219,7 @@ export class ProductsComponent implements OnInit {
             
             // Si pas d'images, utiliser placeholder
             if (images.length === 0) {
-              images = ['assets/images/placeholder-product.jpg'];
+              images = ['https://placehold.co/80x80/FBF7F4/8B2E2E?text=Produit'];
             }
 
             return {

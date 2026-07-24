@@ -4,6 +4,7 @@ const { requireAuth, requireRole } = require('../../middleware/auth');
 const { asyncHandler, commonErrors } = require('../../middleware/errorHandler');
 const db = require('../../config/database');
 const { cache, CACHE_KEYS } = require('../../config/redis');
+const { getImageUrl } = require('../../utils/imageHelper');
 
 /**
  * @route GET /api/admin/products
@@ -156,6 +157,11 @@ router.get('/',
         images = [product.primary_image, ...images.filter(img => img !== product.primary_image)];
       }
 
+      // Normaliser les chemins relatifs en URLs complètes
+      images = images
+        .filter(img => typeof img === 'string' && img.trim())
+        .map(img => getImageUrl(img));
+
       // Parser les tags (peuvent être dans description ou autres champs)
       const tags = [];
       if (product.description) {
@@ -175,7 +181,7 @@ router.get('/',
         store: product.store_name || '',
         status: product.status || 'draft',
         stock: parseInt(product.stock) || 0,
-        images: images.length > 0 ? images : ['placeholder.jpg'],
+        images: images,
         tags: tags,
         createdAt: product.created_at,
         updatedAt: product.updated_at,

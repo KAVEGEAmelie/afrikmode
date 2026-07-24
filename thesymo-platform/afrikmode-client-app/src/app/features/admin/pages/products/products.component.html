@@ -162,7 +162,7 @@
                 <img *ngIf="product.images && product.images.length > 0 && product.images[0]" 
                      [src]="product.images[0]" 
                      [alt]="product.name"
-                     (error)="$event.target.src='assets/images/placeholder-product.jpg'">
+                     (error)="$event.target.src='https://placehold.co/80x80/FBF7F4/8B2E2E?text=Produit'">
                 <mat-icon *ngIf="!product.images || product.images.length === 0 || !product.images[0]">image</mat-icon>
                 <div *ngIf="getDiscountPercentage(product)" class="discount-badge">
                   -{{ getDiscountPercentage(product) }}%
