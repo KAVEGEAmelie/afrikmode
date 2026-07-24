@@ -7,6 +7,7 @@ import { SelectivePreloadStrategy } from './core/strategies/selective-preload.st
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { registerLocaleData } from '@angular/common';
 import { provideNativeDateAdapter } from '@angular/material/core';
+import { MAT_TABS_CONFIG } from '@angular/material/tabs';
 import { routes } from './app.routes';
 
 // Import des données de localisation française
@@ -46,6 +47,9 @@ export const appConfig: ApplicationConfig = {
     provideAnimations(),
     // Configuration de la localisation française
     { provide: LOCALE_ID, useValue: 'fr' },
-    provideNativeDateAdapter()
+    provideNativeDateAdapter(),
+    // Onglets Material : désactiver l'animation de transition qui laisse
+    // parfois les panneaux vides/écrasés lors d'un clic pendant l'initialisation
+    { provide: MAT_TABS_CONFIG, useValue: { animationDuration: '0ms' } }
   ]
 };

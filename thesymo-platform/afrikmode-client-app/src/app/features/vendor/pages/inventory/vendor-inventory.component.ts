@@ -419,6 +419,13 @@ interface InventoryItem {
           <mat-tab label="Alertes">
             <div class="tab-content">
               <div class="alerts-list">
+                @if (!stockAlerts.length) {
+                  <div class="empty-tab-state">
+                    <mat-icon>check_circle</mat-icon>
+                    <h3>Aucune alerte de stock</h3>
+                    <p>Tous vos produits ont un niveau de stock suffisant. Vous serez alerté ici dès qu'un produit passera sous son seuil minimum.</p>
+                  </div>
+                }
                 @for (alert of stockAlerts; track alert.id) {
                   <mat-card class="alert-item" [class.critical]="alert.status === 'critical'" [class.low]="alert.status === 'low'">
                     <mat-card-content>
@@ -585,6 +592,32 @@ interface InventoryItem {
     .vendor-inventory {
       background: #f8fafc;
       min-height: 100vh;
+    }
+
+    .empty-tab-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #7a6a62;
+
+      mat-icon {
+        font-size: 48px;
+        width: 48px;
+        height: 48px;
+        color: #2F7D5C;
+        margin-bottom: 12px;
+      }
+
+      h3 {
+        margin: 0 0 8px;
+        color: #8B2E2E;
+        font-weight: 700;
+      }
+
+      p {
+        margin: 0 auto;
+        max-width: 480px;
+        font-size: 0.95rem;
+      }
     }
 
     .inventory-header {
