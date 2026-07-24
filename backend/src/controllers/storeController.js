@@ -4,6 +4,7 @@ const { asyncHandler, commonErrors } = require('../middleware/errorHandler');
 const { uploadService } = require('../services/uploadService');
 const { generateApplicationNumber } = require('../utils/helpers');
 const emailService = require('../services/emailService');
+const { getImageUrl } = require('../utils/imageHelper');
 
 /**
  * Récupérer toutes les boutiques avec filtres et pagination
@@ -342,7 +343,7 @@ const getStoreById = asyncHandler(async (req, res) => {
       name: product.name,
       slug: product.slug,
       price: parseFloat(product.price),
-      primaryImage: product.primary_image,
+      primaryImage: getImageUrl(product.primary_image, 'products'),
       rating: {
         average: product.average_rating ? parseFloat(product.average_rating) : 0,
         count: product.reviews_count || 0
@@ -850,7 +851,7 @@ const getStoreProducts = asyncHandler(async (req, res) => {
       slug: product.slug,
       price: parseFloat(product.price),
       compareAtPrice: product.compare_at_price ? parseFloat(product.compare_at_price) : null,
-      primaryImage: product.primary_image,
+      primaryImage: getImageUrl(product.primary_image, 'products'),
       stockQuantity: product.stock_quantity,
       featured: product.featured,
       rating: {
