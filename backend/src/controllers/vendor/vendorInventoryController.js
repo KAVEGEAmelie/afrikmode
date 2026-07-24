@@ -1,6 +1,7 @@
 const db = require('../../config/database');
 const { successResponse } = require('../../utils/responseHandler');
 const { AppError } = require('../../utils/AppError');
+const { getImageUrl } = require('../../utils/imageHelper');
 
 /**
  * @desc    Get inventory stock levels
@@ -54,6 +55,7 @@ exports.getInventory = async (req, res, next) => {
     // Add stock status
     const productsWithStatus = products.map(product => ({
       ...product,
+      primary_image: getImageUrl(product.primary_image),
       stock_status: product.stock_quantity === 0 ? 'out_of_stock' :
                    product.stock_quantity <= product.low_stock_threshold ? 'low_stock' : 'in_stock'
     }));
@@ -155,8 +157,8 @@ exports.getLowStockAlerts = async (req, res, next) => {
       );
 
     successResponse(res, {
-      low_stock: lowStockProducts,
-      out_of_stock: outOfStockProducts,
+      low_stock: lowStockProducts.map(p => ({ ...p, primary_image: getImageUrl(p.primary_image) })),
+      out_of_stock: outOfStockProducts.map(p => ({ ...p, primary_image: getImageUrl(p.primary_image) })),
       low_stock_count: lowStockProducts.length,
       out_of_stock_count: outOfStockProducts.length
     }, 'Stock alerts retrieved successfully');

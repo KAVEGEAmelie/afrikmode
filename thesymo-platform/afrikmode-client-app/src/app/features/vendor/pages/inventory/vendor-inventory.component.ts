@@ -270,7 +270,8 @@ interface InventoryItem {
                       <div class="item-header">
                         <div class="product-info">
                           <div class="product-image">
-                            <img [src]="item.productImage" [alt]="item.productName">
+                            <img [src]="item.productImage" [alt]="item.productName"
+                                 (error)="$any($event.target).src = 'https://placehold.co/120x120/FBF4EF/8B2E2E?text=' + encodeURIComponent(item.productName.slice(0, 12))">
                           </div>
                           <div class="product-details">
                             <h4>{{ item.productName }}</h4>
@@ -630,13 +631,14 @@ interface InventoryItem {
 
     .kpi-card {
       border-radius: 16px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      border: 1px solid #F0E3DA;
+      box-shadow: 0 2px 8px rgba(139, 46, 46, 0.08);
       transition: all 0.3s ease;
     }
 
     .kpi-card:hover {
       transform: translateY(-4px);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 8px 20px rgba(139, 46, 46, 0.15), 0 0 0 3px rgba(212, 175, 55, 0.2);
     }
 
     .kpi-header {
@@ -791,7 +793,8 @@ interface InventoryItem {
     .supplier-item,
     .order-item {
       border-radius: 16px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      border: 1px solid #F0E3DA;
+      box-shadow: 0 2px 8px rgba(139, 46, 46, 0.06);
       transition: all 0.3s ease;
     }
 
@@ -801,15 +804,15 @@ interface InventoryItem {
     .supplier-item:hover,
     .order-item:hover {
       transform: translateY(-2px);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+      box-shadow: 0 8px 20px rgba(139, 46, 46, 0.12), 0 0 0 3px rgba(212, 175, 55, 0.2);
     }
 
     .inventory-item.low-stock {
-      border-left: 4px solid #ff9800;
+      border-left: 4px solid #E0A100;
     }
 
     .inventory-item.out-of-stock {
-      border-left: 4px solid #f44336;
+      border-left: 4px solid #C0392B;
     }
 
     .alert-item.critical {
@@ -851,11 +854,13 @@ interface InventoryItem {
     }
 
     .product-image {
-      width: 60px;
-      height: 60px;
-      border-radius: 8px;
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
       overflow: hidden;
-      background: #e5e7eb;
+      background: #FBF4EF;
+      border: 1px solid #F0E3DA;
+      flex-shrink: 0;
     }
 
     .product-image img {
@@ -1285,7 +1290,7 @@ export class VendorInventoryComponent implements OnInit {
             id: product.id,
             productId: product.id,
             productName: product.name,
-            productImage: product.primary_image || '/assets/images/placeholder-product.jpg',
+            productImage: product.primary_image || 'https://placehold.co/120x120/FBF4EF/8B2E2E?text=Produit',
             sku: product.sku || 'N/A',
             currentStock: product.stock_quantity || 0,
             minStock: product.low_stock_threshold || 5,
@@ -1332,7 +1337,7 @@ export class VendorInventoryComponent implements OnInit {
             id: product.id,
             productId: product.id,
             productName: product.name,
-            productImage: product.primary_image || '/assets/images/placeholder-product.jpg',
+            productImage: product.primary_image || 'https://placehold.co/120x120/FBF4EF/8B2E2E?text=Produit',
             currentStock: product.stock_quantity || 0,
             minStock: product.low_stock_threshold || 5,
             maxStock: (product.low_stock_threshold || 5) * 10,
