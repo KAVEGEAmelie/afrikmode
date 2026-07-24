@@ -81,6 +81,78 @@ router.get('/overview',
 );
 
 /**
+ * @route GET /api/admin/finances/cycle
+ * @desc Cycle de l'argent : pour chaque commande payée, suivi paiement → livraison → versement vendeur
+ * @access Private (Admin)
+ */
+router.get('/cycle',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { limit = 50 } = req.query;
+
+    const orders = await db('orders as o')
+      .leftJoin('users as u', 'o.customer_id', 'u.id')
+      .leftJoin('stores as s', 'o.store_id', 's.id')
+      .where('o.payment_status', 'paid')
+      .whereNot('o.status', 'cancelled')
+      .select([
+        'o.id',
+        'o.order_number',
+        'o.total_amount',
+        'o.status',
+        'o.payment_date',
+        'o.created_at',
+        'o.delivered_at',
+        'o.actual_delivery_date',
+        'o.confirmed_at',
+        'o.payout_processed',
+        'o.payout_processed_at',
+        'o.vendor_payout_amount',
+        'o.platform_commission',
+        'u.first_name as customer_first_name',
+        'u.last_name as customer_last_name',
+        's.name as store_name'
+      ])
+      .orderBy('o.created_at', 'desc')
+      .limit(Math.min(200, parseInt(limit)));
+
+    const cycle = orders.map(o => {
+      const total = parseFloat(o.total_amount) || 0;
+      // Si le versement n'a pas encore eu lieu, montrer la projection 90/10
+      const commission = o.payout_processed ? parseFloat(o.platform_commission) : Math.round(total * 0.10);
+      const vendorShare = o.payout_processed ? parseFloat(o.vendor_payout_amount) : total - Math.round(total * 0.10);
+
+      let etape = 'paye';
+      if (o.payout_processed) etape = 'verse_vendeur';
+      else if (o.confirmed_at) etape = 'reception_confirmee';
+      else if (o.status === 'delivered') etape = 'livre';
+      else if (o.status === 'shipped') etape = 'expedie';
+      else if (o.status === 'processing') etape = 'preparation';
+
+      return {
+        order_id: o.id,
+        order_number: o.order_number,
+        customer_name: `${o.customer_first_name || ''} ${o.customer_last_name || ''}`.trim(),
+        store_name: o.store_name,
+        total_amount: total,
+        platform_commission: commission,
+        vendor_share: vendorShare,
+        status: o.status,
+        etape,
+        paid_at: o.payment_date || o.created_at,
+        delivered_at: o.delivered_at || o.actual_delivery_date,
+        receipt_confirmed_at: o.confirmed_at,
+        payout_processed: !!o.payout_processed,
+        payout_processed_at: o.payout_processed_at
+      };
+    });
+
+    res.json({ success: true, data: { cycle } });
+  })
+);
+
+/**
  * @route GET /api/admin/finances/revenue-chart
  * @desc Graphique des revenus par période
  * @access Private (Admin)

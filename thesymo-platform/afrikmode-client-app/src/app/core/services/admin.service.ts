@@ -115,6 +115,47 @@ export class AdminService {
   }
 
   /**
+   * Changer le statut d'une boutique (active / suspended)
+   */
+  updateStoreStatus(storeId: string, status: string): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/stores/${storeId}/status`, { status });
+  }
+
+  /**
+   * Activer / retirer la vérification d'une boutique
+   */
+  updateStoreVerification(storeId: string, isVerified: boolean): Observable<any> {
+    return this.http.patch(`${this.apiUrl}/stores/${storeId}/verification`, { is_verified: isVerified });
+  }
+
+  /**
+   * Transactions / paiements de la plateforme
+   */
+  getTransactions(params: { page?: number; limit?: number; status?: string; search?: string } = {}): Observable<any> {
+    let httpParams = new HttpParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') {
+        httpParams = httpParams.set(key, String(value));
+      }
+    });
+    return this.http.get(`${this.apiUrl}/transactions`, { params: httpParams });
+  }
+
+  /**
+   * Statistiques des transactions
+   */
+  getTransactionStats(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/transactions/stats`);
+  }
+
+  /**
+   * Cycle de l'argent : paiement → livraison → versement vendeur
+   */
+  getFinancesCycle(limit: number = 50): Observable<any> {
+    return this.http.get(`${this.apiUrl}/finances/cycle`, { params: new HttpParams().set('limit', String(limit)) });
+  }
+
+  /**
    * Rejeter une demande de boutique
    */
   rejectStore(storeId: string, reason: string, notes?: string): Observable<ApproveResponse> {
