@@ -882,6 +882,14 @@
     animation: creatorsScroll 40s linear infinite;
   }
 
+  /* Peu de boutiques : affichage statique centré, sans défilement ni doublons */
+  .creators-marquee.static .creators-track {
+    animation: none;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
   /* Pause au survol pour laisser lire/cliquer */
   .creators-marquee:hover .creators-track {
     animation-play-state: paused;

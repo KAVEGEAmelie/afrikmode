@@ -149,11 +149,11 @@
       </div>
     </div>
 
-    <!-- Piste défilante (marquee) : duplique la liste pour une boucle continue -->
-    <div class="creators-marquee">
+    <!-- Piste défilante (marquee) : duplication uniquement s'il y a assez de boutiques pour une boucle continue -->
+    <div class="creators-marquee" [class.static]="creators.length < 4">
       <div class="creators-track">
         <a
-          *ngFor="let creator of creators.concat(creators); let i = index; trackBy: trackByCreator"
+          *ngFor="let creator of (creators.length < 4 ? creators : creators.concat(creators)); let i = index; trackBy: trackByCreator"
           class="creator-card"
           [routerLink]="['/boutiques', creator.id]"
           [attr.aria-hidden]="i >= creators.length ? 'true' : null"
