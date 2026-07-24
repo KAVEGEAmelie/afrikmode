@@ -120,10 +120,9 @@ import * as XLSX from 'xlsx';
           </select>
           <select [(ngModel)]="categoryFilter" (change)="filterProducts()">
             <option value="">Toutes les catégories</option>
-            <option value="femmes">Femmes</option>
-            <option value="hommes">Hommes</option>
-            <option value="enfants">Enfants</option>
-            <option value="accessoires">Accessoires</option>
+            @for (cat of availableCategories; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
           </select>
           <select [(ngModel)]="sortBy" (change)="sortProducts()">
             <option value="name">Nom</option>
@@ -937,6 +936,7 @@ import * as XLSX from 'xlsx';
 export class VendorProductsComponent implements OnInit {
   products: VendorProduct[] = [];
   filteredProducts: VendorProduct[] = [];
+  availableCategories: string[] = [];
   searchTerm: string = '';
   statusFilter: string = '';
   categoryFilter: string = '';
@@ -994,7 +994,7 @@ export class VendorProductsComponent implements OnInit {
             stock: product.stock || product.stock_quantity || 0,
             price: product.price || 0,
             description: product.description || '',
-            category: product.category || product.category_id || '',
+            category: product.category_name || product.category || '',
             status: product.status || 'draft',
             averageRating: product.averageRating || product.average_rating || 0,
             createdAt: product.createdAt || product.created_at || new Date().toISOString(),
@@ -1002,6 +1002,10 @@ export class VendorProductsComponent implements OnInit {
           };
         });
         this.filteredProducts = [...this.products];
+        // Construire la liste des catégories à partir des produits réels
+        this.availableCategories = Array.from(
+          new Set(this.products.map(p => p.category).filter((c: string) => !!c))
+        ).sort((a, b) => a.localeCompare(b, 'fr'));
         this.loading = false;
       },
       error: (error: any) => {        this.loading = false;

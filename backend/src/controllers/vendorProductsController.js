@@ -109,42 +109,45 @@ const getProducts = async (req, res) => {
     }
 
     // Optimiser la requête en ne sélectionnant que les colonnes nécessaires
-    let query = db('products')
-      .whereIn('store_id', storeIds)
+    let query = db('products as p')
+      .whereIn('p.store_id', storeIds)
+      .leftJoin('categories as c', 'p.category_id', 'c.id')
       .select([
-        'id',
-        'name',
-        'sku',
-        'description',
-        'price',
-        'stock_quantity',
-        'low_stock_threshold',
-        'views_count as views',
-        'sales_count as sales',
-        'average_rating',
-        'primary_image',
-        'images',
-        'status',
-        'category_id',
-        'store_id',
-        'created_at',
-        'updated_at'
+        'p.id',
+        'p.name',
+        'p.sku',
+        'p.description',
+        'p.price',
+        'p.stock_quantity',
+        'p.low_stock_threshold',
+        'p.views_count as views',
+        'p.sales_count as sales',
+        'p.average_rating',
+        'p.primary_image',
+        'p.images',
+        'p.status',
+        'p.category_id',
+        'c.name as category_name',
+        'c.slug as category_slug',
+        'p.store_id',
+        'p.created_at',
+        'p.updated_at'
       ]);
 
     // Apply filters
     if (status) {
-      query = query.where('status', status);
+      query = query.where('p.status', status);
     }
 
     if (category) {
-      query = query.where('category_id', category);
+      query = query.where('p.category_id', category);
     }
 
     if (search) {
       query = query.where(function() {
-        this.where('name', 'like', `%${search}%`)
-          .orWhere('description', 'like', `%${search}%`)
-          .orWhere('sku', 'like', `%${search}%`);
+        this.where('p.name', 'like', `%${search}%`)
+          .orWhere('p.description', 'like', `%${search}%`)
+          .orWhere('p.sku', 'like', `%${search}%`);
       });
     }
 
@@ -166,7 +169,7 @@ const getProducts = async (req, res) => {
     const products = await query
       .limit(limitNum)
       .offset(offset)
-      .orderBy('created_at', 'desc');
+      .orderBy('p.created_at', 'desc');
 
     // Transformer les images JSON en tableaux et normaliser les chemins
     const productsWithImages = products.map(product => {
