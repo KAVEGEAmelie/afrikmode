@@ -113,6 +113,11 @@ const convertResponseCurrency = (data, targetCurrency) => {
     return data.map(item => convertResponseCurrency(item, targetCurrency));
   }
 
+  // Ne pas toucher aux dates : { ...date } donnerait un objet vide {}
+  if (data instanceof Date) {
+    return data;
+  }
+
   if (data && typeof data === 'object') {
     const converted = { ...data };
 

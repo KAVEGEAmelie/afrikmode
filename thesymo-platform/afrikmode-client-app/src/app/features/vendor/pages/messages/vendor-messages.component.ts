@@ -56,6 +56,7 @@ interface QuickReply {
   title: string;
   content: string;
   category: string;
+  icon: string;
 }
 
 @Component({
@@ -328,12 +329,18 @@ interface QuickReply {
             <!-- Zone de saisie -->
             <div class="message-input-area">
               <div class="quick-replies">
-                <button 
-                  mat-stroked-button 
-                  *ngFor="let reply of quickReplies" 
+                <span class="quick-replies-label">
+                  <mat-icon>bolt</mat-icon>
+                  Réponses rapides
+                </span>
+                <button
+                  *ngFor="let reply of quickReplies"
                   (click)="useQuickReply(reply)"
-                  class="quick-reply-btn">
-                  {{ reply.title }}
+                  class="quick-reply-chip"
+                  [matTooltip]="reply.content"
+                  type="button">
+                  <mat-icon>{{ reply.icon }}</mat-icon>
+                  <span>{{ reply.title }}</span>
                 </button>
               </div>
               
@@ -540,8 +547,10 @@ interface QuickReply {
     .conversation-item {
       display: flex;
       align-items: center;
-      padding: 1rem;
-      border-bottom: 1px solid #f6f3ed;
+      padding: 0.85rem 0.9rem;
+      margin: 0.35rem 0.6rem;
+      border-radius: 14px;
+      border: 1px solid transparent;
       cursor: pointer;
       transition: all 0.22s ease;
       position: relative;
@@ -549,11 +558,14 @@ interface QuickReply {
 
     .conversation-item:hover {
       background: #fff7f3;
+      border-color: #f5e4d8;
+      transform: translateX(2px);
     }
 
     .conversation-item.active {
       background: linear-gradient(90deg, rgba(217, 116, 79, 0.14) 0%, rgba(255, 255, 255, 0.96) 68%);
-      border-left: 4px solid var(--accent);
+      border-color: rgba(139, 46, 46, 0.25);
+      box-shadow: 0 4px 12px rgba(139, 46, 46, 0.1);
     }
 
     .conversation-item.unread {
@@ -774,18 +786,19 @@ interface QuickReply {
     }
 
     .message-bubble {
-      background: #f6f5f1;
-      padding: 0.75rem 1rem;
-      border-radius: 18px;
+      background: #ffffff;
+      padding: 0.8rem 1.05rem;
+      border-radius: 4px 18px 18px 18px;
       max-width: 100%;
-      border: 1px solid #ece6dc;
+      border: none;
+      box-shadow: 0 3px 10px rgba(31, 41, 55, 0.08);
     }
 
     .message-item.from-vendor .message-bubble {
       background: linear-gradient(140deg, var(--accent), var(--accent-soft));
       color: white;
-      border-color: transparent;
-      box-shadow: 0 8px 16px rgba(139, 46, 46, 0.25);
+      border-radius: 18px 4px 18px 18px;
+      box-shadow: 0 8px 18px rgba(139, 46, 46, 0.24);
     }
 
     .message-bubble p {
@@ -838,16 +851,66 @@ interface QuickReply {
 
     .quick-replies {
       display: flex;
+      align-items: center;
       gap: 0.5rem;
       margin-bottom: 1rem;
       flex-wrap: wrap;
     }
 
-    .quick-reply-btn {
-      font-size: 0.8rem;
-      height: 32px;
-      border-color: #eadfce;
-      background: #fffaf4;
+    .quick-replies-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-right: 0.25rem;
+    }
+
+    .quick-replies-label mat-icon {
+      font-size: 1rem;
+      width: 1rem;
+      height: 1rem;
+      color: #d9a24f;
+    }
+
+    .quick-reply-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(139, 46, 46, 0.18);
+      background: linear-gradient(135deg, #fff8f2 0%, #fdefe6 100%);
+      color: #7a3428;
+      font-size: 0.82rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 2px 6px rgba(139, 46, 46, 0.06);
+    }
+
+    .quick-reply-chip mat-icon {
+      font-size: 1.05rem;
+      width: 1.05rem;
+      height: 1.05rem;
+      color: var(--accent-soft);
+      transition: color 0.2s ease;
+    }
+
+    .quick-reply-chip:hover {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--accent-soft) 100%);
+      color: #fff;
+      border-color: transparent;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(139, 46, 46, 0.28);
+    }
+
+    .quick-reply-chip:hover mat-icon {
+      color: #ffe3c9;
     }
 
     .input-container {
@@ -993,25 +1056,29 @@ export class VendorMessagesComponent implements OnInit, OnDestroy {
       id: '1',
       title: 'Salutation',
       content: 'Bonjour ! Comment puis-je vous aider aujourd\'hui ?',
-      category: 'général'
+      category: 'général',
+      icon: 'waving_hand'
     },
     {
       id: '2',
       title: 'Disponibilité',
       content: 'Ce produit est actuellement en stock et sera expédié sous 24h.',
-      category: 'stock'
+      category: 'stock',
+      icon: 'inventory_2'
     },
     {
       id: '3',
       title: 'Livraison',
       content: 'La livraison se fait sous 2-3 jours ouvrés dans toute la région.',
-      category: 'livraison'
+      category: 'livraison',
+      icon: 'local_shipping'
     },
     {
       id: '4',
       title: 'Retour',
       content: 'Vous avez 14 jours pour retourner un article non conforme.',
-      category: 'retour'
+      category: 'retour',
+      icon: 'assignment_return'
     }
   ];
 
@@ -1388,9 +1455,13 @@ export class VendorMessagesComponent implements OnInit, OnDestroy {
     return iconMap[type] || iconMap['default'];
   }
 
-  formatTime(timestamp: Date): string {
+  formatTime(timestamp: Date | string | null | undefined): string {
+    if (!timestamp) return '';
+    const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
+    if (isNaN(date.getTime())) return '';
+
     const now = new Date();
-    const diff = now.getTime() - timestamp.getTime();
+    const diff = now.getTime() - date.getTime();
     const minutes = Math.floor(diff / (1000 * 60));
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -1399,7 +1470,7 @@ export class VendorMessagesComponent implements OnInit, OnDestroy {
     if (minutes < 60) return `Il y a ${minutes}min`;
     if (hours < 24) return `Il y a ${hours}h`;
     if (days < 7) return `Il y a ${days}j`;
-    return timestamp.toLocaleDateString('fr-FR');
+    return date.toLocaleDateString('fr-FR');
   }
 
   scrollToBottom(): void {
