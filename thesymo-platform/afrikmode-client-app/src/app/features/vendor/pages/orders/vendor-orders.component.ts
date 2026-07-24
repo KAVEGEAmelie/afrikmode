@@ -41,7 +41,7 @@ interface Order {
     color?: string;
     weight?: number;
   }[];
-  status: 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
+  status: 'pending' | 'paid' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'refunded';
   payment_status: 'pending' | 'paid' | 'refunded';
   payment_method: string;
   payment_reference?: string;
@@ -156,9 +156,9 @@ interface Order {
             <mat-icon>schedule</mat-icon>
           </div>
           <div class="stat-content">
-            <h3>{{ getOrdersByStatus('pending').length }}</h3>
-            <p>En Attente</p>
-            <span class="stat-period">À traiter</span>
+            <h3>{{ getOrdersByStatus('pending').length + getOrdersByStatus('paid').length + getOrdersByStatus('confirmed').length }}</h3>
+            <p>À traiter</p>
+            <span class="stat-period">En attente / payées</span>
           </div>
         </div>
 
@@ -223,6 +223,7 @@ interface Order {
           <select [(ngModel)]="statusFilter" (change)="filterOrders()">
             <option value="">Tous les statuts</option>
             <option value="pending">En attente</option>
+            <option value="paid">Payée — à préparer</option>
             <option value="confirmed">Confirmée</option>
             <option value="processing">En préparation</option>
             <option value="shipped">Expédiée</option>
@@ -589,7 +590,7 @@ interface Order {
                       </button>
                     }
                     
-                    @if (order.status === 'confirmed' || order.status === 'pending') {
+                    @if (order.status === 'confirmed' || order.status === 'pending' || order.status === 'paid') {
                       <button mat-raised-button class="preparing-btn" (click)="startPreparing(order)">
                         <mat-icon>inventory_2</mat-icon>
                         Préparer
@@ -1108,6 +1109,11 @@ interface Order {
     .status-chip.status-pending {
       background: #fef3c7;
       color: #92400e;
+    }
+
+    .status-chip.status-paid {
+      background: #dcfce7;
+      color: #166534;
     }
 
     .status-chip.status-confirmed {
@@ -2060,6 +2066,7 @@ export class VendorOrdersComponent implements OnInit {
   getStatusLabel(status: string): string {
     const labels: { [key: string]: string } = {
       'pending': 'En attente',
+      'paid': 'Payée — à préparer',
       'confirmed': 'Confirmée',
       'processing': 'En préparation',
       'shipped': 'Expédiée',
@@ -2073,6 +2080,7 @@ export class VendorOrdersComponent implements OnInit {
   getStatusIcon(status: string): string {
     const icons: { [key: string]: string } = {
       'pending': 'schedule',
+      'paid': 'paid',
       'confirmed': 'check',
       'processing': 'inventory_2',
       'shipped': 'local_shipping',
