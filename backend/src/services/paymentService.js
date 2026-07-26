@@ -159,9 +159,12 @@ const fedapayService = {
     } = paymentData;
 
     // callback_url = redirection NAVIGATEUR après paiement (succès, échec ou annulation).
+    // Le navigateur du client tourne en local : on le redirige directement vers
+    // localhost pour éviter la page d'avertissement ngrok (offre gratuite).
     // La confirmation serveur->serveur passe par le webhook /api/payments/webhook/fedapay
-    // (configuré dans le dashboard FedaPay), jamais par cette redirection.
-    const callbackUrl = `${process.env.BASE_URL}/api/payments/callback/fedapay`;
+    // (configuré dans le dashboard FedaPay via ngrok), jamais par cette redirection.
+    const callbackBase = process.env.PAYMENT_CALLBACK_BASE_URL || process.env.BASE_URL;
+    const callbackUrl = `${callbackBase}/api/payments/callback/fedapay`;
 
     try {
       fedapayService.configureSdk();
