@@ -1247,60 +1247,9 @@ export class VendorInventoryComponent implements OnInit {
 
   stockAlerts: StockAlert[] = [];
 
-  suppliers: Supplier[] = [
-    {
-      id: '1',
-      name: 'Textiles Africains SARL',
-      contact: 'M. Koffi Mensah',
-      email: 'contact@textiles-africains.tg',
-      phone: '+228 90 12 34 56',
-      address: 'Lomé, Togo',
-      rating: 4.5,
-      leadTime: 7,
-      paymentTerms: '30 jours',
-      status: 'active'
-    },
-    {
-      id: '2',
-      name: 'Wax & Co',
-      contact: 'Mme Fatou Diallo',
-      email: 'fatou@wax-co.com',
-      phone: '+228 91 23 45 67',
-      address: 'Kara, Togo',
-      rating: 4.2,
-      leadTime: 10,
-      paymentTerms: '15 jours',
-      status: 'active'
-    }
-  ];
+  suppliers: Supplier[] = [];
 
-  purchaseOrders: PurchaseOrder[] = [
-    {
-      id: 'PO-2025-001',
-      supplierId: '1',
-      supplierName: 'Textiles Africains SARL',
-      status: 'sent',
-      totalAmount: 450000,
-      items: [
-        {
-          productId: 'PROD-001',
-          productName: 'Robe Ankara Élégante',
-          quantity: 20,
-          unitPrice: 15000,
-          totalPrice: 300000
-        },
-        {
-          productId: 'PROD-002',
-          productName: 'Chemise Wax Premium',
-          quantity: 15,
-          unitPrice: 12000,
-          totalPrice: 180000
-        }
-      ],
-      orderDate: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3),
-      expectedDelivery: new Date(Date.now() + 1000 * 60 * 60 * 24 * 4)
-    }
-  ];
+  purchaseOrders: PurchaseOrder[] = [];
 
   constructor(
     private dialog: MatDialog,

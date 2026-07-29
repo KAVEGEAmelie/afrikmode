@@ -64,10 +64,9 @@ const getUserProfile = asyncHandler(async (req, res) => {
     .where({ customer_id: userId })
     .first();
 
-  // Normaliser l'URL de l'avatar (remplacer les backslashes Windows par des slashes)
-  // Ne pas passer par getImageUrl() car l'URL est déjà complète depuis uploadService
+  // Normaliser l'URL de l'avatar via getImageUrl (gère UPLOADS_URL + anciennes URLs ngrok)
   const normalizedAvatarUrl = user.avatar_url 
-    ? user.avatar_url.replace(/\\/g, '/')
+    ? getImageUrl(user.avatar_url.replace(/\\/g, '/'))
     : null;
 
   console.log('🖼️ Avatar URL depuis DB:', user.avatar_url);

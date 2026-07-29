@@ -44,18 +44,18 @@ import { ToastService } from '../../../core/services/toast.service';
               </li>
               <li>
                 <span class="step-number">3</span>
-                <span class="step-text">Connectez-vous pour commencer vos achats</span>
+                <span class="step-text">Une fois votre email confirmé, vous pourrez accéder à la page de connexion</span>
               </li>
             </ol>
           </div>
 
           <div class="actions">
-            <button (click)="goToLogin()" class="btn btn-primary">
+            <div class="verification-notice">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
               </svg>
-              Aller à la connexion
-            </button>
+              La connexion sera possible uniquement après la confirmation de votre adresse email.
+            </div>
             
             <div class="resend-section">
               <p>Vous n'avez pas reçu l'email ?</p>
@@ -282,6 +282,26 @@ import { ToastService } from '../../../core/services/toast.service';
       padding: 20px;
       background: #f8f9fa;
       border-radius: 12px;
+    }
+
+    .verification-notice {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 15px 20px;
+      background: #FFF6E9;
+      border: 1px solid #F2DCBB;
+      border-radius: 12px;
+      color: #9A6A1F;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .verification-notice svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
     }
 
     .resend-section p {

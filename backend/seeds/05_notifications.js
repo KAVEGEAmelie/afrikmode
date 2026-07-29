@@ -15,6 +15,9 @@ exports.seed = async function(knex) {
       return;
     }
 
+    // Fallback : si tenant_id est NULL, utiliser l'id de l'utilisateur (FK tenant_id → users.id)
+    users.forEach(u => { if (!u.tenant_id) u.tenant_id = u.id; });
+
     // Nettoyer les tables
     await knex('notifications').del();
     await knex('device_tokens').del();
@@ -202,7 +205,7 @@ exports.seed = async function(knex) {
         related_coupon_id: null,
         related_ticket_id: null,
         tenant_id: users[0].tenant_id,
-        created_by: 'system',
+        created_by: null,
         created_at: new Date(Date.now() - 2 * 60 * 60 * 1000), // Il y a 2 heures
         updated_at: new Date(Date.now() - 2 * 60 * 60 * 1000)
       },
@@ -260,7 +263,7 @@ exports.seed = async function(knex) {
         related_coupon_id: null,
         related_ticket_id: null,
         tenant_id: users[0].tenant_id,
-        created_by: 'admin',
+        created_by: null,
         created_at: new Date(Date.now() - 24 * 60 * 60 * 1000),
         updated_at: new Date(Date.now() - 12 * 60 * 60 * 1000)
       },
@@ -311,7 +314,7 @@ exports.seed = async function(knex) {
         related_coupon_id: null,
         related_ticket_id: null,
         tenant_id: users[0].tenant_id,
-        created_by: 'system',
+        created_by: null,
         created_at: new Date(Date.now() - 6 * 60 * 60 * 1000),
         updated_at: new Date(Date.now() - 6 * 60 * 60 * 1000)
       }
@@ -329,7 +332,7 @@ exports.seed = async function(knex) {
           isFirstTime: true,
           welcomeDiscount: '10%'
         }),
-        category: 'welcome',
+        category: 'account',
         priority: 'high',
         image_url: '/images/welcome/banner.jpg',
         icon_url: '/images/icons/welcome.png',
@@ -372,7 +375,7 @@ exports.seed = async function(knex) {
         related_coupon_id: null,
         related_ticket_id: null,
         tenant_id: users[1].tenant_id,
-        created_by: 'system',
+        created_by: null,
         created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000),
         updated_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000)
       });
@@ -391,7 +394,7 @@ exports.seed = async function(knex) {
         startDate: '2024-12-28T00:00:00Z',
         endDate: '2024-12-29T23:59:59Z'
       }),
-      category: 'event',
+      category: 'marketing',
       priority: 'urgent',
       image_url: '/images/events/flash-sale-weekend.jpg',
       icon_url: '/images/icons/flash-sale.png',
@@ -437,7 +440,7 @@ exports.seed = async function(knex) {
       related_coupon_id: null,
       related_ticket_id: null,
       tenant_id: users[0].tenant_id,
-      created_by: 'admin',
+      created_by: null,
       created_at: new Date(),
       updated_at: new Date()
     });

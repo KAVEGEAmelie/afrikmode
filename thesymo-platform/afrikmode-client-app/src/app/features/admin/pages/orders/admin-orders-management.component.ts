@@ -318,7 +318,8 @@ export interface OrderStats {
                 <td mat-cell *matCellDef="let order">
                   <div class="order-items-preview">
                     <div *ngFor="let item of order.items.slice(0, 2)" class="item-preview">
-                      <img *ngIf="item.product.image" [src]="item.product.image" [alt]="item.product.name" class="item-image">
+                      <img *ngIf="item.product.image" [src]="item.product.image" [alt]="item.product.name" class="item-image"
+                           (error)="item.product.image = undefined">
                       <mat-icon *ngIf="!item.product.image" class="item-icon">image</mat-icon>
                       <div class="item-details">
                         <div class="item-name">{{ item.product.name }}</div>
@@ -811,11 +812,13 @@ export class AdminOrdersManagementComponent implements OnInit {
   getStatusLabel(status: string): string {
     const labels: { [key: string]: string } = {
       'pending': 'En attente',
+      'paid': 'Payée',
       'confirmed': 'Confirmée',
       'processing': 'En cours',
       'shipped': 'Expédiée',
       'delivered': 'Livrée',
       'cancelled': 'Annulée',
+      'refunded': 'Remboursée',
       'returned': 'Retournée'
     };
     return labels[status] || status;

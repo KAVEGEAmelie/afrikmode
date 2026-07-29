@@ -185,12 +185,14 @@ export class PersonalInfoComponent implements OnInit {
   }
 
   /**
-   * Normalise une URL d'image en remplaçant les backslashes Windows par des slashes
+   * Normalise une URL d'image (backslashes Windows + anciennes URLs ngrok → localhost)
    */
   normalizeImageUrl(url: string | null): string | null {
     if (!url) return null;
-    // Remplacer les backslashes par des slashes
-    return url.replace(/\\/g, '/');
+    let normalized = url.replace(/\\/g, '/');
+    // Réécrire les anciennes URLs ngrok vers le serveur local (ngrok bloque les images)
+    normalized = normalized.replace(/https?:\/\/[^/]*ngrok[^/]*\//, 'http://localhost:3001/');
+    return normalized;
   }
 
   removeAvatar(): void {

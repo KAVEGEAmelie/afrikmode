@@ -1321,75 +1321,23 @@ export class VendorLoyaltyComponent implements OnInit {
     updatedAt: new Date()
   };
 
-  loyaltyCustomers: LoyaltyCustomer[] = [
-    {
-      id: '1',
-      name: 'Marie Kouassi',
-      email: 'marie.kouassi@email.com',
-      avatar: '/assets/images/avatars/marie.jpg',
-      currentLevel: this.loyaltyProgram.levels[2], // Gold
-      totalPoints: 7500,
-      availablePoints: 3200,
-      usedPoints: 4300,
-      joinDate: new Date(Date.now() - 1000 * 60 * 60 * 24 * 90),
-      lastActivity: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2),
-      totalSpent: 150000,
-      totalOrders: 8,
-      nextLevelPoints: 10000,
-      progressToNextLevel: 75
-    },
-    {
-      id: '2',
-      name: 'Jean Dupont',
-      email: 'jean.dupont@email.com',
-      currentLevel: this.loyaltyProgram.levels[1], // Silver
-      totalPoints: 2500,
-      availablePoints: 1800,
-      usedPoints: 700,
-      joinDate: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60),
-      lastActivity: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
-      totalSpent: 45000,
-      totalOrders: 3,
-      nextLevelPoints: 5000,
-      progressToNextLevel: 50
-    }
-  ];
+  loyaltyCustomers: LoyaltyCustomer[] = [];
 
   filteredMembers: LoyaltyCustomer[] = [];
 
-  loyaltyTransactions: LoyaltyTransaction[] = [
-    {
-      id: '1',
-      customerId: '1',
-      customerName: 'Marie Kouassi',
-      type: 'earned',
-      points: 500,
-      description: 'Points gagnés - Commande #CMD-001',
-      orderId: 'CMD-001',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2)
-    },
-    {
-      id: '2',
-      customerId: '1',
-      customerName: 'Marie Kouassi',
-      type: 'redeemed',
-      points: 1000,
-      description: 'Réduction 10% utilisée',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3)
-    }
-  ];
+  loyaltyTransactions: LoyaltyTransaction[] = [];
 
   filteredTransactions: LoyaltyTransaction[] = [];
 
   loyaltyStats: LoyaltyStats = {
-    totalMembers: 156,
-    activeMembers: 89,
-    totalPointsIssued: 125000,
-    totalPointsRedeemed: 45000,
-    averagePointsPerCustomer: 800,
-    topLevel: 'Gold',
-    conversionRate: 68,
-    retentionRate: 85
+    totalMembers: 0,
+    activeMembers: 0,
+    totalPointsIssued: 0,
+    totalPointsRedeemed: 0,
+    averagePointsPerCustomer: 0,
+    topLevel: '-',
+    conversionRate: 0,
+    retentionRate: 0
   };
 
   constructor(

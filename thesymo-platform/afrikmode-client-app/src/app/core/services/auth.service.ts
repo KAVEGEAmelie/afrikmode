@@ -312,10 +312,19 @@ export class AuthService {
       return null;
     }
 
-    const merged = {
+    const merged: any = {
       ...(this.getCurrentUser() || {}),
       ...source
     };
+
+    // L'avatar frais du payload doit toujours écraser l'ancien avatar en cache
+    // (sinon une vieille URL stockée dans localStorage garde la priorité)
+    const sourceAvatar = source.avatar ?? source.avatarUrl ?? source.avatar_url;
+    if (sourceAvatar !== undefined) {
+      merged.avatar = sourceAvatar;
+      merged.avatarUrl = sourceAvatar;
+      merged.avatar_url = sourceAvatar;
+    }
 
     const adapted = this.adaptToUser(merged);
     this.updateUser(adapted);

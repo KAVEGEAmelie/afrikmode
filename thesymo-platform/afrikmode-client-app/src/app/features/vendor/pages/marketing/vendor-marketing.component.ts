@@ -607,10 +607,10 @@ interface Promotion extends PromotionData {
   `]
 })
 export class VendorMarketingComponent implements OnInit {
-  activePromotions = 3;
-  totalUses = 127;
-  revenueFromPromos = 450000;
-  conversionRate = 4.2;
+  activePromotions = 0;
+  totalUses = 0;
+  revenueFromPromos = 0;
+  conversionRate = 0;
 
   promotions: Promotion[] = [];
 

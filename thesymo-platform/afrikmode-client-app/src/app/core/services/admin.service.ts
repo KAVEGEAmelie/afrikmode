@@ -115,6 +115,16 @@ export class AdminService {
   }
 
   /**
+   * Passer une candidature en cours d'examen
+   */
+  reviewStore(storeId: string): Observable<ApproveResponse> {
+    return this.http.patch<ApproveResponse>(
+      `${this.apiUrl}/stores/${storeId}/review`,
+      {}
+    );
+  }
+
+  /**
    * Changer le statut d'une boutique (active / suspended)
    */
   updateStoreStatus(storeId: string, status: string): Observable<any> {

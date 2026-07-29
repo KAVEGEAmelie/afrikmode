@@ -114,5 +114,11 @@
     "api"
   ],
   "author": "Equipe AfrikMode",
-  "license": "ISC"
+  "license": "ISC",
+  "allowScripts": {
+    "sharp@0.32.6": true,
+    "bcrypt@5.1.1": true,
+    "msgpackr-extract@3.0.3": true,
+    "protobufjs@7.5.5": true
+  }
 }

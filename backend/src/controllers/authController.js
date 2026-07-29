@@ -192,9 +192,9 @@ const login = asyncHandler(async (req, res) => {
   
   // Vérifier le statut du compte
   if (user.status === 'pending') {
-    // En mode développement, permettre la connexion sans vérification d'email
-    if (process.env.NODE_ENV === 'development' || process.env.SKIP_EMAIL_VERIFICATION === 'true') {
-      console.log(`⚠️ Mode développement: connexion autorisée pour utilisateur non vérifié (${email})`);
+    // Bypass possible uniquement via le flag explicite SKIP_EMAIL_VERIFICATION
+    if (process.env.SKIP_EMAIL_VERIFICATION === 'true') {
+      console.log(`⚠️ SKIP_EMAIL_VERIFICATION actif: connexion autorisée pour utilisateur non vérifié (${email})`);
     } else {
       throw commonErrors.unauthorized('Veuillez vérifier votre email avant de vous connecter. Vérifiez votre boîte de réception.');
     }

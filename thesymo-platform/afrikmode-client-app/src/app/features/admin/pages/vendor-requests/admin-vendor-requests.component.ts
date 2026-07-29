@@ -179,6 +179,17 @@ import { environment } from '../../../../../environments/environment';
             <!-- Actions -->
             <div class="action-buttons">
               <button 
+                class="btn btn-review" 
+                (click)="startReview(request)"
+                [disabled]="request.status !== 'pending'"
+                *ngIf="request.status === 'pending' || request.status === 'under_review'"
+              >
+                <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                {{ request.status === 'under_review' ? 'En examen' : 'Mettre en examen' }}
+              </button>
+              <button 
                 class="btn btn-approve" 
                 (click)="openApproveModal(request)"
                 [disabled]="request.status === 'approved'"
@@ -322,7 +333,7 @@ export class AdminVendorRequestsComponent implements OnInit {
     this.isLoading = true;
     
     this.adminService.getStoreRequests({
-      status: this.selectedStatus !== 'all' ? this.selectedStatus : undefined,
+      status: this.selectedStatus, // 'all' => le backend n'applique aucun filtre (sinon il filtre par défaut sur 'pending')
       search: this.searchQuery || undefined,
       sortBy: this.sortBy.includes('date') ? 'created_at' : this.sortBy,
       sortOrder: this.sortBy.endsWith('_desc') ? 'desc' : 'asc',
@@ -460,6 +471,26 @@ export class AdminVendorRequestsComponent implements OnInit {
   openApproveModal(request: VendorRequest) {
     this.selectedRequest = request;
     this.showApproveModal = true;
+  }
+
+  startReview(request: VendorRequest) {
+    if (request.status !== 'pending') return;
+    this.isLoading = true;
+
+    this.adminService.reviewStore(request.id).subscribe({
+      next: () => {
+        request.status = 'under_review';
+        this.toastService.success('Candidature mise en cours d\'examen. Le candidat voit sa barre de progression avancer.');
+        this.applyFilters();
+        this.isLoading = false;
+      },
+      error: (error) => {
+        console.error('Erreur mise en examen:', error);
+        const errorMessage = error.error?.message || error.message || 'Erreur lors de la mise en examen';
+        this.toastService.error(errorMessage);
+        this.isLoading = false;
+      }
+    });
   }
 
   openRejectModal(request: VendorRequest) {

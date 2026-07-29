@@ -433,6 +433,17 @@
           cursor: not-allowed;
         }
 
+        &.btn-review {
+          background: #42A5F5;
+          color: white;
+
+          &:hover:not(:disabled) {
+            background: #1E88E5;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(66, 165, 245, 0.3);
+          }
+        }
+
         &.btn-approve {
           background: #28a745;
           color: white;

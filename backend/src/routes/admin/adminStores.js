@@ -274,6 +274,7 @@ router.get('/requests', asyncHandler(async (req, res) => {
 
     const formattedStores = stores.map(store => ({
     id: store.id,
+    slug: store.slug,
     vendor_name: store.first_name && store.last_name 
       ? `${store.first_name} ${store.last_name}` 
       : store.first_name || store.last_name || store.user_email || 'Utilisateur',
@@ -359,6 +360,106 @@ router.get('/stats', asyncHandler(async (req, res) => {
 }));
 
 /**
+ * @route PATCH /api/admin/stores/:id/status
+ * @desc Changer le statut d'une boutique (active / suspended)
+ * @access Private (Admin)
+ */
+router.patch('/:id/status', asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+
+  const validStatuses = ['active', 'suspended', 'pending', 'under_review', 'closed'];
+  if (!validStatuses.includes(status)) {
+    return res.status(400).json({
+      success: false,
+      message: `Statut invalide. Valeurs autorisées: ${validStatuses.join(', ')}`
+    });
+  }
+
+  const store = await db('stores').where({ id }).whereNull('deleted_at').first();
+  if (!store) {
+    return res.status(404).json({ success: false, message: 'Boutique introuvable' });
+  }
+
+  await db('stores').where({ id }).update({ status, updated_at: db.fn.now() });
+
+  res.json({
+    success: true,
+    message: status === 'suspended' ? 'Boutique suspendue' : 'Boutique activée',
+    data: { id, status }
+  });
+}));
+
+/**
+ * @route PATCH /api/admin/stores/:id/verification
+ * @desc Activer / désactiver la vérification d'une boutique
+ * @access Private (Admin)
+ */
+router.patch('/:id/verification', asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const { is_verified } = req.body;
+
+  const store = await db('stores').where({ id }).whereNull('deleted_at').first();
+  if (!store) {
+    return res.status(404).json({ success: false, message: 'Boutique introuvable' });
+  }
+
+  const verified = !!is_verified;
+  await db('stores').where({ id }).update({ is_verified: verified, updated_at: db.fn.now() });
+
+  res.json({
+    success: true,
+    message: verified ? 'Boutique vérifiée' : 'Vérification retirée',
+    data: { id, is_verified: verified }
+  });
+}));
+
+/**
+ * @route PATCH /api/admin/stores/:id/review
+ * @desc Passer une candidature de boutique en cours d'examen
+ * @access Private (Admin)
+ */
+router.patch('/:id/review', asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  const store = await db('stores')
+    .where({ id })
+    .whereNull('deleted_at')
+    .first();
+
+  if (!store) {
+    return res.status(404).json({
+      success: false,
+      message: 'Boutique non trouvée'
+    });
+  }
+
+  if (store.status !== 'pending') {
+    return res.status(409).json({
+      success: false,
+      message: 'Seule une candidature en attente peut être mise en examen'
+    });
+  }
+
+  await db('stores')
+    .where({ id })
+    .update({
+      status: 'under_review',
+      updated_at: db.fn.now()
+    });
+
+  res.json({
+    success: true,
+    message: 'Candidature mise en cours d\'examen',
+    data: {
+      id: store.id,
+      name: store.name,
+      status: 'under_review'
+    }
+  });
+}));
+
+/**
  * @route PATCH /api/admin/stores/:id/approve
  * @desc Approuver une boutique
  * @access Private (Admin)
@@ -409,16 +510,7 @@ router.patch('/:id/approve', asyncHandler(async (req, res) => {
   try {
     const owner = await db('users').where({ id: store.owner_id }).first();
     if (owner) {
-      await require('../../services/emailService').sendEmail({
-        to: owner.email,
-        subject: '✅ Votre boutique a été approuvée',
-        template: 'store-approved',
-        data: {
-          name: owner.first_name || owner.last_name || 'Utilisateur',
-          storeName: store.name,
-          dashboardUrl: `${process.env.FRONTEND_URL}/vendor/dashboard`
-        }
-      });
+      await emailService.sendVendorApprovalEmail(owner, { business_name: store.name });
     }
   } catch (emailError) {
     console.error('Erreur envoi email approbation:', emailError);
@@ -483,17 +575,7 @@ router.patch('/:id/reject', asyncHandler(async (req, res) => {
   try {
     const owner = await db('users').where({ id: store.owner_id }).first();
     if (owner) {
-      await require('../../services/emailService').sendEmail({
-        to: owner.email,
-        subject: '❌ Votre candidature de boutique a été rejetée',
-        template: 'store-rejected',
-        data: {
-          name: owner.first_name || owner.last_name || 'Utilisateur',
-          storeName: store.name,
-          reason: reason,
-          supportEmail: process.env.SUPPORT_EMAIL || 'support@afrikmode.com'
-        }
-      });
+      await emailService.sendVendorRejectionEmail(owner, { business_name: store.name }, reason);
     }
   } catch (emailError) {
     console.error('Erreur envoi email rejet:', emailError);

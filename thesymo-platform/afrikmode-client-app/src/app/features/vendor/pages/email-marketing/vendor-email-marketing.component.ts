@@ -1090,44 +1090,7 @@ export class VendorEmailMarketingComponent implements OnInit {
   selectedSubscriberStatus: string = 'all';
   selectedSegment: string = 'all';
 
-  emailCampaigns: EmailCampaign[] = [
-    {
-      id: '1',
-      name: 'Newsletter Janvier 2025',
-      subject: 'Nouveautés AfrikMode - Collection Printemps',
-      type: 'newsletter',
-      status: 'sent',
-      template: 'newsletter-template',
-      content: 'Découvrez notre nouvelle collection printemps...',
-      recipientCount: 1250,
-      sentCount: 1248,
-      openRate: 24.5,
-      clickRate: 8.2,
-      unsubscribeRate: 0.8,
-      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
-      sentAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 3),
-      segments: ['all-subscribers'],
-      tags: ['newsletter', 'collection']
-    },
-    {
-      id: '2',
-      name: 'Promotion Black Friday',
-      subject: 'Black Friday - Jusqu\'à -50% sur toute la collection !',
-      type: 'promotional',
-      status: 'scheduled',
-      template: 'promotional-template',
-      content: 'Profitez de nos offres exceptionnelles...',
-      recipientCount: 2100,
-      sentCount: 0,
-      openRate: 0,
-      clickRate: 0,
-      unsubscribeRate: 0,
-      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2),
-      scheduledAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 3),
-      segments: ['active-subscribers'],
-      tags: ['promotion', 'black-friday']
-    }
-  ];
+  emailCampaigns: EmailCampaign[] = [];
 
   filteredCampaigns: EmailCampaign[] = [];
 
@@ -1156,78 +1119,22 @@ export class VendorEmailMarketingComponent implements OnInit {
     }
   ];
 
-  emailSegments: EmailSegment[] = [
-    {
-      id: '1',
-      name: 'Tous les abonnés',
-      description: 'Segment incluant tous les abonnés actifs',
-      criteria: [],
-      memberCount: 1250,
-      isActive: true,
-      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60)
-    },
-    {
-      id: '2',
-      name: 'Clients VIP',
-      description: 'Clients ayant dépensé plus de 100,000 FCFA',
-      criteria: [
-        {
-          field: 'total_spent',
-          operator: 'greater_than',
-          value: 100000
-        }
-      ],
-      memberCount: 45,
-      isActive: true,
-      createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 30)
-    }
-  ];
+  emailSegments: EmailSegment[] = [];
 
-  emailSubscribers: EmailSubscriber[] = [
-    {
-      id: '1',
-      email: 'marie.kouassi@email.com',
-      firstName: 'Marie',
-      lastName: 'Kouassi',
-      status: 'subscribed',
-      source: 'website',
-      tags: ['vip', 'newsletter'],
-      segments: ['all-subscribers', 'vip-customers'],
-      subscribedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 90),
-      lastActivity: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2),
-      totalEmails: 12,
-      openRate: 35.2,
-      clickRate: 12.8
-    },
-    {
-      id: '2',
-      email: 'jean.dupont@email.com',
-      firstName: 'Jean',
-      lastName: 'Dupont',
-      status: 'subscribed',
-      source: 'import',
-      tags: ['newsletter'],
-      segments: ['all-subscribers'],
-      subscribedAt: new Date(Date.now() - 1000 * 60 * 60 * 24 * 60),
-      lastActivity: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5),
-      totalEmails: 8,
-      openRate: 22.1,
-      clickRate: 6.5
-    }
-  ];
+  emailSubscribers: EmailSubscriber[] = [];
 
   filteredSubscribers: EmailSubscriber[] = [];
 
   emailStats: EmailStats = {
-    totalSubscribers: 1250,
-    activeSubscribers: 1180,
-    unsubscribedCount: 45,
-    bouncedCount: 25,
-    averageOpenRate: 24.5,
-    averageClickRate: 8.2,
-    totalCampaigns: 15,
-    sentToday: 150,
-    scheduledCount: 3
+    totalSubscribers: 0,
+    activeSubscribers: 0,
+    unsubscribedCount: 0,
+    bouncedCount: 0,
+    averageOpenRate: 0,
+    averageClickRate: 0,
+    totalCampaigns: 0,
+    sentToday: 0,
+    scheduledCount: 0
   };
 
   constructor(

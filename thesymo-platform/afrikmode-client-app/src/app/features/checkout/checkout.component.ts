@@ -111,8 +111,8 @@ export class CheckoutComponent implements OnInit {
     this.isLoadingShipping = true;
     // Options par défaut en cas d'erreur API
     const defaultOptions = [
-      { id: 'standard', name: 'Livraison Standard', duration: '3-5 jours', price: 2500 },
-      { id: 'express', name: 'Livraison Express', duration: '1-2 jours', price: 5000 },
+      { id: 'standard', name: 'Livraison Standard', duration: '3-5 jours', price: 0 },
+      { id: 'express', name: 'Livraison Express', duration: '1-2 jours', price: 0 },
       { id: 'pickup', name: 'Retrait chez le créateur', duration: 'Dès que prêt', price: 0 }
     ];
     this.orderService.getShippingOptions ? this.orderService.getShippingOptions().subscribe({

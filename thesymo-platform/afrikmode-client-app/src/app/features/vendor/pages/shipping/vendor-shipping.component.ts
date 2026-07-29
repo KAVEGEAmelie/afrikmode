@@ -1155,80 +1155,7 @@ export class VendorShippingComponent implements OnInit {
   selectedStatus: string = 'all';
   selectedCarrier: string = 'all';
 
-  shippingOrders: ShippingOrder[] = [
-    {
-      id: '1',
-      orderNumber: 'CMD-2025-001',
-      customer: {
-        name: 'Marie Kouassi',
-        email: 'marie.kouassi@email.com',
-        phone: '+228 90 12 34 56'
-      },
-      address: {
-        address_line_1: '123 Rue de la Paix',
-        city: 'Lomé',
-        state: 'Maritime',
-        postal_code: '00228',
-        country: 'Togo'
-      },
-      items: [
-        {
-          name: 'Robe Ankara Élégante',
-          quantity: 1,
-          weight: 0.5,
-          value: 25000
-        },
-        {
-          name: 'Accessoires Perles',
-          quantity: 2,
-          weight: 0.2,
-          value: 5000
-        }
-      ],
-      carrier: {
-        name: 'DHL Express',
-        service: 'Express',
-        trackingNumber: 'DHL123456789'
-      },
-      status: 'preparing',
-      totalWeight: 0.7,
-      totalValue: 30000,
-      shippingCost: 5000,
-      notes: 'Fragile - Manipuler avec précaution'
-    },
-    {
-      id: '2',
-      orderNumber: 'CMD-2025-002',
-      customer: {
-        name: 'Jean Dupont',
-        email: 'jean.dupont@email.com',
-        phone: '+228 91 23 45 67'
-      },
-      address: {
-        address_line_1: '456 Avenue de la République',
-        city: 'Kara',
-        state: 'Kara',
-        postal_code: '00228',
-        country: 'Togo'
-      },
-      items: [
-        {
-          name: 'Chemise Wax Premium',
-          quantity: 1,
-          weight: 0.3,
-          value: 18000
-        }
-      ],
-      carrier: {
-        name: 'FedEx',
-        service: 'Standard'
-      },
-      status: 'pending',
-      totalWeight: 0.3,
-      totalValue: 18000,
-      shippingCost: 3000
-    }
-  ];
+  shippingOrders: ShippingOrder[] = [];
 
   filteredOrders: ShippingOrder[] = [];
 
@@ -1298,27 +1225,7 @@ export class VendorShippingComponent implements OnInit {
     }
   ];
 
-  returnRequests: ReturnRequest[] = [
-    {
-      id: 'RET-001',
-      orderId: 'CMD-2025-001',
-      customer: {
-        name: 'Marie Kouassi',
-        email: 'marie.kouassi@email.com'
-      },
-      reason: 'Taille incorrecte - Le produit ne correspond pas à la taille commandée',
-      status: 'pending',
-      requestedDate: new Date(Date.now() - 1000 * 60 * 60 * 24),
-      items: [
-        {
-          name: 'Robe Ankara Élégante',
-          quantity: 1,
-          reason: 'Taille trop petite'
-        }
-      ],
-      refundAmount: 25000
-    }
-  ];
+  returnRequests: ReturnRequest[] = [];
 
   constructor(
     private dialog: MatDialog,
@@ -1334,13 +1241,31 @@ export class VendorShippingComponent implements OnInit {
   loadShippingMethods(): void {
     this.vendorService.getShippingMethods().subscribe({
       next: (response) => {
-        if (response && response.carriers) {
-          this.carriers = response.carriers;
+        if (response && Array.isArray(response.carriers) && response.carriers.length > 0) {
+          // Normaliser le format backend {id, name, tracking_url} vers le format du template
+          this.carriers = response.carriers.map((c: any) => ({
+            id: c.id,
+            name: c.name,
+            logo: c.logo || '/assets/images/carriers/default.png',
+            services: c.services || [],
+            isActive: c.isActive !== false,
+            rating: c.rating || 0
+          }));
         }
-        if (response && response.zones) {
-          this.deliveryZones = response.zones;
-        }      },
-      error: (error) => {        // Garder les données de démonstration
+        if (response && Array.isArray(response.zones)) {
+          this.deliveryZones = response.zones.map((z: any) => ({
+            id: z.id,
+            name: z.name,
+            regions: z.regions || z.countries || [],
+            deliveryTime: z.deliveryTime || z.estimated_days_min || 0,
+            cost: z.cost || 0,
+            freeShippingThreshold: z.freeShippingThreshold || z.free_shipping_threshold || 0,
+            isActive: z.isActive !== false && z.is_active !== false
+          }));
+        }
+      },
+      error: (error) => {
+        // Pas de données mockées : garder les listes vides
       }
     });
   }
@@ -1360,7 +1285,8 @@ export class VendorShippingComponent implements OnInit {
   }
 
   get averageDeliveryTime(): number {
-    return 2.5; // Calculé à partir des données réelles
+    // Aucune donnée réelle disponible tant qu'aucune commande n'a été expédiée
+    return this.shippingOrders.length === 0 ? 0 : 2.5;
   }
 
   get pendingReturns(): number {

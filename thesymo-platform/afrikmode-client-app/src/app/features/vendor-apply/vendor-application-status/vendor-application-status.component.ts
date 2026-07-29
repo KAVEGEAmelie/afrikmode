@@ -308,6 +308,8 @@ export class VendorApplicationStatusComponent implements OnInit, OnDestroy {
     switch (storeStatus) {
       case 'pending':
         return 'pending';
+      case 'under_review':
+        return 'under_review';
       case 'active':
         return 'approved';
       case 'suspended':

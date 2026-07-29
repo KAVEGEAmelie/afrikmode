@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
@@ -449,20 +449,30 @@ export class VendorService {
 
   // Livraison
   getShippingMethods(): Observable<any> {
-    return this.apiService.get<any>('vendor/shipping/methods');
+    return forkJoin({
+      carriers: this.apiService.get<any>('vendor/shipping/carriers'),
+      zones: this.apiService.get<any>('vendor/shipping/zones')
+    }).pipe(
+      map(({ carriers, zones }: any) => ({
+        carriers: carriers?.data?.carriers || carriers?.carriers || [],
+        zones: zones?.data?.zones || zones?.zones || []
+      }))
+    );
   }
 
   updateShippingMethod(methodId: string, data: any): Observable<any> {
-    return this.apiService.put<any>(`vendor/shipping/methods/${methodId}`, data);
+    return this.apiService.put<any>(`vendor/shipping/zones/${methodId}`, data);
   }
 
   // Fidélité
   getLoyaltyProgram(): Observable<any> {
-    return this.apiService.get<any>('vendor/loyalty');
+    return this.apiService.get<any>('vendor/loyalty/program').pipe(
+      map((res: any) => res?.data || res)
+    );
   }
 
   updateLoyaltyProgram(data: any): Observable<any> {
-    return this.apiService.put<any>('vendor/loyalty', data);
+    return this.apiService.put<any>('vendor/loyalty/program', data);
   }
 
   // Marketing Campaigns

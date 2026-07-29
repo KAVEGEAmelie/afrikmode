@@ -265,7 +265,7 @@ const uploadService = {
       // S'assurer que l'URL ne commence pas par un double slash
       const cleanUrlPath = urlPath.startsWith('/') ? urlPath.substring(1) : urlPath;
       
-      const baseUrl = process.env.BASE_URL || 'http://localhost:3001';
+      const baseUrl = process.env.UPLOADS_URL || process.env.BASE_URL || 'http://localhost:3001';
       const fullUrl = `${baseUrl}/${cleanUrlPath}`;
       
       console.log('📸 Avatar traité:');
@@ -322,7 +322,7 @@ const uploadService = {
         
         const urlPath = filePath.replace(/\\/g, '/');
         const cleanUrlPath = urlPath.startsWith('/') ? urlPath.substring(1) : urlPath;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3001';
+        const baseUrl = process.env.UPLOADS_URL || process.env.BASE_URL || 'http://localhost:3001';
         
         results.idCard = {
           fileName,
@@ -352,7 +352,7 @@ const uploadService = {
         
         const urlPath = filePath.replace(/\\/g, '/');
         const cleanUrlPath = urlPath.startsWith('/') ? urlPath.substring(1) : urlPath;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3001';
+        const baseUrl = process.env.UPLOADS_URL || process.env.BASE_URL || 'http://localhost:3001';
         
         results.proofOfAddress = {
           fileName,
@@ -382,7 +382,7 @@ const uploadService = {
         
         const urlPath = filePath.replace(/\\/g, '/');
         const cleanUrlPath = urlPath.startsWith('/') ? urlPath.substring(1) : urlPath;
-        const baseUrl = process.env.BASE_URL || 'http://localhost:3001';
+        const baseUrl = process.env.UPLOADS_URL || process.env.BASE_URL || 'http://localhost:3001';
         
         results.businessCertificate = {
           fileName,
@@ -426,7 +426,7 @@ const uploadService = {
         results.logo = {
           fileName: logoFileName,
           path: `/${logoPath}`,
-          url: `${process.env.BASE_URL || 'http://localhost:5000'}/${logoPath}`
+          url: `${process.env.UPLOADS_URL || process.env.BASE_URL || 'http://localhost:5000'}/${logoPath}`
         };
       }
       
@@ -447,7 +447,7 @@ const uploadService = {
         results.banner = {
           fileName: bannerFileName,
           path: `/${bannerPath}`,
-          url: `${process.env.BASE_URL || 'http://localhost:5000'}/${bannerPath}`
+          url: `${process.env.UPLOADS_URL || process.env.BASE_URL || 'http://localhost:5000'}/${bannerPath}`
         };
       }
       
@@ -497,12 +497,12 @@ const uploadService = {
           original: {
             fileName: mainFileName,
             path: `/${mainPath}`,
-            url: `${process.env.BASE_URL || 'http://localhost:5000'}/${mainPath}`
+            url: `${process.env.UPLOADS_URL || process.env.BASE_URL || 'http://localhost:5000'}/${mainPath}`
           },
           variants: Object.keys(variants).reduce((acc, variant) => {
             acc[variant] = {
               fileName: variants[variant],
-              url: `${process.env.BASE_URL || 'http://localhost:5000'}/uploads/products/${variants[variant]}`
+              url: `${process.env.UPLOADS_URL || process.env.BASE_URL || 'http://localhost:5000'}/uploads/products/${variants[variant]}`
             };
             return acc;
           }, {}),

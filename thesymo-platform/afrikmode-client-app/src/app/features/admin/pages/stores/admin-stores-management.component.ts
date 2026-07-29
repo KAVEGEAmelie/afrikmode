@@ -107,9 +107,9 @@ export interface StoreStats {
           <p>Gérez toutes les boutiques de la marketplace</p>
         </div>
         <div class="header-right">
-          <button mat-raised-button color="primary" (click)="openAddStoreDialog()">
-            <mat-icon>store</mat-icon>
-            Nouvelle boutique
+          <button mat-raised-button color="primary" (click)="refresh()">
+            <mat-icon>refresh</mat-icon>
+            Actualiser
           </button>
         </div>
       </div>
@@ -332,28 +332,20 @@ export interface StoreStats {
                   <mat-menu #storeMenu="matMenu">
                     <button mat-menu-item (click)="viewStore(store)">
                       <mat-icon>visibility</mat-icon>
-                      <span>Voir</span>
+                      <span>Voir détails</span>
                     </button>
-                    <button mat-menu-item (click)="editStore(store)">
-                      <mat-icon>edit</mat-icon>
-                      <span>Modifier</span>
+                    <button mat-menu-item (click)="openPublicStore(store)">
+                      <mat-icon>open_in_new</mat-icon>
+                      <span>Voir la boutique publique</span>
                     </button>
+                    <mat-divider></mat-divider>
                     <button mat-menu-item (click)="toggleStoreStatus(store)">
                       <mat-icon>{{ store.status === 'active' ? 'block' : 'check_circle' }}</mat-icon>
                       <span>{{ store.status === 'active' ? 'Suspendre' : 'Activer' }}</span>
                     </button>
                     <button mat-menu-item (click)="toggleVerification(store)">
                       <mat-icon>{{ store.isVerified ? 'cancel' : 'verified' }}</mat-icon>
-                      <span>{{ store.isVerified ? 'Désactiver vérification' : 'Vérifier' }}</span>
-                    </button>
-                    <mat-divider></mat-divider>
-                    <button mat-menu-item (click)="viewStoreAnalytics(store)">
-                      <mat-icon>analytics</mat-icon>
-                      <span>Analytics</span>
-                    </button>
-                    <button mat-menu-item (click)="deleteStore(store)" class="danger">
-                      <mat-icon>delete</mat-icon>
-                      <span>Supprimer</span>
+                      <span>{{ store.isVerified ? 'Retirer la vérification' : 'Vérifier' }}</span>
                     </button>
                   </mat-menu>
                 </td>
@@ -373,6 +365,104 @@ export interface StoreStats {
           </div>
         </mat-card-content>
       </mat-card>
+
+      <!-- Modale détails boutique -->
+      @if (selectedStore) {
+        <div class="store-modal-overlay" (click)="closeStoreDetails()">
+          <div class="store-modal" (click)="$event.stopPropagation()">
+            <!-- Bandeau -->
+            <div class="store-modal-hero">
+              <button class="modal-close" (click)="closeStoreDetails()" aria-label="Fermer">
+                <mat-icon>close</mat-icon>
+              </button>
+              <div class="hero-logo">
+                <img *ngIf="selectedStore.logo" [src]="selectedStore.logo" [alt]="selectedStore.name">
+                <mat-icon *ngIf="!selectedStore.logo">storefront</mat-icon>
+              </div>
+              <div class="hero-info">
+                <h2>{{ selectedStore.name }}</h2>
+                <p class="hero-owner">
+                  <mat-icon>person</mat-icon>
+                  {{ selectedStore.owner.name }}
+                </p>
+                <div class="hero-badges">
+                  <span class="badge" [ngClass]="'badge-' + selectedStore.status">{{ getStatusLabel(selectedStore.status) }}</span>
+                  <span class="badge badge-verified" *ngIf="selectedStore.isVerified">
+                    <mat-icon>verified</mat-icon> Vérifiée
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tuiles statistiques -->
+            <div class="store-modal-stats">
+              <div class="stat-tile">
+                <mat-icon>inventory_2</mat-icon>
+                <strong>{{ selectedStore.totalProducts }}</strong>
+                <span>Produits</span>
+              </div>
+              <div class="stat-tile">
+                <mat-icon>star</mat-icon>
+                <strong>{{ selectedStore.rating }}/5</strong>
+                <span>{{ selectedStore.totalReviews }} avis</span>
+              </div>
+              <div class="stat-tile">
+                <mat-icon>shopping_cart</mat-icon>
+                <strong>{{ selectedStore.totalSales }}</strong>
+                <span>Commandes</span>
+              </div>
+              <div class="stat-tile highlight">
+                <mat-icon>account_balance_wallet</mat-icon>
+                <strong>{{ formatCurrency(selectedStore.revenue) }}</strong>
+                <span>Revenus</span>
+              </div>
+            </div>
+
+            <!-- Informations -->
+            <div class="store-modal-body">
+              <div class="info-section" *ngIf="selectedStore.description">
+                <h3><mat-icon>notes</mat-icon> Description</h3>
+                <p>{{ selectedStore.description }}</p>
+              </div>
+              <div class="info-grid">
+                <div class="info-section">
+                  <h3><mat-icon>contact_mail</mat-icon> Contact</h3>
+                  <p *ngIf="selectedStore.contact.email"><mat-icon>email</mat-icon> {{ selectedStore.contact.email }}</p>
+                  <p *ngIf="selectedStore.contact.phone"><mat-icon>phone</mat-icon> {{ selectedStore.contact.phone }}</p>
+                  <p *ngIf="selectedStore.contact.website"><mat-icon>language</mat-icon> {{ selectedStore.contact.website }}</p>
+                  <p *ngIf="!selectedStore.contact.email && !selectedStore.contact.phone && !selectedStore.contact.website" class="muted">Aucune information de contact</p>
+                </div>
+                <div class="info-section">
+                  <h3><mat-icon>location_on</mat-icon> Localisation</h3>
+                  <p *ngIf="selectedStore.address.street">{{ selectedStore.address.street }}</p>
+                  <p>{{ selectedStore.address.city }}<span *ngIf="selectedStore.address.country">, {{ selectedStore.address.country }}</span></p>
+                </div>
+              </div>
+              <div class="info-dates">
+                <span><mat-icon>event</mat-icon> Créée le {{ selectedStore.createdAt | date:'dd/MM/yyyy' }}</span>
+                <span><mat-icon>update</mat-icon> Mise à jour le {{ selectedStore.updatedAt | date:'dd/MM/yyyy' }}</span>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="store-modal-actions">
+              <button mat-stroked-button (click)="openPublicStore(selectedStore)">
+                <mat-icon>open_in_new</mat-icon>
+                Voir la boutique
+              </button>
+              <button mat-stroked-button (click)="toggleVerification(selectedStore)">
+                <mat-icon>{{ selectedStore.isVerified ? 'cancel' : 'verified' }}</mat-icon>
+                {{ selectedStore.isVerified ? 'Retirer la vérification' : 'Vérifier' }}
+              </button>
+              <button mat-stroked-button class="warn-btn" (click)="toggleStoreStatus(selectedStore)">
+                <mat-icon>{{ selectedStore.status === 'active' ? 'block' : 'check_circle' }}</mat-icon>
+                {{ selectedStore.status === 'active' ? 'Suspendre' : 'Activer' }}
+              </button>
+              <button mat-raised-button color="primary" (click)="closeStoreDetails()">Fermer</button>
+            </div>
+          </div>
+        </div>
+      }
     </div>
   `,
   styleUrls: ['./admin-stores-management.component.scss']
@@ -627,20 +717,62 @@ export class AdminStoresManagementComponent implements OnInit {
     console.log('Ouvrir dialog ajout boutique');
   }
 
+  selectedStore: Store | null = null;
+
+  refresh(): void {
+    this.loadStores();
+    this.loadStoreStats();
+    this.toastService.success('Liste des boutiques actualisée');
+  }
+
   viewStore(store: Store): void {
-    console.log('Voir boutique:', store);
+    this.selectedStore = store;
+  }
+
+  closeStoreDetails(): void {
+    this.selectedStore = null;
+  }
+
+  openPublicStore(store: Store): void {
+    window.open(`/boutique/${store.slug}`, '_blank');
+  }
+
+  toggleStoreStatus(store: Store): void {
+    const newStatus = store.status === 'active' ? 'suspended' : 'active';
+    this.adminService.updateStoreStatus(store.id, newStatus).subscribe({
+      next: () => {
+        store.status = newStatus as any;
+        this.calculateStats();
+        this.toastService.success(newStatus === 'suspended'
+          ? `Boutique « ${store.name} » suspendue`
+          : `Boutique « ${store.name} » activée`);
+      },
+      error: (err: any) => {
+        console.error('Erreur changement statut boutique:', err);
+        this.toastService.error(err?.error?.message || 'Erreur lors du changement de statut');
+      }
+    });
+  }
+
+  toggleVerification(store: Store): void {
+    const newValue = !store.isVerified;
+    this.adminService.updateStoreVerification(store.id, newValue).subscribe({
+      next: () => {
+        store.isVerified = newValue;
+        this.calculateStats();
+        this.toastService.success(newValue
+          ? `Boutique « ${store.name} » vérifiée`
+          : `Vérification retirée pour « ${store.name} »`);
+      },
+      error: (err: any) => {
+        console.error('Erreur vérification boutique:', err);
+        this.toastService.error(err?.error?.message || 'Erreur lors de la mise à jour de la vérification');
+      }
+    });
   }
 
   editStore(store: Store): void {
     console.log('Modifier boutique:', store);
-  }
-
-  toggleStoreStatus(store: Store): void {
-    console.log('Changer statut boutique:', store);
-  }
-
-  toggleVerification(store: Store): void {
-    console.log('Changer vérification boutique:', store);
   }
 
   viewStoreAnalytics(store: Store): void {

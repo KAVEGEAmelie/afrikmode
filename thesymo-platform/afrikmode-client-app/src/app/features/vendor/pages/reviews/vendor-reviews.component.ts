@@ -1039,89 +1039,25 @@ export class VendorReviewsComponent implements OnInit {
   selectedRating: string = 'all';
   sortBy: string = 'newest';
 
-  reviews: Review[] = [
-    {
-      id: '1',
-      customer: {
-        name: 'Marie Kouassi',
-        avatar: '/assets/images/avatars/marie.jpg',
-        email: 'marie.kouassi@email.com'
-      },
-      product: {
-        id: 'PROD-001',
-        name: 'Robe Ankara Élégante',
-        image: '/assets/images/products/robe-1.jpg'
-      },
-      rating: 5,
-      title: 'Magnifique robe !',
-      content: 'J\'adore cette robe, la qualité est excellente et elle me va parfaitement. Je recommande vivement !',
-      images: ['/assets/images/reviews/review-1.jpg'],
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2),
-      status: 'approved',
-      vendorReply: {
-        content: 'Merci beaucoup Marie ! Nous sommes ravis que la robe vous plaise. N\'hésitez pas à nous faire confiance pour vos prochains achats.',
-        timestamp: new Date(Date.now() - 1000 * 60 * 60)
-      },
-      helpful: 12,
-      verified: true
-    },
-    {
-      id: '2',
-      customer: {
-        name: 'Jean Dupont',
-        email: 'jean.dupont@email.com'
-      },
-      product: {
-        id: 'PROD-002',
-        name: 'Chemise Wax Premium',
-        image: '/assets/images/products/chemise-1.jpg'
-      },
-      rating: 4,
-      title: 'Très satisfait',
-      content: 'Bonne qualité, livraison rapide. Petit bémol sur la taille qui est un peu grande.',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24),
-      status: 'approved',
-      helpful: 8,
-      verified: true
-    },
-    {
-      id: '3',
-      customer: {
-        name: 'Fatou Diallo',
-        email: 'fatou.diallo@email.com'
-      },
-      product: {
-        id: 'PROD-003',
-        name: 'Ensemble Kente Royal',
-        image: '/assets/images/products/ensemble-1.jpg'
-      },
-      rating: 2,
-      title: 'Déçu par la qualité',
-      content: 'Le tissu n\'est pas de la qualité attendue et la couture laisse à désirer. Je ne recommande pas.',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 48),
-      status: 'pending',
-      helpful: 3,
-      verified: false
-    }
-  ];
+  reviews: Review[] = [];
 
   filteredReviews: Review[] = [];
   pendingReviews: Review[] = [];
   reportedReviews: Review[] = [];
 
   reviewStats: ReviewStats = {
-    averageRating: 4.2,
-    totalReviews: 127,
+    averageRating: 0,
+    totalReviews: 0,
     ratingDistribution: [
-      { rating: 5, count: 45, percentage: 35 },
-      { rating: 4, count: 38, percentage: 30 },
-      { rating: 3, count: 25, percentage: 20 },
-      { rating: 2, count: 12, percentage: 9 },
-      { rating: 1, count: 7, percentage: 6 }
+      { rating: 5, count: 0, percentage: 0 },
+      { rating: 4, count: 0, percentage: 0 },
+      { rating: 3, count: 0, percentage: 0 },
+      { rating: 2, count: 0, percentage: 0 },
+      { rating: 1, count: 0, percentage: 0 }
     ],
-    recentReviews: 15,
-    pendingReviews: 3,
-    reportedReviews: 1
+    recentReviews: 0,
+    pendingReviews: 0,
+    reportedReviews: 0
   };
 
   constructor(
@@ -1175,16 +1111,17 @@ export class VendorReviewsComponent implements OnInit {
         if (data.stats || data.reviewStats) {
           const stats = data.stats || data.reviewStats;
           this.reviewStats = {
-            averageRating: stats.average_rating || stats.averageRating || this.reviewStats.averageRating,
+            averageRating: stats.average_rating || stats.averageRating || 0,
             totalReviews: stats.total_reviews || stats.totalReviews || this.reviews.length,
             ratingDistribution: stats.rating_distribution || stats.ratingDistribution || this.reviewStats.ratingDistribution,
-            recentReviews: stats.recent_reviews || stats.recentReviews || this.reviewStats.recentReviews,
+            recentReviews: stats.recent_reviews || stats.recentReviews || 0,
             pendingReviews: stats.pending_reviews || stats.pendingReviews || this.pendingReviews.length,
             reportedReviews: stats.reported_reviews || stats.reportedReviews || this.reportedReviews.length
           };
         }
       },
-      error: (error) => {        // Garder les données mockées pour la démo
+      error: (error) => {
+        // Pas de données mockées : afficher un état vide
         this.filteredReviews = this.reviews;
         this.pendingReviews = this.reviews.filter(r => r.status === 'pending');
         this.reportedReviews = this.reviews.filter(r => r.status === 'reported');      }

@@ -5,6 +5,7 @@ const { paymentService } = require('../services/paymentService');
 const emailService = require('../services/emailService');
 const NotificationHelpers = require('../services/notificationHelpers');
 const ReferralService = require('../services/referralService');
+const { getImageUrl } = require('../utils/imageHelper');
 
 /**
  * Générer un numéro de commande unique
@@ -25,8 +26,8 @@ const generateOrderNumber = () => {
  * de la commande est recalculé ici à partir du même barème.
  */
 const SHIPPING_OPTIONS = [
-  { id: 'standard', name: 'Livraison Standard', duration: '3-5 jours', price: 2500 },
-  { id: 'express', name: 'Livraison Express', duration: '1-2 jours', price: 5000 },
+  { id: 'standard', name: 'Livraison Standard', duration: '3-5 jours', price: 0 },
+  { id: 'express', name: 'Livraison Express', duration: '1-2 jours', price: 0 },
   { id: 'pickup', name: 'Retrait chez le créateur', duration: 'Dès que prêt', price: 0 }
 ];
 
@@ -1182,12 +1183,16 @@ const downloadInvoice = asyncHandler(async (req, res) => {
   const PDFDocument = require('pdfkit');
   const doc = new PDFDocument({ margin: 50 });
 
-  // Headers pour le téléchargement
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename=facture-${order.order_number}.pdf`);
+  // Formatage sûr des montants (colonnes numeric renvoyées en chaînes par PostgreSQL)
+  const fmt = (v) => Number(v || 0).toLocaleString('fr-FR');
 
-  // Pipe le PDF vers la réponse
-  doc.pipe(res);
+  // Générer le PDF en mémoire (le streaming direct est tronqué par le middleware de compression)
+  const pdfChunks = [];
+  doc.on('data', (chunk) => pdfChunks.push(chunk));
+  const pdfDone = new Promise((resolve, reject) => {
+    doc.on('end', resolve);
+    doc.on('error', reject);
+  });
 
   // En-tête de la facture
   doc.fontSize(20).text('FACTURE', { align: 'center' });
@@ -1239,9 +1244,9 @@ const downloadInvoice = asyncHandler(async (req, res) => {
   orderItems.forEach(item => {
     doc.fontSize(9);
     doc.text(item.product_name || 'Produit', itemX, currentY, { width: 240 });
-    doc.text(item.quantity.toString(), qtyX, currentY);
-    doc.text(`${item.unit_price.toLocaleString('fr-FR')} FCFA`, priceX, currentY);
-    doc.text(`${item.total_price.toLocaleString('fr-FR')} FCFA`, totalX, currentY);
+    doc.text(String(item.quantity || 0), qtyX, currentY);
+    doc.text(`${fmt(item.unit_price)} FCFA`, priceX, currentY);
+    doc.text(`${fmt(item.total_price)} FCFA`, totalX, currentY);
     currentY += 25;
   });
 
@@ -1251,18 +1256,18 @@ const downloadInvoice = asyncHandler(async (req, res) => {
   // Totaux
   doc.fontSize(10);
   doc.text('Sous-total:', priceX, currentY);
-  doc.text(`${order.subtotal_amount.toLocaleString('fr-FR')} FCFA`, totalX, currentY);
+  doc.text(`${fmt(order.subtotal !== undefined ? order.subtotal : order.subtotal_amount)} FCFA`, totalX, currentY);
   currentY += 20;
 
-  if (order.shipping_cost > 0) {
+  if (Number(order.shipping_cost) > 0) {
     doc.text('Frais de livraison:', priceX, currentY);
-    doc.text(`${order.shipping_cost.toLocaleString('fr-FR')} FCFA`, totalX, currentY);
+    doc.text(`${fmt(order.shipping_cost)} FCFA`, totalX, currentY);
     currentY += 20;
   }
 
-  if (order.discount_amount > 0) {
+  if (Number(order.discount_amount) > 0) {
     doc.text('Réduction:', priceX, currentY);
-    doc.text(`-${order.discount_amount.toLocaleString('fr-FR')} FCFA`, totalX, currentY);
+    doc.text(`-${fmt(order.discount_amount)} FCFA`, totalX, currentY);
     currentY += 20;
   }
 
@@ -1270,7 +1275,7 @@ const downloadInvoice = asyncHandler(async (req, res) => {
   currentY += 10;
 
   doc.fontSize(12).text('TOTAL:', priceX, currentY, { bold: true });
-  doc.text(`${order.total_amount.toLocaleString('fr-FR')} FCFA`, totalX, currentY, { bold: true });
+  doc.text(`${fmt(order.total_amount)} FCFA`, totalX, currentY, { bold: true });
 
   currentY += 40;
 
@@ -1282,8 +1287,16 @@ const downloadInvoice = asyncHandler(async (req, res) => {
   // Pied de page
   doc.fontSize(8).text('Merci pour votre achat sur AfrikMode !', 50, 700, { align: 'center' });
 
-  // Finaliser le PDF
+  // Finaliser le PDF puis l'envoyer d'un bloc
   doc.end();
+  await pdfDone;
+  const pdfBuffer = Buffer.concat(pdfChunks);
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename=facture-${order.order_number}.pdf`);
+  res.setHeader('Content-Length', pdfBuffer.length);
+  res.setHeader('Cache-Control', 'no-transform');
+  res.end(pdfBuffer);
 });
 
 /**
@@ -1584,7 +1597,7 @@ const getAllOrders = asyncHandler(async (req, res) => {
         id: order.store_id,
         name: order.store_name,
         slug: order.store_slug,
-        logo: order.store_logo
+        logo: order.store_logo ? getImageUrl(order.store_logo) : null
       },
       customer: {
         id: order.customer_id,
@@ -1598,7 +1611,7 @@ const getAllOrders = asyncHandler(async (req, res) => {
         productName: item.product_name,
         productSlug: item.product_slug,
         sku: item.sku,
-        imageUrl: item.primary_image,
+        imageUrl: item.primary_image ? getImageUrl(item.primary_image) : null,
         variantName: item.variant_name,
         quantity: item.quantity,
         unitPrice: parseFloat(item.unit_price),
