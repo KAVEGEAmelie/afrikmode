@@ -207,6 +207,39 @@ router.get('/requests', asyncHandler(async (req, res) => {
       : [];
     const productCountByStore = Object.fromEntries(productCounts.map(p => [p.store_id, parseInt(p.count)]));
 
+    // Revenus et commandes réels (commandes payées uniquement)
+    const orderAggs = storeIds.length
+      ? await db('orders as o')
+          .join('order_items as oi', 'o.id', 'oi.order_id')
+          .join('products as p', 'oi.product_id', 'p.id')
+          .whereIn('p.store_id', storeIds)
+          .where('o.payment_status', 'paid')
+          .groupBy('p.store_id')
+          .select('p.store_id')
+          .countDistinct('o.id as orders_count')
+          .sum('oi.total_price as revenue')
+      : [];
+    const orderAggByStore = Object.fromEntries(orderAggs.map(a => [a.store_id, {
+      orders: parseInt(a.orders_count) || 0,
+      revenue: parseFloat(a.revenue) || 0
+    }]));
+
+    // Notes et avis réels
+    const reviewAggs = storeIds.length
+      ? await db('product_reviews as r')
+          .join('products as p', 'r.product_id', 'p.id')
+          .whereIn('p.store_id', storeIds)
+          .whereNull('r.deleted_at')
+          .groupBy('p.store_id')
+          .select('p.store_id')
+          .avg('r.rating as avg_rating')
+          .count('r.id as reviews_count')
+      : [];
+    const reviewAggByStore = Object.fromEntries(reviewAggs.map(a => [a.store_id, {
+      rating: parseFloat(a.avg_rating) || 0,
+      reviews: parseInt(a.reviews_count) || 0
+    }]));
+
     const requestBaseUrl = `${req.protocol}://${req.get('host')}`;
 
     const toAbsoluteUrl = (value) => {
@@ -292,10 +325,10 @@ router.get('/requests', asyncHandler(async (req, res) => {
     logo: toAbsoluteUrl(store.logo),
     banner: toAbsoluteUrl(store.banner),
     total_products: productCountByStore[store.id] || 0,
-    total_sales: parseInt(store.total_orders) || 0,
-    revenue: parseFloat(store.total_revenue) || 0,
-    rating: parseFloat(store.average_rating) || 0,
-    total_reviews: parseInt(store.total_reviews) || 0,
+    total_sales: orderAggByStore[store.id]?.orders || 0,
+    revenue: orderAggByStore[store.id]?.revenue || 0,
+    rating: Math.round((reviewAggByStore[store.id]?.rating || 0) * 10) / 10,
+    total_reviews: reviewAggByStore[store.id]?.reviews || 0,
     documents: normalizeDocuments(store.documents),
     status: mapStatusForFrontend(store.status),
     submitted_at: store.created_at ? (store.created_at instanceof Date ? store.created_at.toISOString() : new Date(store.created_at).toISOString()) : new Date().toISOString(),
@@ -337,11 +370,23 @@ router.get('/stats', asyncHandler(async (req, res) => {
       db.raw("COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending"),
       db.raw("COUNT(CASE WHEN status = 'suspended' THEN 1 END) as suspended"),
       db.raw("COUNT(CASE WHEN is_verified = true THEN 1 END) as verified"),
-      db.raw("COUNT(CASE WHEN featured = true THEN 1 END) as featured"),
-      db.raw('COALESCE(SUM(total_revenue), 0) as total_revenue'),
-      db.raw('COALESCE(SUM(total_products), 0) as total_products')
+      db.raw("COUNT(CASE WHEN featured = true THEN 1 END) as featured")
     ])
     .whereNull('deleted_at')
+    .first();
+
+  // Revenus réels : somme des commandes payées
+  const revenueResult = await db('orders as o')
+    .join('order_items as oi', 'o.id', 'oi.order_id')
+    .where('o.payment_status', 'paid')
+    .sum('oi.total_price as total_revenue')
+    .first();
+
+  // Produits actifs réels
+  const productsResult = await db('products')
+    .where('status', 'active')
+    .whereNull('deleted_at')
+    .count('id as total_products')
     .first();
 
   res.json({
@@ -353,8 +398,8 @@ router.get('/stats', asyncHandler(async (req, res) => {
       suspended: parseInt(stats.suspended) || 0,
       verified: parseInt(stats.verified) || 0,
       featured: parseInt(stats.featured) || 0,
-      totalRevenue: parseFloat(stats.total_revenue) || 0,
-      totalProducts: parseInt(stats.total_products) || 0
+      totalRevenue: parseFloat(revenueResult?.total_revenue) || 0,
+      totalProducts: parseInt(productsResult?.total_products) || 0
     }
   });
 }));

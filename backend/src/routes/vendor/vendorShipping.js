@@ -22,6 +22,12 @@ router.route('/rates/:id')
   .put(vendorShippingController.updateShippingRate)
   .delete(vendorShippingController.deleteShippingRate);
 
-router.get('/carriers', vendorShippingController.getCarriers);
+router.route('/carriers')
+  .get(vendorShippingController.getCarriers)
+  .post(vendorShippingController.createCarrier);
+
+router.route('/carriers/:id')
+  .put(vendorShippingController.updateCarrier)
+  .delete(vendorShippingController.deleteCarrier);
 
 module.exports = router;

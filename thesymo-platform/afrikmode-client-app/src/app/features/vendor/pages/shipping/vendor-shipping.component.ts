@@ -23,6 +23,7 @@ import { CarrierConfigDialogComponent } from './carrier-config-dialog.component'
 import { LabelGeneratorDialogComponent } from './label-generator-dialog.component';
 import { ShippingSettingsDialogComponent } from './shipping-settings-dialog.component';
 import { VendorService } from '../../../../core/services/vendor.service';
+import { ApiService } from '../../../../core/services/api.service';
 
 interface ShippingOrder {
   id: string;
@@ -64,17 +65,14 @@ interface ShippingOrder {
 interface Carrier {
   id: string;
   name: string;
-  logo: string;
-  services: {
-    name: string;
-    description: string;
-    estimatedDays: number;
-    cost: number;
-    maxWeight: number;
-    maxDimensions: string;
-  }[];
+  type: 'company' | 'personal';
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  address?: string;
+  tracking_url?: string;
+  notes?: string;
   isActive: boolean;
-  rating: number;
 }
 
 interface DeliveryZone {
@@ -375,23 +373,24 @@ interface ReturnRequest {
               </div>
 
               <div class="carriers-list">
+                @if (carriers.length === 0) {
+                  <div class="empty-carriers">
+                    <mat-icon>local_shipping</mat-icon>
+                    <p>Aucun transporteur enregistré. Ajoutez votre livreur personnel ou une entreprise de livraison.</p>
+                  </div>
+                }
                 @for (carrier of carriers; track carrier.id) {
                   <mat-card class="carrier-card">
                     <mat-card-content>
                       <div class="carrier-header">
                         <div class="carrier-info">
                           <div class="carrier-logo">
-                            <img [src]="carrier.logo" [alt]="carrier.name">
+                            <mat-icon>{{ carrier.type === 'personal' ? 'sports_motorsports' : 'local_shipping' }}</mat-icon>
                           </div>
                           <div class="carrier-details">
                             <h4>{{ carrier.name }}</h4>
-                            <div class="carrier-rating">
-                              @for (star of [1,2,3,4,5]; track star) {
-                                <mat-icon [class.filled]="star <= carrier.rating">
-                                  {{ star <= carrier.rating ? 'star' : 'star_border' }}
-                                </mat-icon>
-                              }
-                              <span>{{ carrier.rating }}/5</span>
+                            <div class="carrier-type-label">
+                              {{ carrier.type === 'personal' ? 'Livreur personnel' : 'Entreprise de livraison' }}
                             </div>
                             <div class="carrier-status">
                               <mat-chip [ngClass]="carrier.isActive ? 'active' : 'inactive'">
@@ -402,49 +401,59 @@ interface ReturnRequest {
                         </div>
 
                         <div class="carrier-actions">
-                          <button mat-raised-button (click)="configureCarrier(carrier)">
-                            <mat-icon>settings</mat-icon>
-                            Configurer
+                          <button mat-raised-button (click)="editCarrier(carrier)">
+                            <mat-icon>edit</mat-icon>
+                            Modifier
                           </button>
                           <button mat-icon-button [matMenuTriggerFor]="carrierMenu">
                             <mat-icon>more_vert</mat-icon>
                           </button>
                           
                           <mat-menu #carrierMenu="matMenu">
-                            <button mat-menu-item (click)="editCarrier(carrier)">
-                              <mat-icon>edit</mat-icon>
-                              Modifier
-                            </button>
-                            <button mat-menu-item (click)="viewCarrierStats(carrier)">
-                              <mat-icon>analytics</mat-icon>
-                              Statistiques
-                            </button>
                             <button mat-menu-item (click)="toggleCarrier(carrier)">
                               <mat-icon>{{ carrier.isActive ? 'pause' : 'play_arrow' }}</mat-icon>
                               {{ carrier.isActive ? 'Désactiver' : 'Activer' }}
+                            </button>
+                            <button mat-menu-item (click)="deleteCarrier(carrier)">
+                              <mat-icon>delete</mat-icon>
+                              Supprimer
                             </button>
                           </mat-menu>
                         </div>
                       </div>
 
-                      <!-- Services du transporteur -->
-                      <div class="carrier-services">
-                        <h5>Services disponibles :</h5>
-                        <div class="services-list">
-                          @for (service of carrier.services; track service.name) {
-                            <div class="service-item">
-                              <div class="service-info">
-                                <span class="service-name">{{ service.name }}</span>
-                                <span class="service-description">{{ service.description }}</span>
-                              </div>
-                              <div class="service-details">
-                                <span>{{ service.estimatedDays }} jours</span>
-                                <span>{{ service.cost | currency:'FCFA':'symbol':'1.0-0':'fr' }}</span>
-                                <span>Max: {{ service.maxWeight }}kg</span>
-                              </div>
-                            </div>
-                          }
-                        </div>
+                      <!-- Coordonnées du transporteur -->
+                      <div class="carrier-contact">
+                        @if (carrier.phone) {
+                          <div class="contact-item">
+                            <mat-icon>call</mat-icon>
+                            <span>{{ carrier.phone }}</span>
+                          </div>
+                        }
+                        @if (carrier.whatsapp) {
+                          <div class="contact-item whatsapp">
+                            <mat-icon>chat</mat-icon>
+                            <span>WhatsApp : {{ carrier.whatsapp }}</span>
+                          </div>
+                        }
+                        @if (carrier.email) {
+                          <div class="contact-item">
+                            <mat-icon>mail</mat-icon>
+                            <span>{{ carrier.email }}</span>
+                          </div>
+                        }
+                        @if (carrier.address) {
+                          <div class="contact-item">
+                            <mat-icon>place</mat-icon>
+                            <span>{{ carrier.address }}</span>
+                          </div>
+                        }
+                        @if (carrier.notes) {
+                          <div class="contact-item notes">
+                            <mat-icon>sticky_note_2</mat-icon>
+                            <span>{{ carrier.notes }}</span>
+                          </div>
+                        }
                       </div>
                     </mat-card-content>
                   </mat-card>
@@ -973,17 +982,20 @@ interface ReturnRequest {
     }
 
     .carrier-logo {
-      width: 60px;
-      height: 60px;
-      border-radius: 8px;
-      overflow: hidden;
-      background: #e5e7eb;
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #fef3e2, #fde4c8);
     }
 
-    .carrier-logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
+    .carrier-logo mat-icon {
+      font-size: 1.8rem;
+      width: 1.8rem;
+      height: 1.8rem;
+      color: #d97706;
     }
 
     .carrier-details h4 {
@@ -992,31 +1004,58 @@ interface ReturnRequest {
       color: #1f2937;
     }
 
-    .carrier-rating {
-      display: flex;
-      align-items: center;
-      gap: 0.25rem;
+    .carrier-type-label {
+      font-size: 0.85rem;
+      color: #6b7280;
       margin-bottom: 0.5rem;
     }
 
-    .carrier-rating mat-icon {
-      font-size: 1rem;
-      width: 1rem;
-      height: 1rem;
+    .carrier-contact {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #f9fafb;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
     }
 
-    .carrier-rating mat-icon.filled {
-      color: #ffc107;
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      color: #374151;
     }
 
-    .carrier-rating mat-icon:not(.filled) {
-      color: #d1d5db;
+    .contact-item mat-icon {
+      font-size: 1.1rem;
+      width: 1.1rem;
+      height: 1.1rem;
+      color: #9ca3af;
     }
 
-    .carrier-rating span {
-      font-size: 0.85rem;
+    .contact-item.whatsapp mat-icon {
+      color: #25d366;
+    }
+
+    .contact-item.notes {
       color: #6b7280;
-      margin-left: 0.5rem;
+      font-style: italic;
+    }
+
+    .empty-carriers {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: #6b7280;
+    }
+
+    .empty-carriers mat-icon {
+      font-size: 3rem;
+      width: 3rem;
+      height: 3rem;
+      color: #d1d5db;
+      margin-bottom: 0.5rem;
     }
 
     .carrier-services {
@@ -1159,50 +1198,7 @@ export class VendorShippingComponent implements OnInit {
 
   filteredOrders: ShippingOrder[] = [];
 
-  carriers: Carrier[] = [
-    {
-      id: '1',
-      name: 'DHL Express',
-      logo: '/assets/images/carriers/dhl.png',
-      services: [
-        {
-          name: 'Express',
-          description: 'Livraison express 24h',
-          estimatedDays: 1,
-          cost: 5000,
-          maxWeight: 30,
-          maxDimensions: '120x80x80 cm'
-        },
-        {
-          name: 'Standard',
-          description: 'Livraison standard 2-3 jours',
-          estimatedDays: 3,
-          cost: 3000,
-          maxWeight: 30,
-          maxDimensions: '120x80x80 cm'
-        }
-      ],
-      isActive: true,
-      rating: 4.5
-    },
-    {
-      id: '2',
-      name: 'FedEx',
-      logo: '/assets/images/carriers/fedex.png',
-      services: [
-        {
-          name: 'Standard',
-          description: 'Livraison standard 3-5 jours',
-          estimatedDays: 4,
-          cost: 2500,
-          maxWeight: 25,
-          maxDimensions: '100x70x70 cm'
-        }
-      ],
-      isActive: true,
-      rating: 4.2
-    }
-  ];
+  carriers: Carrier[] = [];
 
   deliveryZones: DeliveryZone[] = [
     {
@@ -1230,7 +1226,8 @@ export class VendorShippingComponent implements OnInit {
   constructor(
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
-    private vendorService: VendorService
+    private vendorService: VendorService,
+    private api: ApiService
   ) {}
 
   ngOnInit(): void {
@@ -1241,16 +1238,8 @@ export class VendorShippingComponent implements OnInit {
   loadShippingMethods(): void {
     this.vendorService.getShippingMethods().subscribe({
       next: (response) => {
-        if (response && Array.isArray(response.carriers) && response.carriers.length > 0) {
-          // Normaliser le format backend {id, name, tracking_url} vers le format du template
-          this.carriers = response.carriers.map((c: any) => ({
-            id: c.id,
-            name: c.name,
-            logo: c.logo || '/assets/images/carriers/default.png',
-            services: c.services || [],
-            isActive: c.isActive !== false,
-            rating: c.rating || 0
-          }));
+        if (response && Array.isArray(response.carriers)) {
+          this.carriers = response.carriers.map((c: any) => this.mapCarrier(c));
         }
         if (response && Array.isArray(response.zones)) {
           this.deliveryZones = response.zones.map((z: any) => ({
@@ -1268,6 +1257,21 @@ export class VendorShippingComponent implements OnInit {
         // Pas de données mockées : garder les listes vides
       }
     });
+  }
+
+  private mapCarrier(c: any): Carrier {
+    return {
+      id: c.id,
+      name: c.name,
+      type: c.type === 'personal' ? 'personal' : 'company',
+      phone: c.phone || '',
+      whatsapp: c.whatsapp || '',
+      email: c.email || '',
+      address: c.address || '',
+      tracking_url: c.tracking_url || '',
+      notes: c.notes || '',
+      isActive: c.is_active !== false && c.isActive !== false
+    };
   }
 
   get pendingShipments(): number {
@@ -1395,43 +1399,89 @@ export class VendorShippingComponent implements OnInit {
 
   addCarrier(): void {
     const dialogRef = this.dialog.open(CarrierConfigDialogComponent, {
-      width: '900px',
+      width: '640px',
       data: {}
     });
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        const carrier: Carrier = {
-          id: Date.now().toString(),
-          name: result.name,
-          logo: result.logo,
-          services: result.services,
-          isActive: result.isActive,
-          rating: result.rating
-        };
-
-        this.carriers.unshift(carrier);
-        this.snackBar.open('Transporteur ajouté', 'Fermer', { duration: 3000 });
+        this.api.post('vendor/shipping/carriers', result).subscribe({
+          next: () => {
+            this.snackBar.open('✅ Transporteur enregistré', 'Fermer', { duration: 3000 });
+            this.loadShippingMethods();
+          },
+          error: (err: any) => {
+            this.snackBar.open(err.error?.message || 'Erreur lors de l\'enregistrement', 'Fermer', { duration: 4000 });
+          }
+        });
       }
     });
   }
 
-  configureCarrier(carrier: Carrier): void {    this.snackBar.open(`Configuration de ${carrier.name} - Fonctionnalité en développement`, 'Fermer', { duration: 3000 });
+  configureCarrier(carrier: Carrier): void {
+    this.editCarrier(carrier);
   }
 
-  editCarrier(carrier: Carrier): void {    this.snackBar.open(`Modification de ${carrier.name} - Fonctionnalité en développement`, 'Fermer', { duration: 3000 });
+  editCarrier(carrier: Carrier): void {
+    const dialogRef = this.dialog.open(CarrierConfigDialogComponent, {
+      width: '640px',
+      data: {
+        carrier: {
+          name: carrier.name,
+          type: carrier.type,
+          phone: carrier.phone,
+          whatsapp: carrier.whatsapp,
+          email: carrier.email,
+          address: carrier.address,
+          tracking_url: carrier.tracking_url,
+          notes: carrier.notes,
+          is_active: carrier.isActive
+        }
+      }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.api.put(`vendor/shipping/carriers/${carrier.id}`, result).subscribe({
+          next: () => {
+            this.snackBar.open('✅ Transporteur mis à jour', 'Fermer', { duration: 3000 });
+            this.loadShippingMethods();
+          },
+          error: (err: any) => {
+            this.snackBar.open(err.error?.message || 'Erreur lors de la mise à jour', 'Fermer', { duration: 4000 });
+          }
+        });
+      }
+    });
+  }
+
+  deleteCarrier(carrier: Carrier): void {
+    if (!confirm(`Supprimer le transporteur « ${carrier.name} » ?`)) return;
+    this.api.delete(`vendor/shipping/carriers/${carrier.id}`).subscribe({
+      next: () => {
+        this.snackBar.open('Transporteur supprimé', 'Fermer', { duration: 3000 });
+        this.loadShippingMethods();
+      },
+      error: (err: any) => {
+        this.snackBar.open(err.error?.message || 'Erreur lors de la suppression', 'Fermer', { duration: 4000 });
+      }
+    });
   }
 
   viewCarrierStats(carrier: Carrier): void {    this.snackBar.open(`Statistiques de ${carrier.name} - Fonctionnalité en développement`, 'Fermer', { duration: 3000 });
   }
 
   toggleCarrier(carrier: Carrier): void {
-    carrier.isActive = !carrier.isActive;
-    this.snackBar.open(
-      `Transporteur ${carrier.isActive ? 'activé' : 'désactivé'}`,
-      'Fermer',
-      { duration: 3000 }
-    );
+    const newState = !carrier.isActive;
+    this.api.put(`vendor/shipping/carriers/${carrier.id}`, { is_active: newState }).subscribe({
+      next: () => {
+        carrier.isActive = newState;
+        this.snackBar.open(`Transporteur ${newState ? 'activé' : 'désactivé'}`, 'Fermer', { duration: 3000 });
+      },
+      error: (err: any) => {
+        this.snackBar.open(err.error?.message || 'Erreur lors du changement de statut', 'Fermer', { duration: 4000 });
+      }
+    });
   }
 
   addDeliveryZone(): void {

@@ -1,4 +1,4 @@
-import { Component, Inject } from '@angular/core';
+import { Component, Inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
@@ -9,6 +9,19 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
+import { ApiService } from '../../../../core/services/api.service';
+
+interface VendorCarrier {
+  id: string;
+  name: string;
+  type: 'company' | 'personal';
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  address?: string;
+  tracking_url?: string;
+  is_active?: boolean;
+}
 
 @Component({
   selector: 'app-shipping-dialog',
@@ -61,27 +74,42 @@ import { MatIconModule } from '@angular/material/icon';
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Transporteur</mat-label>
-            <input matInput 
-                   formControlName="carrier" 
-                   placeholder="Ex: DHL, Livreur personnel, etc."
-                   list="carriers">
-            <datalist id="carriers">
-              <option value="DHL">
-              <option value="FedEx">
-              <option value="UPS">
-              <option value="Chronopost">
-              <option value="La Poste">
-              <option value="Colissimo">
-              <option value="TNT">
-              <option value="Transporteur local">
-              <option value="Livreur personnel">
-              <option value="Coursier Lomé">
-              <option value="Express Togo">
-            </datalist>
+            <mat-label>Transporteur / Livreur</mat-label>
+            <mat-select formControlName="carrierId" (selectionChange)="onCarrierSelected($event.value)">
+              @for (c of carriersList; track c.id) {
+                <mat-option [value]="c.id">
+                  {{ c.type === 'personal' ? '\uD83C\uDFCD\uFE0F' : '\uD83D\uDE9A' }} {{ c.name }}
+                  {{ c.type === 'personal' ? '(livreur personnel)' : '' }}
+                </mat-option>
+              }
+              <mat-option value="__other__">✏️ Autre (saisie libre)</mat-option>
+            </mat-select>
             <mat-icon matPrefix>airport_shuttle</mat-icon>
-            <mat-hint>Tapez ou choisissez dans la liste</mat-hint>
+            @if (carriersList.length === 0) {
+              <mat-hint>Aucun livreur enregistré — ajoutez-en dans Livraison → Transporteurs</mat-hint>
+            } @else {
+              <mat-hint>Choisissez parmi vos livreurs enregistrés</mat-hint>
+            }
           </mat-form-field>
+
+          @if (shippingForm.get('carrierId')?.value === '__other__') {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Nom du transporteur</mat-label>
+              <input matInput
+                     formControlName="carrierCustom"
+                     placeholder="Ex: DHL, Coursier Lomé, etc.">
+              <mat-icon matPrefix>edit</mat-icon>
+            </mat-form-field>
+          }
+
+          @if (selectedCarrier?.whatsapp) {
+            <div class="whatsapp-note">
+              <mat-icon>chat</mat-icon>
+              Les informations du client (nom, téléphone, adresse) seront envoyées
+              sur le WhatsApp de <strong>{{ selectedCarrier?.name }}</strong>
+              ({{ selectedCarrier?.whatsapp }}) après confirmation.
+            </div>
+          }
 
           <div class="form-section-label">
             <mat-icon>event</mat-icon>
@@ -299,6 +327,26 @@ import { MatIconModule } from '@angular/material/icon';
       color: #d9a24f;
     }
 
+    .whatsapp-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: #e9f9ef;
+      border: 1px solid #b7e4c7;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.83rem;
+      color: #1b5e33;
+    }
+
+    .whatsapp-note mat-icon {
+      font-size: 1.15rem;
+      width: 1.15rem;
+      height: 1.15rem;
+      color: #25d366;
+      flex-shrink: 0;
+    }
+
     .form-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -366,11 +414,14 @@ import { MatIconModule } from '@angular/material/icon';
     }
   `]
 })
-export class ShippingDialogComponent {
+export class ShippingDialogComponent implements OnInit {
   shippingForm: FormGroup;
+  carriersList: VendorCarrier[] = [];
+  selectedCarrier: VendorCarrier | null = null;
 
   constructor(
     private fb: FormBuilder,
+    private api: ApiService,
     public dialogRef: MatDialogRef<ShippingDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: { orderNumber: string; orderId: string }
   ) {
@@ -379,12 +430,39 @@ export class ShippingDialogComponent {
     
     this.shippingForm = this.fb.group({
       trackingNumber: [autoTracking],
-      carrier: ['Transporteur local'],
+      carrierId: [''],
+      carrierCustom: [''],
       shippingDate: [new Date()],
       trackingUrl: [''],
       estimatedDelivery: [''],
       notes: ['']
     });
+  }
+
+  ngOnInit(): void {
+    this.api.get<any>('vendor/shipping/carriers').subscribe({
+      next: (res: any) => {
+        const list = res?.data?.carriers || res?.carriers || [];
+        this.carriersList = list.filter((c: any) => c.is_active !== false);
+        // Pré-sélectionner le premier livreur actif
+        if (this.carriersList.length > 0) {
+          this.shippingForm.patchValue({ carrierId: this.carriersList[0].id });
+          this.onCarrierSelected(this.carriersList[0].id);
+        } else {
+          this.shippingForm.patchValue({ carrierId: '__other__' });
+        }
+      },
+      error: () => {
+        this.shippingForm.patchValue({ carrierId: '__other__' });
+      }
+    });
+  }
+
+  onCarrierSelected(carrierId: string): void {
+    this.selectedCarrier = this.carriersList.find(c => c.id === carrierId) || null;
+    if (this.selectedCarrier?.tracking_url) {
+      this.shippingForm.patchValue({ trackingUrl: this.selectedCarrier.tracking_url });
+    }
   }
 
   generateTogoTrackingNumber(): string {
@@ -402,10 +480,20 @@ export class ShippingDialogComponent {
 
   onSubmit(): void {
     // Valeurs par défaut si champs laissés vides (facilite la démo)
-    const value = { ...this.shippingForm.value };
-    if (!value.trackingNumber) value.trackingNumber = this.generateTogoTrackingNumber();
-    if (!value.carrier) value.carrier = 'Transporteur local';
-    if (!value.shippingDate) value.shippingDate = new Date();
+    const raw = this.shippingForm.value;
+    const carrierName = this.selectedCarrier
+      ? this.selectedCarrier.name
+      : (raw.carrierCustom || 'Transporteur local');
+
+    const value: any = {
+      trackingNumber: raw.trackingNumber || this.generateTogoTrackingNumber(),
+      carrier: carrierName,
+      shippingDate: raw.shippingDate || new Date(),
+      trackingUrl: raw.trackingUrl || '',
+      estimatedDelivery: raw.estimatedDelivery || '',
+      notes: raw.notes || '',
+      carrierObj: this.selectedCarrier
+    };
     this.dialogRef.close(value);
   }
 }

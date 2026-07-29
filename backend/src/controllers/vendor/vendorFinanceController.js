@@ -101,26 +101,32 @@ exports.getRevenueSummary = async (req, res, next) => {
     const avg_order_value = total_revenue / total_orders || 0;
 
     // Calculate balances from actual order data
-    // Pending balance: Orders marked as 'paid' but not yet in available balance
+    // Pending balance: Orders paid but not yet confirmed by the client
     const pendingResult = await db('orders as o')
       .join('order_items as oi', 'o.id', 'oi.order_id')
       .join('products as p', 'oi.product_id', 'p.id')
       .join('stores as s', 'p.store_id', 's.id')
       .where('s.owner_id', vendorId)
       .where('o.payment_status', 'paid')
-      .where('o.status', 'processing') // Orders being processed
+      .where(function () {
+        this.whereIn('o.status', ['pending', 'processing', 'shipped'])
+          .orWhere(function () {
+            this.where('o.status', 'delivered').whereNull('o.confirmed_at');
+          });
+      })
       .select(db.raw('SUM(oi.total_price * ?) as pending_balance_sum', [1 - commission_rate]))
       .first();
     const pending_balance_sum = pendingResult?.pending_balance_sum || 0;
 
-    // Available balance: Orders completed and ready for withdrawal
+    // Available balance: Orders delivered AND confirmed by the client (or auto-confirmed)
     const availableResult = await db('orders as o')
       .join('order_items as oi', 'o.id', 'oi.order_id')
       .join('products as p', 'oi.product_id', 'p.id')
       .join('stores as s', 'p.store_id', 's.id')
       .where('s.owner_id', vendorId)
       .where('o.payment_status', 'paid')
-      .where('o.status', 'delivered') // Orders delivered
+      .where('o.status', 'delivered')
+      .whereNotNull('o.confirmed_at') // Client must confirm receipt before funds are released
       .select(db.raw('SUM(oi.total_price * ?) as available_balance_sum', [1 - commission_rate]))
       .first();
     const available_balance_sum = availableResult?.available_balance_sum || 0;
@@ -191,26 +197,32 @@ exports.getBalance = async (req, res, next) => {
       ? parseFloat(vendorStore.commission_rate) / 100
       : 0.10;
 
-    // Pending balance: Orders marked as 'paid' but still processing
+    // Pending balance: Orders paid but not yet confirmed by the client
     const pendingResult = await db('orders as o')
       .join('order_items as oi', 'o.id', 'oi.order_id')
       .join('products as p', 'oi.product_id', 'p.id')
       .join('stores as s', 'p.store_id', 's.id')
       .where('s.owner_id', vendorId)
       .where('o.payment_status', 'paid')
-      .whereIn('o.status', ['pending', 'processing', 'shipped']) // Not yet delivered
+      .where(function () {
+        this.whereIn('o.status', ['pending', 'processing', 'shipped'])
+          .orWhere(function () {
+            this.where('o.status', 'delivered').whereNull('o.confirmed_at');
+          });
+      })
       .select(db.raw('SUM(oi.total_price * ?) as pending_balance_sum', [1 - commission_rate]))
       .first();
     const pending_balance_sum = pendingResult?.pending_balance_sum || 0;
 
-    // Available balance: Orders completed and ready for withdrawal
+    // Available balance: Orders delivered AND confirmed by the client (or auto-confirmed)
     const availableResult = await db('orders as o')
       .join('order_items as oi', 'o.id', 'oi.order_id')
       .join('products as p', 'oi.product_id', 'p.id')
       .join('stores as s', 'p.store_id', 's.id')
       .where('s.owner_id', vendorId)
       .where('o.payment_status', 'paid')
-      .where('o.status', 'delivered') // Orders delivered
+      .where('o.status', 'delivered')
+      .whereNotNull('o.confirmed_at') // Client must confirm receipt before funds are released
       .select(db.raw('SUM(oi.total_price * ?) as available_balance_sum', [1 - commission_rate]))
       .first();
     const available_balance_sum = availableResult?.available_balance_sum || 0;
@@ -355,7 +367,7 @@ exports.requestPayout = async (req, res, next) => {
       ? parseFloat(vendorStore.commission_rate) / 100
       : 0.10;
 
-    // Calculate available balance
+    // Calculate available balance (only orders confirmed by the client)
     const availableResult = await db('orders as o')
       .join('order_items as oi', 'o.id', 'oi.order_id')
       .join('products as p', 'oi.product_id', 'p.id')
@@ -363,6 +375,7 @@ exports.requestPayout = async (req, res, next) => {
       .where('s.owner_id', vendorId)
       .where('o.payment_status', 'paid')
       .where('o.status', 'delivered')
+      .whereNotNull('o.confirmed_at') // Client must confirm receipt before funds are released
       .select(db.raw('SUM(oi.total_price * ?) as available_balance_sum', [1 - commission_rate]))
       .first();
 

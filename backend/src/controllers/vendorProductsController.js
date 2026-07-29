@@ -389,7 +389,7 @@ const createProduct = async (req, res) => {
     const shortDescription = body.shortDescription || body.short_description;
     const price = parseNumber(body.price);
     const compareAtPrice = parseNumber(body.compareAtPrice || body.compare_at_price);
-    const sku = body.sku;
+    const sku = body.sku ? String(body.sku).trim() : body.sku;
     const categoryInput = body.category || body.categoryId || body.category_id;
     const status = body.status || 'draft';
     const stockQuantity = parseNumber(body.stockQuantity || body.stock_quantity) || 0;
@@ -413,6 +413,28 @@ const createProduct = async (req, res) => {
           category: !categoryInput ? 'La catégorie est requise' : null
         }
       });
+    }
+
+    // Validation du SKU : format + unicité
+    if (sku) {
+      if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,29}$/.test(sku)) {
+        return res.status(400).json({
+          success: false,
+          message: 'SKU invalide : 3 à 30 caractères (lettres, chiffres, tirets), doit commencer par une lettre ou un chiffre',
+          errors: { sku: 'Format de SKU invalide' }
+        });
+      }
+      const duplicateSku = await db('products')
+        .whereRaw('LOWER(sku) = ?', sku.toLowerCase())
+        .whereNull('deleted_at')
+        .first();
+      if (duplicateSku) {
+        return res.status(409).json({
+          success: false,
+          message: `Le SKU « ${sku} » est déjà utilisé par un autre produit`,
+          errors: { sku: 'Ce SKU existe déjà' }
+        });
+      }
     }
 
     // Résoudre la catégorie (peut être UUID, slug ou nom)
@@ -971,7 +993,31 @@ const updateProduct = async (req, res) => {
     const compareAtPrice = parseNumber(body.compareAtPrice || body.compare_at_price) !== null 
       ? parseNumber(body.compareAtPrice || body.compare_at_price) 
       : existingProduct.compare_at_price;
-    const sku = body.sku || existingProduct.sku;
+    const sku = body.sku ? String(body.sku).trim() : existingProduct.sku;
+
+    // Validation du SKU si modifié : format + unicité
+    if (sku && sku !== existingProduct.sku) {
+      if (!/^[A-Za-z0-9][A-Za-z0-9_-]{2,29}$/.test(sku)) {
+        return res.status(400).json({
+          success: false,
+          message: 'SKU invalide : 3 à 30 caractères (lettres, chiffres, tirets), doit commencer par une lettre ou un chiffre',
+          errors: { sku: 'Format de SKU invalide' }
+        });
+      }
+      const duplicateSku = await db('products')
+        .whereRaw('LOWER(sku) = ?', sku.toLowerCase())
+        .whereNot('id', id)
+        .whereNull('deleted_at')
+        .first();
+      if (duplicateSku) {
+        return res.status(409).json({
+          success: false,
+          message: `Le SKU « ${sku} » est déjà utilisé par un autre produit`,
+          errors: { sku: 'Ce SKU existe déjà' }
+        });
+      }
+    }
+
     const categoryInput = body.category || body.categoryId || body.category_id || existingProduct.category_id;
     // Préserver le statut existant si non fourni explicitement
     // Si status est fourni (même vide), l'utiliser, sinon garder l'existant
@@ -1965,6 +2011,99 @@ const updateReviewStatus = async (req, res) => {
   }
 };
 
+/**
+ * Récupérer toutes les options d'attributs produits (tissu, genre, âge, saison, occasion)
+ * groupées par attribut et triées alphabétiquement
+ */
+const getAttributeOptions = async (req, res) => {
+  try {
+    const rows = await db('product_attribute_options')
+      .select('attribute', 'value', 'label')
+      .orderBy('label', 'asc');
+
+    const grouped = {};
+    for (const row of rows) {
+      if (!grouped[row.attribute]) grouped[row.attribute] = [];
+      grouped[row.attribute].push({ value: row.value, label: row.label });
+    }
+
+    res.json({ success: true, data: grouped });
+  } catch (error) {
+    console.error('Error getting attribute options:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de la récupération des options',
+      error: error.message
+    });
+  }
+};
+
+/**
+ * Ajouter une nouvelle option d'attribut (saisie libre du vendeur, conservée pour tous)
+ */
+const addAttributeOption = async (req, res) => {
+  try {
+    const ALLOWED_ATTRIBUTES = ['fabric_type', 'gender_target', 'age_group', 'season', 'occasion'];
+    const { attribute, label } = req.body;
+
+    if (!attribute || !ALLOWED_ATTRIBUTES.includes(attribute)) {
+      return res.status(400).json({ success: false, message: 'Attribut invalide' });
+    }
+
+    const cleanLabel = String(label || '').trim();
+    if (cleanLabel.length < 2 || cleanLabel.length > 60) {
+      return res.status(400).json({
+        success: false,
+        message: 'Le libellé doit contenir entre 2 et 60 caractères'
+      });
+    }
+
+    // Générer la valeur (slug) à partir du libellé
+    const value = cleanLabel
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .substring(0, 100);
+
+    if (!value) {
+      return res.status(400).json({ success: false, message: 'Libellé invalide' });
+    }
+
+    // Vérifier si l'option existe déjà (par valeur ou libellé, insensible à la casse)
+    const existing = await db('product_attribute_options')
+      .where('attribute', attribute)
+      .andWhere(function () {
+        this.where('value', value).orWhereRaw('LOWER(label) = ?', cleanLabel.toLowerCase());
+      })
+      .first();
+
+    if (existing) {
+      return res.json({
+        success: true,
+        message: 'Option déjà existante',
+        data: { value: existing.value, label: existing.label }
+      });
+    }
+
+    await db('product_attribute_options').insert({ attribute, value, label: cleanLabel });
+
+    res.status(201).json({
+      success: true,
+      message: 'Option ajoutée avec succès',
+      data: { value, label: cleanLabel }
+    });
+  } catch (error) {
+    console.error('Error adding attribute option:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de l\'ajout de l\'option',
+      error: error.message
+    });
+  }
+};
+
 module.exports = {
   getProducts,
   getProductById,
@@ -1997,5 +2136,7 @@ module.exports = {
   searchProducts,
   filterProducts,
   getProductReviews,
-  updateReviewStatus
+  updateReviewStatus,
+  getAttributeOptions,
+  addAttributeOption
 };

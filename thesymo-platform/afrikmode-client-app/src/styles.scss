@@ -1,11 +1,8 @@
 // src/styles.scss
 
-// Import Google Material Icons
-@import url('https://fonts.googleapis.com/icon?family=Material+Icons');
+// Material Icons et Font Awesome sont chargés localement via angular.json
+// (node_modules/material-icons + @fortawesome) — pas de dépendance CDN
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-// Import Font Awesome
-@import '@fortawesome/fontawesome-free/css/all.min.css';
 
 // Reset global
 * {

@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, OnInit, OnChanges, SimpleChange
 import { CommonModule, NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CategoryService } from '../../../../../core/services/category.service';
+import { ApiService } from '../../../../../core/services/api.service';
 import { ActivatedRoute } from '@angular/router';
 import { SafeImagePipe } from '../../../../../core/pipes/safe-image.pipe';
 import { ImageFallbackDirective } from '../../../../../core/directives/image-fallback.directive';
@@ -179,71 +180,38 @@ interface ProductFormData {
                     </small>
                   </div>
 
-                  <div class="form-group">
-                    <label for="fabricType">Type de tissu</label>
-                    <select id="fabricType" [(ngModel)]="formData.fabricType" name="fabricType">
-                      <option value="">Sélectionner un tissu</option>
-                      <option value="wax">Wax</option>
-                      <option value="bazin">Bazin</option>
-                      <option value="ankara">Ankara</option>
-                      <option value="kente">Kente</option>
-                      <option value="bogolan">Bogolan (Mud Cloth)</option>
-                      <option value="aso-oke">Aso-Oke</option>
-                      <option value="shweshwe">Shweshwe</option>
-                      <option value="kitenge">Kitenge</option>
-                      <option value="dashiki">Dashiki</option>
-                      <option value="coton">Coton</option>
-                      <option value="soie">Soie</option>
-                      <option value="lin">Lin</option>
-                      <option value="satin">Satin</option>
-                      <option value="dentelle">Dentelle</option>
-                      <option value="autre">Autre</option>
-                    </select>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="genderTarget">Genre cible</label>
-                    <select id="genderTarget" [(ngModel)]="formData.genderTarget" name="genderTarget">
-                      <option value="unisexe">Unisexe</option>
-                      <option value="femme">Femme</option>
-                      <option value="homme">Homme</option>
-                      <option value="fille">Fille</option>
-                      <option value="garcon">Garçon</option>
-                    </select>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="ageGroup">Tranche d'âge</label>
-                    <select id="ageGroup" [(ngModel)]="formData.ageGroup" name="ageGroup">
-                      <option value="adulte">Adulte</option>
-                      <option value="adolescent">Adolescent</option>
-                      <option value="enfant">Enfant</option>
-                      <option value="bebe">Bébé</option>
-                    </select>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="season">Saison</label>
-                    <select id="season" [(ngModel)]="formData.season" name="season">
-                      <option value="toute_saison">Toute saison</option>
-                      <option value="ete">Été</option>
-                      <option value="hiver">Hiver</option>
-                      <option value="printemps">Printemps</option>
-                      <option value="automne">Automne</option>
-                    </select>
-                  </div>
-
-                  <div class="form-group">
-                    <label for="occasion">Occasion</label>
-                    <select id="occasion" [(ngModel)]="formData.occasion" name="occasion">
-                      <option value="quotidien">Quotidien</option>
-                      <option value="travail">Travail</option>
-                      <option value="ceremonie">Cérémonie</option>
-                      <option value="mariage">Mariage</option>
-                      <option value="fete">Fête</option>
-                      <option value="traditionnel">Événement traditionnel</option>
-                      <option value="sportif">Sportif</option>
-                    </select>
+                  <div class="form-group" *ngFor="let field of attributeFields">
+                    <label [for]="field.key">{{ field.label }}</label>
+                    <div class="searchable-combo">
+                      <input 
+                        type="text" 
+                        [id]="field.key"
+                        autocomplete="off"
+                        [value]="comboDisplay(field)"
+                        (input)="onComboSearch(field, $event)"
+                        (focus)="openComboFor(field)"
+                        (blur)="closeComboSoon()"
+                        [placeholder]="field.placeholder">
+                      <i class="fas fa-chevron-down combo-arrow"></i>
+                      <div class="combo-dropdown" *ngIf="openCombo === field.key">
+                        <div 
+                          class="combo-option" 
+                          *ngFor="let opt of filteredOptions(field)"
+                          [class.selected]="isComboSelected(field, opt)"
+                          (mousedown)="selectCombo(field, opt)">
+                          {{ opt.label }}
+                        </div>
+                        <div 
+                          class="combo-option combo-add" 
+                          *ngIf="canAddComboOption(field)"
+                          (mousedown)="addComboOption(field)">
+                          <i class="fas fa-plus"></i> Ajouter « {{ (comboSearch[field.key] || '').trim() }} »
+                        </div>
+                        <div class="combo-empty" *ngIf="filteredOptions(field).length === 0 && !canAddComboOption(field)">
+                          Tapez au moins 2 caractères pour ajouter une option
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -252,7 +220,7 @@ interface ProductFormData {
                 <h3>Prix & Stock</h3>
                 <div class="form-grid">
                   <div class="form-group">
-                    <label for="price">Prix (FCFA) *</label>
+                    <label for="price">Prix de vente (FCFA) *</label>
                     <input 
                       type="number" 
                       id="price" 
@@ -265,7 +233,7 @@ interface ProductFormData {
                   </div>
 
                   <div class="form-group">
-                    <label for="compareAtPrice">Prix comparé (FCFA)</label>
+                    <label for="compareAtPrice">Ancien prix (FCFA)</label>
                     <input 
                       type="number" 
                       id="compareAtPrice" 
@@ -274,20 +242,24 @@ interface ProductFormData {
                       min="0"
                       step="100"
                       placeholder="30000">
-                    <small class="help-text">Pour montrer les réductions</small>
+                    <small class="help-text">Affiché barré pour montrer la réduction</small>
                   </div>
 
                   <div class="form-group">
-                    <label for="sku">SKU (Code produit) *</label>
+                    <label for="sku">SKU (Code produit)</label>
                     <input 
                       type="text" 
                       id="sku" 
                       [(ngModel)]="formData.sku" 
                       name="sku"
-                      required
+                      maxlength="30"
                       (blur)="generateSkuIfEmpty()"
                       placeholder="ROB-1234">
-                    <small class="help-text">Généré automatiquement si vide</small>
+                    @if (formData.sku && !isSkuValid()) {
+                      <small class="help-text" style="color: #d32f2f;">3 à 30 caractères : lettres, chiffres, tirets uniquement</small>
+                    } @else {
+                      <small class="help-text">Facultatif — généré automatiquement si vide</small>
+                    }
                   </div>
 
                   <div class="form-group">
@@ -679,6 +651,76 @@ interface ProductFormData {
       visibility: visible !important;
       opacity: 1 !important;
       overflow: hidden !important;
+    }
+
+    /* ===== Combos recherchables (attributs) ===== */
+    .searchable-combo {
+      position: relative;
+    }
+
+    .searchable-combo input {
+      width: 100%;
+      padding-right: 32px;
+    }
+
+    .combo-arrow {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #999;
+      font-size: 0.75rem;
+      pointer-events: none;
+    }
+
+    .combo-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 50;
+    }
+
+    .combo-option {
+      padding: 10px 14px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      color: #333;
+      transition: background 0.12s;
+    }
+
+    .combo-option:hover {
+      background: #f7f2f3;
+    }
+
+    .combo-option.selected {
+      background: #fdf3f4;
+      color: #8B2E2E;
+      font-weight: 600;
+    }
+
+    .combo-option.combo-add {
+      color: #1E88E5;
+      font-weight: 600;
+      border-top: 1px solid #eee;
+    }
+
+    .combo-option.combo-add i {
+      margin-right: 6px;
+      font-size: 0.8rem;
+    }
+
+    .combo-empty {
+      padding: 10px 14px;
+      color: #999;
+      font-size: 0.85rem;
+      font-style: italic;
     }
 
     .modal-header {
@@ -1451,11 +1493,57 @@ export class ProductFormComponent implements OnInit, OnChanges {
   loadingCategories = false;
   flatCategories: CategoryOption[] = []; // Liste plate pour le select
 
-  constructor(private categoryService: CategoryService) {}
+  // ===== Combos recherchables (attributs mode africaine) =====
+  attributeFields = [
+    { key: 'fabricType', attr: 'fabric_type', label: 'Type de tissu', placeholder: 'Rechercher ou saisir un tissu...' },
+    { key: 'genderTarget', attr: 'gender_target', label: 'Genre cible', placeholder: 'Rechercher ou saisir un genre...' },
+    { key: 'ageGroup', attr: 'age_group', label: 'Tranche d\'âge', placeholder: 'Rechercher ou saisir une tranche...' },
+    { key: 'season', attr: 'season', label: 'Saison', placeholder: 'Rechercher ou saisir une saison...' },
+    { key: 'occasion', attr: 'occasion', label: 'Occasion', placeholder: 'Rechercher ou saisir une occasion...' }
+  ];
+
+  attributeOptions: Record<string, Array<{ value: string; label: string }>> = {
+    fabric_type: [
+      { value: 'wax', label: 'Wax' }, { value: 'bazin', label: 'Bazin' },
+      { value: 'ankara', label: 'Ankara' }, { value: 'kente', label: 'Kente' },
+      { value: 'bogolan', label: 'Bogolan (Mud Cloth)' }, { value: 'aso-oke', label: 'Aso-Oke' },
+      { value: 'shweshwe', label: 'Shweshwe' }, { value: 'kitenge', label: 'Kitenge' },
+      { value: 'dashiki', label: 'Dashiki' }, { value: 'coton', label: 'Coton' },
+      { value: 'soie', label: 'Soie' }, { value: 'lin', label: 'Lin' },
+      { value: 'satin', label: 'Satin' }, { value: 'dentelle', label: 'Dentelle' },
+      { value: 'autre', label: 'Autre' }
+    ],
+    gender_target: [
+      { value: 'unisexe', label: 'Unisexe' }, { value: 'femme', label: 'Femme' },
+      { value: 'homme', label: 'Homme' }, { value: 'fille', label: 'Fille' },
+      { value: 'garcon', label: 'Garçon' }
+    ],
+    age_group: [
+      { value: 'adulte', label: 'Adulte' }, { value: 'adolescent', label: 'Adolescent' },
+      { value: 'enfant', label: 'Enfant' }, { value: 'bebe', label: 'Bébé' }
+    ],
+    season: [
+      { value: 'toute_saison', label: 'Toute saison' }, { value: 'ete', label: 'Été' },
+      { value: 'hiver', label: 'Hiver' }, { value: 'printemps', label: 'Printemps' },
+      { value: 'automne', label: 'Automne' }
+    ],
+    occasion: [
+      { value: 'quotidien', label: 'Quotidien' }, { value: 'travail', label: 'Travail' },
+      { value: 'ceremonie', label: 'Cérémonie' }, { value: 'mariage', label: 'Mariage' },
+      { value: 'fete', label: 'Fête' }, { value: 'traditionnel', label: 'Événement traditionnel' },
+      { value: 'sportif', label: 'Sportif' }
+    ]
+  };
+
+  comboSearch: Record<string, string> = {};
+  openCombo: string | null = null;
+
+  constructor(private categoryService: CategoryService, private apiService: ApiService) {}
 
   ngOnInit() {
     // Charger les catégories dès l'initialisation
     this.loadCategories();
+    this.loadAttributeOptions();
     if (this.productData) {
       this.loadProductData(this.productData);
     }
@@ -1600,6 +1688,114 @@ export class ProductFormComponent implements OnInit, OnChanges {
       }
     });
     return flat;
+  }
+
+  // ===== Méthodes des combos recherchables =====
+
+  loadAttributeOptions() {
+    this.apiService.get<any>('vendor/products/attributes/options').subscribe({
+      next: (res: any) => {
+        const data = res?.data || res;
+        if (data && typeof data === 'object') {
+          for (const attr of Object.keys(data)) {
+            if (Array.isArray(data[attr]) && data[attr].length > 0) {
+              this.attributeOptions[attr] = data[attr];
+            }
+          }
+        }
+      },
+      error: () => {
+        // Garder les options par défaut en local
+      }
+    });
+  }
+
+  comboDisplay(field: { key: string; attr: string }): string {
+    // Pendant la saisie, afficher ce que l'utilisateur tape
+    if (this.openCombo === field.key) {
+      return this.comboSearch[field.key] ?? '';
+    }
+    const value = (this.formData as any)[field.key];
+    if (!value) return '';
+    const opt = (this.attributeOptions[field.attr] || []).find(o => o.value === value);
+    return opt ? opt.label : value;
+  }
+
+  openComboFor(field: { key: string }) {
+    this.openCombo = field.key;
+    this.comboSearch[field.key] = '';
+  }
+
+  onComboSearch(field: { key: string }, event: Event) {
+    this.comboSearch[field.key] = (event.target as HTMLInputElement).value;
+  }
+
+  closeComboSoon() {
+    // Laisser le temps au (mousedown) d'une option de se déclencher avant la fermeture
+    setTimeout(() => { this.openCombo = null; }, 150);
+  }
+
+  filteredOptions(field: { key: string; attr: string }): Array<{ value: string; label: string }> {
+    const term = (this.comboSearch[field.key] || '').trim().toLowerCase();
+    const options = [...(this.attributeOptions[field.attr] || [])]
+      .sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+    if (!term) return options;
+    return options.filter(o =>
+      o.label.toLowerCase().includes(term) || o.value.toLowerCase().includes(term)
+    );
+  }
+
+  isComboSelected(field: { key: string }, opt: { value: string }): boolean {
+    return (this.formData as any)[field.key] === opt.value;
+  }
+
+  canAddComboOption(field: { key: string; attr: string }): boolean {
+    const term = (this.comboSearch[field.key] || '').trim();
+    if (term.length < 2) return false;
+    return !(this.attributeOptions[field.attr] || [])
+      .some(o => o.label.toLowerCase() === term.toLowerCase());
+  }
+
+  selectCombo(field: { key: string }, opt: { value: string; label: string }) {
+    (this.formData as any)[field.key] = opt.value;
+    this.openCombo = null;
+  }
+
+  addComboOption(field: { key: string; attr: string }) {
+    const label = (this.comboSearch[field.key] || '').trim();
+    if (label.length < 2) return;
+    this.openCombo = null;
+
+    // Valeur locale immédiate (slug) pour ne pas bloquer le vendeur
+    const localValue = label
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+
+    this.apiService.post<any>('vendor/products/attributes/options', {
+      attribute: field.attr,
+      label
+    }).subscribe({
+      next: (res: any) => {
+        const opt = res?.data || res;
+        const newOpt = (opt && opt.value) ? opt : { value: localValue, label };
+        const list = this.attributeOptions[field.attr] || (this.attributeOptions[field.attr] = []);
+        if (!list.some(o => o.value === newOpt.value)) {
+          list.push(newOpt);
+        }
+        (this.formData as any)[field.key] = newOpt.value;
+      },
+      error: () => {
+        // Même en cas d'échec API, garder l'option en local pour ce produit
+        const list = this.attributeOptions[field.attr] || (this.attributeOptions[field.attr] = []);
+        if (!list.some(o => o.value === localValue)) {
+          list.push({ value: localValue, label });
+        }
+        (this.formData as any)[field.key] = localValue;
+      }
+    });
   }
 
   loadProductData(data: any) {
@@ -1826,10 +2022,20 @@ export class ProductFormComponent implements OnInit, OnChanges {
 
   generateSkuIfEmpty() {
     if (!this.formData.sku && this.formData.name) {
-      const prefix = this.formData.name.substring(0, 3).toUpperCase();
+      // Nettoyer le nom : retirer accents et caractères spéciaux
+      const clean = this.formData.name
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9]/g, '');
+      const prefix = (clean.substring(0, 3) || 'PRD').toUpperCase();
       const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
       this.formData.sku = `${prefix}-${random}`;
     }
+  }
+
+  isSkuValid(): boolean {
+    const sku = (this.formData.sku || '').trim();
+    return /^[A-Za-z0-9][A-Za-z0-9_-]{2,29}$/.test(sku);
   }
 
   generateSlug(text: string): string {
@@ -1895,7 +2101,8 @@ export class ProductFormComponent implements OnInit, OnChanges {
     const hasName = this.formData.name && this.formData.name.trim().length > 0;
     const hasDescription = this.formData.description && this.formData.description.trim().length > 0;
     const hasValidPrice = this.formData.price > 0;
-    const hasSku = this.formData.sku && this.formData.sku.trim().length > 0;
+    // SKU facultatif : valide s'il est vide (sera généré) ou au bon format
+    const hasSku = !this.formData.sku || this.formData.sku.trim().length === 0 || this.isSkuValid();
     const hasCategory = this.formData.category && this.formData.category.trim().length > 0;
     const hasValidStock = this.formData.stockQuantity >= 0;
     
@@ -1967,6 +2174,9 @@ export class ProductFormComponent implements OnInit, OnChanges {
     }
 
     try {
+      // Générer le SKU automatiquement s'il est resté vide
+      this.generateSkuIfEmpty();
+
       const submitData: any = { ...this.formData };
       
       // Nettoyer les chaînes de caractères

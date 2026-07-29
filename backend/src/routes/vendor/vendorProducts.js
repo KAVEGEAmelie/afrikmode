@@ -17,6 +17,9 @@ router.use(requireVendorRole);
 
 // Product CRUD Operations
 router.get('/', vendorProductsController.getProducts);
+// Options d'attributs (tissu, genre, âge, saison, occasion) — AVANT /:id
+router.get('/attributes/options', vendorProductsController.getAttributeOptions);
+router.post('/attributes/options', vendorProductsController.addAttributeOption);
 router.get('/:id', vendorProductsController.getProductById);
 // Utiliser multer pour parser FormData (images + champs texte)
 router.post('/', uploadLocal.fields([

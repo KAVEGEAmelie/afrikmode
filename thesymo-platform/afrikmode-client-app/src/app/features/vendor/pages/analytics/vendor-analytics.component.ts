@@ -12,6 +12,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { VendorService } from '../../../../core/services/vendor.service';
+import { SafeImagePipe } from '../../../../core/pipes/safe-image.pipe';
 import { Subscription, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ChartConfiguration, ChartData, ChartType } from 'chart.js';
@@ -63,6 +64,7 @@ interface ReportSummary {
   imports: [
     CommonModule,
     FormsModule,
+    SafeImagePipe,
     MatCardModule,
     MatButtonModule,
     MatIconModule,
@@ -209,7 +211,7 @@ interface ReportSummary {
                       <div class="product-item">
                         <div class="product-rank">{{ i + 1 }}</div>
                         <div class="product-image">
-                          <img [src]="product.image" [alt]="product.name">
+                          <img [src]="product.image | safeImage: 'product'" [alt]="product.name">
                         </div>
                         <div class="product-info">
                           <div class="product-name">{{ product.name }}</div>
@@ -251,7 +253,7 @@ interface ReportSummary {
                         <div class="customer-rank">{{ i + 1 }}</div>
                         <div class="customer-avatar">
                           @if (customer.avatar) {
-                            <img [src]="customer.avatar" [alt]="customer.name">
+                            <img [src]="customer.avatar | safeImage: 'avatar'" [alt]="customer.name">
                           } @else {
                             <mat-icon>person</mat-icon>
                           }

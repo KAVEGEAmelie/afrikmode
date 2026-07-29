@@ -244,26 +244,130 @@ exports.deleteShippingRate = async (req, res, next) => {
 };
 
 /**
- * @desc    Get available carriers
+ * @desc    Get carriers (saved by the vendor)
  * @route   GET /api/vendor/shipping/carriers
  * @access  Private/Vendor
  */
 exports.getCarriers = async (req, res, next) => {
   try {
-    // Static list of available carriers in West Africa
-    const carriers = [
-      { id: 'dhl', name: 'DHL Express', tracking_url: 'https://www.dhl.com/tracking' },
-      { id: 'fedex', name: 'FedEx', tracking_url: 'https://www.fedex.com/tracking' },
-      { id: 'ups', name: 'UPS', tracking_url: 'https://www.ups.com/track' },
-      { id: 'aramex', name: 'Aramex', tracking_url: 'https://www.aramex.com/track' },
-      { id: 'chronopost', name: 'Chronopost', tracking_url: 'https://www.chronopost.fr/tracking' },
-      { id: 'ems', name: 'EMS Post', tracking_url: 'https://www.ems.post/tracking' },
-      { id: 'colissimo', name: 'Colissimo', tracking_url: 'https://www.laposte.fr/tracking' },
-      { id: 'tnt', name: 'TNT', tracking_url: 'https://www.tnt.com/tracking' },
-      { id: 'local', name: 'Livraison Locale', tracking_url: null }
-    ];
+    const userId = req.user.id;
+
+    const carriers = await db('vendor_carriers')
+      .where('user_id', userId)
+      .whereNull('deleted_at')
+      .orderBy('created_at', 'desc')
+      .select('*');
 
     successResponse(res, { carriers }, 'Carriers retrieved successfully');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Create carrier / personal deliverer
+ * @route   POST /api/vendor/shipping/carriers
+ * @access  Private/Vendor
+ */
+exports.createCarrier = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { name, type, phone, whatsapp, email, address, tracking_url, notes, is_active } = req.body;
+
+    if (!name || !name.trim()) {
+      throw new AppError('Le nom du transporteur est obligatoire', 400);
+    }
+    if (type === 'personal' && !phone && !whatsapp) {
+      throw new AppError('Un livreur personnel doit avoir au moins un numéro de téléphone ou WhatsApp', 400);
+    }
+
+    const [carrier] = await db('vendor_carriers')
+      .insert({
+        user_id: userId,
+        name: name.trim(),
+        type: type === 'personal' ? 'personal' : 'company',
+        phone: phone || null,
+        whatsapp: whatsapp || null,
+        email: email || null,
+        address: address || null,
+        tracking_url: tracking_url || null,
+        notes: notes || null,
+        is_active: is_active !== false
+      })
+      .returning('*');
+
+    successResponse(res, { carrier }, 'Transporteur créé avec succès', 201);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Update carrier
+ * @route   PUT /api/vendor/shipping/carriers/:id
+ * @access  Private/Vendor
+ */
+exports.updateCarrier = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+    const { name, type, phone, whatsapp, email, address, tracking_url, notes, is_active } = req.body;
+
+    const existing = await db('vendor_carriers')
+      .where({ id, user_id: userId })
+      .whereNull('deleted_at')
+      .first();
+
+    if (!existing) {
+      throw new AppError('Transporteur introuvable', 404);
+    }
+
+    const updateData = { updated_at: db.fn.now() };
+    if (name !== undefined) updateData.name = name.trim();
+    if (type !== undefined) updateData.type = type === 'personal' ? 'personal' : 'company';
+    if (phone !== undefined) updateData.phone = phone || null;
+    if (whatsapp !== undefined) updateData.whatsapp = whatsapp || null;
+    if (email !== undefined) updateData.email = email || null;
+    if (address !== undefined) updateData.address = address || null;
+    if (tracking_url !== undefined) updateData.tracking_url = tracking_url || null;
+    if (notes !== undefined) updateData.notes = notes || null;
+    if (is_active !== undefined) updateData.is_active = !!is_active;
+
+    const [carrier] = await db('vendor_carriers')
+      .where({ id, user_id: userId })
+      .update(updateData)
+      .returning('*');
+
+    successResponse(res, { carrier }, 'Transporteur mis à jour');
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Delete carrier (soft delete)
+ * @route   DELETE /api/vendor/shipping/carriers/:id
+ * @access  Private/Vendor
+ */
+exports.deleteCarrier = async (req, res, next) => {
+  try {
+    const userId = req.user.id;
+    const { id } = req.params;
+
+    const existing = await db('vendor_carriers')
+      .where({ id, user_id: userId })
+      .whereNull('deleted_at')
+      .first();
+
+    if (!existing) {
+      throw new AppError('Transporteur introuvable', 404);
+    }
+
+    await db('vendor_carriers')
+      .where({ id, user_id: userId })
+      .update({ deleted_at: db.fn.now() });
+
+    successResponse(res, null, 'Transporteur supprimé');
   } catch (error) {
     next(error);
   }

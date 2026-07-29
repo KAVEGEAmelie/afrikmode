@@ -1,6 +1,38 @@
 const db = require('../../config/database');
 const { successResponse, errorResponse } = require('../../utils/responseHandler');
 const { AppError } = require('../../utils/AppError');
+const emailService = require('../../services/emailService');
+
+/**
+ * Envoyer l'email de suivi au client après un changement de statut (non bloquant)
+ */
+const sendStatusEmailToCustomer = async (orderId, status, trackingInfo = {}) => {
+  try {
+    const order = await db('orders as o')
+      .leftJoin('users as u', 'o.customer_id', 'u.id')
+      .where('o.id', orderId)
+      .select(
+        'o.order_number',
+        'o.customer_email',
+        'u.email as user_email',
+        'u.first_name'
+      )
+      .first();
+
+    const email = order?.user_email || order?.customer_email;
+    if (!email) return;
+
+    await emailService.sendOrderStatusUpdateEmail(
+      email,
+      order.first_name || 'Client',
+      order.order_number,
+      status,
+      trackingInfo
+    );
+  } catch (err) {
+    console.error(`❌ Erreur envoi email statut commande ${orderId}:`, err.message);
+  }
+};
 
 /**
  * @desc    Get vendor orders
@@ -438,6 +470,15 @@ exports.updateOrderStatus = async (req, res, next) => {
       .where('id', id)
       .first();
 
+    // Notifier le client par email (non bloquant)
+    if (['shipped', 'delivered', 'cancelled'].includes(status)) {
+      sendStatusEmailToCustomer(id, status, {
+        trackingNumber: tracking_number,
+        carrier: custom_carrier_name || carrier,
+        estimatedDelivery: estimated_delivery_date
+      });
+    }
+
     successResponse(res, { order: updatedOrder }, 'Order status updated successfully');
 
   } catch (error) {
@@ -513,6 +554,12 @@ exports.markAsShipped = async (req, res, next) => {
     const updatedOrder = await db('orders')
       .where('id', id)
       .first();
+
+    // Notifier le client par email (non bloquant)
+    sendStatusEmailToCustomer(id, 'shipped', {
+      trackingNumber: tracking_number,
+      carrier
+    });
 
     successResponse(res, { order: updatedOrder }, 'Order marked as shipped successfully');
 

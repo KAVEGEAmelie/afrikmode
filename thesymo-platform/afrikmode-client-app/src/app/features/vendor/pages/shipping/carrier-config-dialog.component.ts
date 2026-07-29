@@ -46,140 +46,67 @@ interface DialogData {
       <mat-dialog-content>
         <div class="carrier-form">
           <div class="basic-info">
-            <h4>Informations de base</h4>
-            
-            <mat-form-field appearance="outline" class="name-field">
-              <mat-label>Nom du transporteur</mat-label>
-              <input 
-                matInput 
+            <h4>Informations du transporteur</h4>
+
+            <mat-form-field appearance="outline" class="full-field">
+              <mat-label>Type</mat-label>
+              <mat-select [(ngModel)]="carrierType">
+                <mat-option value="personal">Livreur personnel</mat-option>
+                <mat-option value="company">Entreprise de livraison</mat-option>
+              </mat-select>
+              <mat-icon matPrefix>{{ carrierType === 'personal' ? 'person' : 'business' }}</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-field">
+              <mat-label>{{ carrierType === 'personal' ? 'Nom du livreur' : 'Nom de l\'entreprise' }}</mat-label>
+              <input
+                matInput
                 [(ngModel)]="carrierName"
-                placeholder="Ex: DHL Express">
+                [placeholder]="carrierType === 'personal' ? 'Ex: Kodjo AGBEKO' : 'Ex: DHL Express, Express Togo'">
+              <mat-icon matPrefix>badge</mat-icon>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="logo-field">
-              <mat-label>URL du logo</mat-label>
-              <input 
-                matInput 
-                [(ngModel)]="carrierLogo"
-                placeholder="https://example.com/logo.png">
+            <div class="two-cols">
+              <mat-form-field appearance="outline">
+                <mat-label>Téléphone</mat-label>
+                <input matInput [(ngModel)]="carrierPhone" placeholder="+228 90 00 00 00">
+                <mat-icon matPrefix>call</mat-icon>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>Numéro WhatsApp</mat-label>
+                <input matInput [(ngModel)]="carrierWhatsapp" placeholder="+228 90 00 00 00">
+                <mat-icon matPrefix>chat</mat-icon>
+                <mat-hint>Recevra les infos de livraison du client</mat-hint>
+              </mat-form-field>
+            </div>
+
+            <mat-form-field appearance="outline" class="full-field">
+              <mat-label>Email (optionnel)</mat-label>
+              <input matInput type="email" [(ngModel)]="carrierEmail" placeholder="livreur@example.com">
+              <mat-icon matPrefix>mail</mat-icon>
             </mat-form-field>
 
-            <mat-form-field appearance="outline" class="rating-field">
-              <mat-label>Note (1-5)</mat-label>
-              <input 
-                matInput 
-                type="number" 
-                min="1" 
-                max="5" 
-                step="0.1"
-                [(ngModel)]="carrierRating"
-                placeholder="4.5">
+            <mat-form-field appearance="outline" class="full-field">
+              <mat-label>Adresse (optionnel)</mat-label>
+              <input matInput [(ngModel)]="carrierAddress" placeholder="Ex: Quartier Bè, Lomé">
+              <mat-icon matPrefix>place</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-field" *ngIf="carrierType === 'company'">
+              <mat-label>URL de suivi (optionnel)</mat-label>
+              <input matInput [(ngModel)]="carrierTrackingUrl" placeholder="https://www.dhl.com/tracking">
+              <mat-icon matPrefix>link</mat-icon>
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-field">
+              <mat-label>Notes (optionnel)</mat-label>
+              <textarea matInput rows="2" [(ngModel)]="carrierNotes" placeholder="Zones couvertes, horaires, tarifs habituels..."></textarea>
             </mat-form-field>
 
             <mat-checkbox [(ngModel)]="isActive">
               Transporteur actif
             </mat-checkbox>
-          </div>
-
-          <div class="services-section">
-            <h4>Services disponibles</h4>
-            <div class="services-header">
-              <button mat-raised-button (click)="addService()">
-                <mat-icon>add</mat-icon>
-                Ajouter un service
-              </button>
-            </div>
-
-            <div class="services-list">
-              @for (service of services; track $index) {
-                <mat-card class="service-card">
-                  <mat-card-content>
-                    <div class="service-form">
-                      <mat-form-field appearance="outline" class="service-name">
-                        <mat-label>Nom du service</mat-label>
-                        <input 
-                          matInput 
-                          [(ngModel)]="service.name"
-                          placeholder="Ex: Express 24h">
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" class="service-description">
-                        <mat-label>Description</mat-label>
-                        <input 
-                          matInput 
-                          [(ngModel)]="service.description"
-                          placeholder="Livraison express en 24h">
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" class="service-days">
-                        <mat-label>Délai (jours)</mat-label>
-                        <input 
-                          matInput 
-                          type="number" 
-                          [(ngModel)]="service.estimatedDays"
-                          placeholder="1">
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" class="service-cost">
-                        <mat-label>Coût de base (FCFA)</mat-label>
-                        <input 
-                          matInput 
-                          type="number" 
-                          [(ngModel)]="service.cost"
-                          placeholder="1000">
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" class="service-weight">
-                        <mat-label>Poids max (kg)</mat-label>
-                        <input 
-                          matInput 
-                          type="number" 
-                          [(ngModel)]="service.maxWeight"
-                          placeholder="5">
-                      </mat-form-field>
-
-                      <mat-form-field appearance="outline" class="service-dimensions">
-                        <mat-label>Dimensions max (cm)</mat-label>
-                        <input 
-                          matInput 
-                          [(ngModel)]="service.maxDimensions"
-                          placeholder="60x40x30">
-                      </mat-form-field>
-
-                      <button mat-icon-button (click)="removeService($index)" color="warn">
-                        <mat-icon>delete</mat-icon>
-                      </button>
-                    </div>
-                  </mat-card-content>
-                </mat-card>
-              }
-            </div>
-          </div>
-
-          <div class="preview-section">
-            <h4>Prévisualisation :</h4>
-            <div class="preview-card">
-              <div class="carrier-preview">
-                <div class="carrier-logo">
-                  @if (carrierLogo) {
-                    <img [src]="carrierLogo" [alt]="carrierName">
-                  } @else {
-                    <mat-icon>local_shipping</mat-icon>
-                  }
-                </div>
-                <div class="carrier-info">
-                  <h5>{{ carrierName || 'Nom du transporteur' }}</h5>
-                  <p>{{ services.length }} service(s) disponible(s)</p>
-                  <div class="rating">
-                    @for (star of [1,2,3,4,5]; track star) {
-                      <mat-icon [class.filled]="star <= carrierRating" [class.empty]="star > carrierRating">
-                        {{ star <= carrierRating ? 'star' : 'star_border' }}
-                      </mat-icon>
-                    }
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </mat-dialog-content>
@@ -192,7 +119,7 @@ interface DialogData {
           mat-raised-button 
           color="primary" 
           (click)="onConfirm()"
-          [disabled]="!carrierName || services.length === 0">
+          [disabled]="!canSave()">
           <mat-icon>save</mat-icon>
           {{ data.carrier ? 'Modifier' : 'Créer' }}
         </button>
@@ -236,11 +163,20 @@ interface DialogData {
       color: #374151;
     }
 
-    .name-field,
-    .logo-field,
-    .rating-field {
+    .full-field {
       width: 100%;
-      margin-bottom: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .two-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+
+      @media (max-width: 600px) {
+        grid-template-columns: 1fr;
+      }
     }
 
     .services-section h4 {
@@ -355,40 +291,37 @@ interface DialogData {
   `]
 })
 export class CarrierConfigDialogComponent {
+  carrierType: 'company' | 'personal' = 'personal';
   carrierName: string = '';
-  carrierLogo: string = '';
-  carrierRating: number = 4.0;
+  carrierPhone: string = '';
+  carrierWhatsapp: string = '';
+  carrierEmail: string = '';
+  carrierAddress: string = '';
+  carrierTrackingUrl: string = '';
+  carrierNotes: string = '';
   isActive: boolean = true;
-  services: any[] = [];
 
   constructor(
     public dialogRef: MatDialogRef<CarrierConfigDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: DialogData
   ) {
     if (data.carrier) {
-      this.carrierName = data.carrier.name;
-      this.carrierLogo = data.carrier.logo;
-      this.carrierRating = data.carrier.rating;
-      this.isActive = data.carrier.isActive;
-      this.services = data.carrier.services || [];
-    } else {
-      this.addService();
+      this.carrierType = data.carrier.type || 'company';
+      this.carrierName = data.carrier.name || '';
+      this.carrierPhone = data.carrier.phone || '';
+      this.carrierWhatsapp = data.carrier.whatsapp || '';
+      this.carrierEmail = data.carrier.email || '';
+      this.carrierAddress = data.carrier.address || '';
+      this.carrierTrackingUrl = data.carrier.tracking_url || '';
+      this.carrierNotes = data.carrier.notes || '';
+      this.isActive = data.carrier.is_active !== false;
     }
   }
 
-  addService(): void {
-    this.services.push({
-      name: '',
-      description: '',
-      estimatedDays: 1,
-      cost: 1000,
-      maxWeight: 5,
-      maxDimensions: '60x40x30'
-    });
-  }
-
-  removeService(index: number): void {
-    this.services.splice(index, 1);
+  canSave(): boolean {
+    if (!this.carrierName.trim()) return false;
+    if (this.carrierType === 'personal' && !this.carrierPhone.trim() && !this.carrierWhatsapp.trim()) return false;
+    return true;
   }
 
   onCancel(): void {
@@ -396,15 +329,18 @@ export class CarrierConfigDialogComponent {
   }
 
   onConfirm(): void {
-    if (this.carrierName && this.services.length > 0) {
-      this.dialogRef.close({
-        name: this.carrierName,
-        logo: this.carrierLogo,
-        rating: this.carrierRating,
-        isActive: this.isActive,
-        services: this.services
-      });
-    }
+    if (!this.canSave()) return;
+    this.dialogRef.close({
+      name: this.carrierName.trim(),
+      type: this.carrierType,
+      phone: this.carrierPhone.trim() || null,
+      whatsapp: this.carrierWhatsapp.trim() || null,
+      email: this.carrierEmail.trim() || null,
+      address: this.carrierAddress.trim() || null,
+      tracking_url: this.carrierTrackingUrl.trim() || null,
+      notes: this.carrierNotes.trim() || null,
+      is_active: this.isActive
+    });
   }
 }
 

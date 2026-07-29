@@ -20,6 +20,7 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { AdminService } from '../../../../core/services/admin.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { SafeImagePipe } from '../../../../core/pipes/safe-image.pipe';
 
 export interface Store {
   id: string;
@@ -96,7 +97,8 @@ export interface StoreStats {
     MatDividerModule,
     MatTabsModule,
     FormsModule,
-    ReactiveFormsModule
+    ReactiveFormsModule,
+    SafeImagePipe
   ],
   template: `
     <div class="stores-management">
@@ -254,7 +256,7 @@ export interface StoreStats {
                 <td mat-cell *matCellDef="let store">
                   <div class="store-info">
                     <div class="store-logo">
-                      <img *ngIf="store.logo" [src]="store.logo" [alt]="store.name">
+                      <img *ngIf="store.logo" [src]="store.logo | safeImage: 'store'" [alt]="store.name">
                       <mat-icon *ngIf="!store.logo">store</mat-icon>
                     </div>
                     <div class="store-details">
@@ -376,7 +378,7 @@ export interface StoreStats {
                 <mat-icon>close</mat-icon>
               </button>
               <div class="hero-logo">
-                <img *ngIf="selectedStore.logo" [src]="selectedStore.logo" [alt]="selectedStore.name">
+                <img *ngIf="selectedStore.logo" [src]="selectedStore.logo | safeImage: 'store'" [alt]="selectedStore.name">
                 <mat-icon *ngIf="!selectedStore.logo">storefront</mat-icon>
               </div>
               <div class="hero-info">

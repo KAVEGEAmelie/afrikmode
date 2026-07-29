@@ -2189,6 +2189,9 @@ export class VendorOrdersComponent implements OnInit {
                 panelClass: ['success-snackbar']
               }
             );
+
+            // Envoyer les infos du client sur le WhatsApp du livreur
+            this.sendCarrierWhatsApp(order, result);
             
             this.loadOrders();
           },
@@ -2212,6 +2215,40 @@ export class VendorOrdersComponent implements OnInit {
 
   markAsDelivered(order: Order): void {
     this.updateOrderStatus(order, 'delivered');
+  }
+
+  /**
+   * Ouvre WhatsApp avec les infos de livraison du client
+   * pré-remplies pour le livreur sélectionné.
+   */
+  private sendCarrierWhatsApp(order: Order, shippingResult: any): void {
+    const carrier = shippingResult.carrierObj;
+    if (!carrier?.whatsapp) return;
+
+    const addr = order.shipping_address;
+    const addressText = addr
+      ? [addr.address_line_1, addr.city, addr.state, addr.country].filter(Boolean).join(', ')
+      : 'Adresse non renseignée';
+
+    const message =
+      `🚚 *Nouvelle livraison AfrikMode*\n\n` +
+      `📦 Commande : ${order.reference}\n` +
+      `🔢 N° de suivi : ${shippingResult.trackingNumber}\n\n` +
+      `👤 Client : ${order.customer?.name || 'Client'}\n` +
+      `📞 Téléphone : ${order.customer?.phone || 'Non renseigné'}\n` +
+      `📍 Adresse : ${addressText}\n\n` +
+      (shippingResult.notes ? `📝 Notes : ${shippingResult.notes}\n\n` : '') +
+      `Merci de confirmer la prise en charge du colis.`;
+
+    const phoneDigits = String(carrier.whatsapp).replace(/[^\d]/g, '');
+    const url = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank');
+
+    this.snackBar.open(
+      `📲 Infos client envoyées sur le WhatsApp de ${carrier.name}`,
+      'OK',
+      { duration: 5000, horizontalPosition: 'end', verticalPosition: 'top' }
+    );
   }
 
   cancelOrder(order: Order): void {

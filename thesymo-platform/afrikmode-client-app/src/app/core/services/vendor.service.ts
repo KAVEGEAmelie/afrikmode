@@ -307,7 +307,7 @@ export class VendorService {
   }
 
   updateOrderShipping(id: string, shippingData: any): Observable<VendorOrder> {
-    const payload = {
+    const payload: any = {
       status: 'shipped',
       tracking_number: shippingData.trackingNumber,
       carrier: shippingData.carrier,
@@ -316,6 +316,12 @@ export class VendorService {
       estimated_delivery_date: shippingData.estimatedDelivery,
       notes: shippingData.notes
     };
+    // Informations du livreur sélectionné (livreur personnel ou entreprise)
+    if (shippingData.carrierObj) {
+      payload.custom_carrier_name = shippingData.carrierObj.name;
+      payload.custom_carrier_phone = shippingData.carrierObj.whatsapp || shippingData.carrierObj.phone || null;
+      payload.custom_carrier_email = shippingData.carrierObj.email || null;
+    }
     return this.apiService.put<VendorOrder>(`vendor/orders/${id}/status`, payload);
   }
 

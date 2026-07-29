@@ -8,8 +8,10 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { VendorService } from '../../../../core/services/vendor.service';
 import { ToastService } from '../../../../core/services/toast.service';
+import { ApiService } from '../../../../core/services/api.service';
 
 @Component({
   selector: 'app-vendor-settings',
@@ -24,7 +26,8 @@ import { ToastService } from '../../../../core/services/toast.service';
     MatTabsModule,
     MatSlideToggleModule,
     MatInputModule,
-    MatFormFieldModule
+    MatFormFieldModule,
+    MatSelectModule
   ],
   template: `
     <div class="vendor-settings">
@@ -281,14 +284,53 @@ import { ToastService } from '../../../../core/services/toast.service';
                   </mat-card-title>
                 </mat-card-header>
                 <mat-card-content>
+                  <!-- Comptes déjà enregistrés -->
+                  <div class="saved-accounts" *ngIf="savedPaymentMethods.length > 0">
+                    <div class="saved-account" *ngFor="let pm of savedPaymentMethods">
+                      <mat-icon>{{ pm.method_type === 'mobile_money' ? 'smartphone' : 'account_balance' }}</mat-icon>
+                      <div class="saved-account-info">
+                        <strong>
+                          {{ pm.method_type === 'mobile_money' ? (pm.mobile_operator + ' — ' + pm.mobile_number) : (pm.bank_name + ' — ' + pm.account_number) }}
+                        </strong>
+                        <small>
+                          {{ pm.account_name }} ·
+                          <span [class.verified]="pm.is_verified">{{ pm.is_verified ? 'Vérifié' : 'En attente de vérification' }}</span>
+                          <span *ngIf="pm.is_default"> · Par défaut</span>
+                        </small>
+                      </div>
+                      <button mat-icon-button color="warn" (click)="deletePaymentMethod(pm)" title="Supprimer">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </div>
+                  </div>
+
                   <div class="form-grid">
                     <mat-form-field appearance="outline">
                       <mat-label>Méthode de retrait</mat-label>
-                      <input matInput [(ngModel)]="withdrawalAccount.method" placeholder="Mobile Money">
+                      <mat-select [(ngModel)]="withdrawalAccount.method">
+                        <mat-option value="mobile_money">Mobile Money (TMoney, Flooz, MTN...)</mat-option>
+                        <mat-option value="bank_account">Compte bancaire</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" *ngIf="withdrawalAccount.method === 'mobile_money'">
+                      <mat-label>Opérateur</mat-label>
+                      <mat-select [(ngModel)]="withdrawalAccount.operator">
+                        <mat-option value="TMoney">TMoney (Togocom)</mat-option>
+                        <mat-option value="Flooz">Flooz (Moov)</mat-option>
+                        <mat-option value="MTN MoMo">MTN Mobile Money</mat-option>
+                        <mat-option value="Orange Money">Orange Money</mat-option>
+                        <mat-option value="Wave">Wave</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" *ngIf="withdrawalAccount.method === 'bank_account'">
+                      <mat-label>Nom de la banque</mat-label>
+                      <input matInput [(ngModel)]="withdrawalAccount.bankName" placeholder="Ecobank, Orabank...">
                     </mat-form-field>
 
                     <mat-form-field appearance="outline">
-                      <mat-label>Numéro de compte</mat-label>
+                      <mat-label>{{ withdrawalAccount.method === 'mobile_money' ? 'Numéro Mobile Money' : 'Numéro de compte' }}</mat-label>
                       <input matInput [(ngModel)]="withdrawalAccount.accountNumber" placeholder="+228 90 12 34 56">
                     </mat-form-field>
 
@@ -299,9 +341,9 @@ import { ToastService } from '../../../../core/services/toast.service';
                   </div>
 
                   <div class="actions">
-                    <button mat-raised-button color="primary" (click)="saveWithdrawalAccount()">
+                    <button mat-raised-button color="primary" (click)="saveWithdrawalAccount()" [disabled]="isSavingWithdrawal">
                       <mat-icon>save</mat-icon>
-                      Enregistrer
+                      {{ isSavingWithdrawal ? 'Enregistrement...' : 'Enregistrer' }}
                     </button>
                   </div>
                 </mat-card-content>
@@ -484,6 +526,42 @@ import { ToastService } from '../../../../core/services/toast.service';
       margin-bottom: 1.5rem;
     }
 
+    .saved-accounts {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .saved-account {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1rem;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #f9fafb;
+
+      mat-icon:first-child {
+        color: #8B2E2E;
+      }
+
+      .saved-account-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+
+        small {
+          color: #6b7280;
+
+          .verified {
+            color: #16a34a;
+            font-weight: 600;
+          }
+        }
+      }
+    }
+
     .full-width {
       grid-column: 1 / -1;
     }
@@ -626,10 +704,15 @@ export class VendorSettingsComponent implements OnInit {
   };
 
   withdrawalAccount = {
-    method: 'Mobile Money',
+    method: 'mobile_money',
+    operator: 'TMoney',
+    bankName: '',
     accountNumber: '',
     accountName: ''
   };
+
+  savedPaymentMethods: any[] = [];
+  isSavingWithdrawal = false;
 
   shippingSettings = {
     defaultCost: 5000,
@@ -646,10 +729,15 @@ export class VendorSettingsComponent implements OnInit {
     twoFactorAuth: false
   };
 
-  constructor(private vendorService: VendorService, private toastService: ToastService) {}
+  constructor(
+    private vendorService: VendorService,
+    private toastService: ToastService,
+    private api: ApiService
+  ) {}
 
   ngOnInit(): void {
     this.loadSettings();
+    this.loadPaymentMethods();
   }
 
   loadSettings(): void {
@@ -710,7 +798,70 @@ export class VendorSettingsComponent implements OnInit {
   savePaymentMethods(): void {    alert('Méthodes de paiement enregistrées !');
   }
 
-  saveWithdrawalAccount(): void {    alert('Compte de retrait enregistré !');
+  saveWithdrawalAccount(): void {
+    const w = this.withdrawalAccount;
+
+    if (!w.accountName || !w.accountNumber) {
+      this.toastService.error('Veuillez renseigner le numéro et le nom du titulaire');
+      return;
+    }
+    if (w.method === 'bank_account' && !w.bankName) {
+      this.toastService.error('Veuillez renseigner le nom de la banque');
+      return;
+    }
+
+    const payload: any = {
+      method_type: w.method,
+      account_name: w.accountName,
+      is_default: this.savedPaymentMethods.length === 0
+    };
+    if (w.method === 'mobile_money') {
+      payload.mobile_number = w.accountNumber;
+      payload.mobile_operator = w.operator;
+    } else {
+      payload.account_number = w.accountNumber;
+      payload.bank_name = w.bankName;
+    }
+
+    this.isSavingWithdrawal = true;
+    this.api.post('vendor/finances/payment-methods', payload).subscribe({
+      next: () => {
+        this.toastService.success('Compte de retrait enregistré ! Il sera vérifié par l\'administration.');
+        this.withdrawalAccount.accountNumber = '';
+        this.withdrawalAccount.accountName = '';
+        this.withdrawalAccount.bankName = '';
+        this.isSavingWithdrawal = false;
+        this.loadPaymentMethods();
+      },
+      error: (err: any) => {
+        this.toastService.error(err.error?.message || 'Erreur lors de l\'enregistrement du compte');
+        this.isSavingWithdrawal = false;
+      }
+    });
+  }
+
+  loadPaymentMethods(): void {
+    this.api.get('vendor/finances/payment-methods').subscribe({
+      next: (res: any) => {
+        this.savedPaymentMethods = res.data?.payment_methods || [];
+      },
+      error: () => {
+        this.savedPaymentMethods = [];
+      }
+    });
+  }
+
+  deletePaymentMethod(pm: any): void {
+    if (!confirm('Supprimer ce compte de retrait ?')) return;
+    this.api.delete(`vendor/finances/payment-methods/${pm.id}`).subscribe({
+      next: () => {
+        this.toastService.success('Compte supprimé');
+        this.loadPaymentMethods();
+      },
+      error: (err: any) => {
+        this.toastService.error(err.error?.message || 'Erreur lors de la suppression');
+      }
+    });
   }
 
   saveShippingSettings(): void {    alert('Paramètres de livraison enregistrés !');
