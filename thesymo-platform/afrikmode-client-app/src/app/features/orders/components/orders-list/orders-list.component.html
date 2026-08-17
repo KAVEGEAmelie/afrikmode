@@ -156,7 +156,7 @@
                 {{ continuingPaymentOrderId === order.id ? 'Redirection...' : 'Continuer le paiement' }}
               </button>
 
-              <button *ngIf="order.status === 'shipped' || order.status === 'delivered'" 
+              <button *ngIf="['shipped', 'in_transit', 'out_for_delivery', 'delivered'].includes(order.status)" 
                       class="btn btn-outline-sm" 
                       (click)="trackOrder(order.id)">
                 <i class="fas fa-map-marker-alt"></i>
@@ -220,5 +220,28 @@
         </button>
       </div>
   
+    </div>
+
+    <!-- Modale de suppression -->
+    <div *ngIf="showDeleteModal" class="modal-overlay" (click)="closeDeleteModal()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>Supprimer la commande</h3>
+          <button class="close-btn" (click)="closeDeleteModal()" title="Fermer">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p>Êtes-vous sûr de vouloir supprimer la commande <strong>{{ orderToDelete?.number }}</strong> ?</p>
+          <p class="modal-warning">Cette action est irréversible.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" (click)="closeDeleteModal()">Annuler</button>
+          <button class="btn btn-danger" [disabled]="isDeleting" (click)="confirmDeleteOrder()">
+            <i class="fas" [ngClass]="isDeleting ? 'fa-spinner fa-spin' : 'fa-trash'"></i>
+            {{ isDeleting ? 'Suppression...' : 'Supprimer' }}
+          </button>
+        </div>
+      </div>
     </div>
   </div>

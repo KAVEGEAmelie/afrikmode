@@ -407,7 +407,7 @@ exports.updateOrderStatus = async (req, res, next) => {
 
     // Valid status transitions for vendors
     // Note: 'paid' is typically set by payment system, but vendors can set it manually
-    const validStatuses = ['pending', 'paid', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'];
+    const validStatuses = ['pending', 'paid', 'confirmed', 'processing', 'shipped', 'in_transit', 'out_for_delivery', 'delivered', 'cancelled'];
     if (!validStatuses.includes(status)) {
       throw new AppError(`Invalid order status: "${status}". Valid statuses are: ${validStatuses.join(', ')}`, 400);
     }
@@ -464,6 +464,31 @@ exports.updateOrderStatus = async (req, res, next) => {
         changed_by: req.user.id,
         created_at: db.fn.now()
       });
+
+      // Livraison : comptabiliser les ventes (stock déjà décrémenté à la commande)
+      if (status === 'delivered' && currentOrder.status !== 'delivered') {
+        const orderItems = await trx('order_items')
+          .select(['product_id', 'quantity', 'total_price'])
+          .where({ order_id: id });
+        for (const item of orderItems) {
+          await trx('products')
+            .where({ id: item.product_id })
+            .increment('sales_count', item.quantity)
+            .increment('total_revenue', item.total_price);
+        }
+      }
+
+      // Annulation : restaurer le stock décrémenté à la commande
+      if (status === 'cancelled' && !['cancelled', 'delivered'].includes(currentOrder.status)) {
+        const orderItems = await trx('order_items')
+          .select(['product_id', 'quantity'])
+          .where({ order_id: id });
+        for (const item of orderItems) {
+          await trx('products')
+            .where({ id: item.product_id })
+            .increment('stock_quantity', item.quantity);
+        }
+      }
     });
 
     const updatedOrder = await db('orders')

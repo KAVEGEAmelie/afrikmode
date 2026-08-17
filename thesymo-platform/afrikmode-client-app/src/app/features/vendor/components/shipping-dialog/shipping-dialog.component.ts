@@ -75,7 +75,8 @@ interface VendorCarrier {
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Transporteur / Livreur</mat-label>
-            <mat-select formControlName="carrierId" (selectionChange)="onCarrierSelected($event.value)">
+            <mat-select formControlName="carrierId">
+              <mat-select-trigger>{{ selectedCarrierLabel }}</mat-select-trigger>
               @for (c of carriersList; track c.id) {
                 <mat-option [value]="c.id">
                   {{ c.type === 'personal' ? '\uD83C\uDFCD\uFE0F' : '\uD83D\uDE9A' }} {{ c.name }}
@@ -440,6 +441,14 @@ export class ShippingDialogComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Suivre tout changement de sélection (clic, patch, etc.)
+    this.shippingForm.get('carrierId')?.valueChanges.subscribe((id: string) => {
+      this.selectedCarrier = this.carriersList.find(c => c.id === id) || null;
+      if (this.selectedCarrier?.tracking_url) {
+        this.shippingForm.patchValue({ trackingUrl: this.selectedCarrier.tracking_url }, { emitEvent: false });
+      }
+    });
+
     this.api.get<any>('vendor/shipping/carriers').subscribe({
       next: (res: any) => {
         const list = res?.data?.carriers || res?.carriers || [];
@@ -447,7 +456,6 @@ export class ShippingDialogComponent implements OnInit {
         // Pré-sélectionner le premier livreur actif
         if (this.carriersList.length > 0) {
           this.shippingForm.patchValue({ carrierId: this.carriersList[0].id });
-          this.onCarrierSelected(this.carriersList[0].id);
         } else {
           this.shippingForm.patchValue({ carrierId: '__other__' });
         }
@@ -458,11 +466,14 @@ export class ShippingDialogComponent implements OnInit {
     });
   }
 
-  onCarrierSelected(carrierId: string): void {
-    this.selectedCarrier = this.carriersList.find(c => c.id === carrierId) || null;
-    if (this.selectedCarrier?.tracking_url) {
-      this.shippingForm.patchValue({ trackingUrl: this.selectedCarrier.tracking_url });
-    }
+  get selectedCarrierLabel(): string {
+    const id = this.shippingForm.get('carrierId')?.value;
+    if (id === '__other__') return '✏️ Autre (saisie libre)';
+    const c = this.carriersList.find(x => x.id === id);
+    if (!c) return '';
+    const icon = c.type === 'personal' ? '\uD83C\uDFCD\uFE0F' : '\uD83D\uDE9A';
+    const suffix = c.type === 'personal' ? ' (livreur personnel)' : '';
+    return `${icon} ${c.name}${suffix}`;
   }
 
   generateTogoTrackingNumber(): string {

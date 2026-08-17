@@ -163,24 +163,24 @@ router.get('/revenue-chart',
   asyncHandler(async (req, res) => {
     const { period = '30d', groupBy = 'day' } = req.query;
 
-    let dateFilter, groupByClause;
+    let dateFilter, groupExpr;
     switch (period) {
       case '7d':
         dateFilter = db.raw("created_at >= NOW() - INTERVAL '7 days'");
-        groupByClause = db.raw("DATE(created_at)");
+        groupExpr = 'DATE(created_at)';
         break;
       case '30d':
         dateFilter = db.raw("created_at >= NOW() - INTERVAL '30 days'");
-        groupByClause = db.raw("DATE(created_at)");
+        groupExpr = 'DATE(created_at)';
         break;
       case '90d':
       case '1y':
         dateFilter = db.raw("created_at >= NOW() - INTERVAL '90 days'");
-        groupByClause = db.raw("DATE_TRUNC('week', created_at)");
+        groupExpr = "DATE_TRUNC('week', created_at)";
         break;
       default:
         dateFilter = db.raw("created_at >= NOW() - INTERVAL '30 days'");
-        groupByClause = db.raw("DATE(created_at)");
+        groupExpr = 'DATE(created_at)';
     }
 
     const revenueData = await db('orders')
@@ -188,11 +188,11 @@ router.get('/revenue-chart',
       .whereNot('status', 'cancelled')
       .whereRaw(dateFilter)
       .select([
-        groupByClause.as('period'),
+        db.raw(`${groupExpr} as period`),
         db.raw('SUM(total_amount) as revenue'),
         db.raw('COUNT(*) as orders')
       ])
-      .groupByRaw(groupByClause.toString())
+      .groupByRaw(groupExpr)
       .orderBy('period', 'asc');
 
     res.json({
@@ -330,8 +330,13 @@ router.get('/pending-payouts',
       .select([
         'vendor_payouts.id',
         'vendor_payouts.amount',
+        'vendor_payouts.fee',
+        'vendor_payouts.net_amount',
         'vendor_payouts.status',
         'vendor_payouts.payment_method',
+        'vendor_payouts.payment_details',
+        'vendor_payouts.request_notes',
+        'vendor_payouts.requested_at',
         'vendor_payouts.created_at',
         'vendors.business_name',
         'vendors.id as vendor_id',
@@ -342,7 +347,7 @@ router.get('/pending-payouts',
       .where('vendor_payouts.status', 'pending');
 
     const offset = (page - 1) * limit;
-    const total = await query.clone().count('vendor_payouts.id as count').first();
+    const total = await query.clone().clearSelect().count('vendor_payouts.id as count').first();
     const payouts = await query
       .orderBy('vendor_payouts.created_at', 'asc')
       .limit(parseInt(limit))
@@ -353,8 +358,15 @@ router.get('/pending-payouts',
       data: payouts.map(payout => ({
         id: payout.id,
         amount: parseFloat(payout.amount),
+        fee: parseFloat(payout.fee || 0),
+        netAmount: parseFloat(payout.net_amount || payout.amount),
         status: payout.status,
         paymentMethod: payout.payment_method,
+        paymentDetails: typeof payout.payment_details === 'string'
+          ? JSON.parse(payout.payment_details)
+          : (payout.payment_details || {}),
+        requestNotes: payout.request_notes,
+        requestedAt: payout.requested_at || payout.created_at,
         createdAt: payout.created_at,
         vendor: {
           id: payout.vendor_id,
@@ -554,7 +566,7 @@ router.get('/invoices',
     if (end_date) query = query.where('orders.created_at', '<=', end_date);
 
     const offset = (page - 1) * limit;
-    const total = await query.clone().count('orders.id as count').first();
+    const total = await query.clone().clearSelect().clearOrder().count('orders.id as count').first();
     const invoices = await query
       .orderBy('orders.created_at', 'desc')
       .limit(parseInt(limit))
@@ -568,6 +580,259 @@ router.get('/invoices',
         limit: parseInt(limit),
         total: parseInt(total.count),
         totalPages: Math.ceil(total.count / limit)
+      }
+    });
+  })
+);
+
+/**
+ * @route POST /api/admin/finances/payouts/:id/approve
+ * @desc Approuver une demande de versement vendeur (débite le solde disponible)
+ * @access Private (Admin)
+ */
+router.post('/payouts/:id/approve',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { admin_notes, transaction_reference, manual = false } = req.body || {};
+
+    const payout = await db('vendor_payouts').where({ id }).first();
+    if (!payout) {
+      throw commonErrors.notFound('Demande de versement');
+    }
+    if (payout.status !== 'pending') {
+      return res.status(400).json({
+        success: false,
+        message: `Cette demande a déjà été traitée (statut : ${payout.status})`
+      });
+    }
+
+    const vendor = await db('vendors').where({ id: payout.vendor_id }).first();
+
+    // Tenter le versement réel via FedaPay (mobile money uniquement)
+    const paymentDetails = typeof payout.payment_details === 'string'
+      ? JSON.parse(payout.payment_details)
+      : (payout.payment_details || {});
+
+    // FedaPay refuse les transferts inférieurs à 1000 FCFA : versement manuel direct dans ce cas
+    const FEDAPAY_MIN_PAYOUT = 1000;
+    const netAmount = parseFloat(payout.net_amount) || 0;
+
+    let fedapayResult = null;
+    if (!manual && payout.payment_method === 'mobile_money' && paymentDetails.mobile_number && netAmount >= FEDAPAY_MIN_PAYOUT) {
+      const { fedapayService } = require('../../services/paymentService');
+      if (fedapayService.isConfigured()) {
+        const vendorUser = vendor
+          ? await db('users').where({ id: vendor.user_id }).first()
+          : null;
+        try {
+          fedapayResult = await fedapayService.sendVendorPayout({
+            amount: payout.net_amount,
+            phoneNumber: paymentDetails.mobile_number,
+            operator: paymentDetails.mobile_operator,
+            firstname: vendorUser?.first_name,
+            lastname: vendorUser?.last_name,
+            email: vendorUser?.email,
+            description: `Versement vendeur AfrikMode - retrait ${id.slice(0, 8)}`
+          });
+        } catch (fedapayError) {
+          return res.status(502).json({
+            success: false,
+            fedapay_failed: true,
+            message: `Le transfert FedaPay a échoué : ${fedapayError.message}. Vous pouvez réessayer ou approuver en versement manuel.`
+          });
+        }
+      }
+    }
+
+    const trx = await db.transaction();
+    try {
+      const now = new Date();
+
+      // 1. Marquer la demande comme complétée
+      await trx('vendor_payouts')
+        .where({ id })
+        .update({
+          status: 'completed',
+          reviewed_by: req.user.id,
+          reviewed_at: now,
+          processed_at: now,
+          completed_at: now,
+          admin_notes: admin_notes || (fedapayResult ? `Versé automatiquement via FedaPay (${fedapayResult.mode})` : 'Versement manuel'),
+          transaction_reference: transaction_reference || fedapayResult?.providerPayoutId || null,
+          updated_at: now
+        });
+
+      // 2. Débiter le solde disponible du vendeur
+      await trx('vendor_balances')
+        .where({ vendor_id: payout.vendor_id })
+        .decrement('available_balance', payout.amount);
+
+      const balance = await trx('vendor_balances')
+        .where({ vendor_id: payout.vendor_id })
+        .first();
+
+      // 3. Tracer la transaction
+      const hasTransactionsTable = await trx.schema.hasTable('vendor_balance_transactions');
+      if (hasTransactionsTable && vendor) {
+        await trx('vendor_balance_transactions').insert({
+          vendor_id: vendor.user_id,
+          transaction_type: 'payout',
+          amount: -parseFloat(payout.amount),
+          balance_after: balance ? balance.available_balance : 0,
+          currency: 'XOF',
+          reference_type: 'payout',
+          reference_id: payout.id,
+          description: `Retrait approuvé - ${parseFloat(payout.net_amount)} FCFA versés (frais ${parseFloat(payout.fee)} FCFA)`,
+          status: 'completed',
+          metadata: JSON.stringify({
+            payment_method: payout.payment_method,
+            approved_by: req.user.id
+          })
+        });
+      }
+
+      await trx.commit();
+
+      // 4. Notifier le vendeur (hors transaction)
+      if (vendor) {
+        try {
+          const NotificationHelpers = require('../../services/notificationHelpers');
+          await NotificationHelpers.sendSystemNotification(
+            { id: vendor.user_id },
+            'Retrait approuvé',
+            fedapayResult
+              ? `Votre retrait a été approuvé : ${parseFloat(payout.net_amount)} FCFA ont été envoyés sur votre compte mobile money via FedaPay.`
+              : `Votre demande de retrait a été approuvée : ${parseFloat(payout.net_amount)} FCFA vous ont été versés.`,
+            'high'
+          );
+        } catch (notifError) {
+          console.error('Erreur notification approbation retrait:', notifError);
+        }
+      }
+
+      res.json({
+        success: true,
+        message: fedapayResult
+          ? `Versement envoyé via FedaPay (réf. ${fedapayResult.providerPayoutId})`
+          : 'Versement approuvé et solde vendeur mis à jour',
+        data: {
+          payout_id: id,
+          status: 'completed',
+          fedapay: fedapayResult
+        }
+      });
+    } catch (error) {
+      await trx.rollback();
+      throw error;
+    }
+  })
+);
+
+/**
+ * @route POST /api/admin/finances/payouts/:id/reject
+ * @desc Rejeter une demande de versement vendeur (le solde reste intact)
+ * @access Private (Admin)
+ */
+router.post('/payouts/:id/reject',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { reason } = req.body || {};
+
+    if (!reason || !reason.trim()) {
+      throw commonErrors.validation({ reason: 'La raison du rejet est requise' });
+    }
+
+    const payout = await db('vendor_payouts').where({ id }).first();
+    if (!payout) {
+      throw commonErrors.notFound('Demande de versement');
+    }
+    if (payout.status !== 'pending') {
+      return res.status(400).json({
+        success: false,
+        message: `Cette demande a déjà été traitée (statut : ${payout.status})`
+      });
+    }
+
+    const now = new Date();
+    await db('vendor_payouts')
+      .where({ id })
+      .update({
+        status: 'rejected',
+        reviewed_by: req.user.id,
+        reviewed_at: now,
+        rejection_reason: reason.trim(),
+        updated_at: now
+      });
+
+    // Notifier le vendeur
+    const vendor = await db('vendors').where({ id: payout.vendor_id }).first();
+    if (vendor) {
+      try {
+        const NotificationHelpers = require('../../services/notificationHelpers');
+        await NotificationHelpers.sendSystemNotification(
+          { id: vendor.user_id },
+          'Retrait rejeté',
+          `Votre demande de retrait de ${parseFloat(payout.amount)} FCFA a été rejetée : ${reason.trim()}`,
+          'high'
+        );
+      } catch (notifError) {
+        console.error('Erreur notification rejet retrait:', notifError);
+      }
+    }
+
+    res.json({
+      success: true,
+      message: 'Demande de versement rejetée',
+      data: { payout_id: id, status: 'rejected' }
+    });
+  })
+);
+
+/**
+ * @route GET /api/admin/finances/commissions-summary
+ * @desc Statistiques des commissions + compteurs de versements
+ * @access Private (Admin)
+ */
+router.get('/commissions-summary',
+  requireAuth,
+  requireRole(['admin']),
+  asyncHandler(async (req, res) => {
+    const [totalCommissions, monthlyCommissions, payoutCounts] = await Promise.all([
+      // Commissions réellement prélevées (commandes dont le versement 90/10 est fait)
+      db('orders')
+        .where('payout_processed', true)
+        .sum('platform_commission as total')
+        .first(),
+
+      db('orders')
+        .where('payout_processed', true)
+        .whereRaw("payout_processed_at >= DATE_TRUNC('month', NOW())")
+        .sum('platform_commission as total')
+        .first(),
+
+      db('vendor_payouts')
+        .select('status')
+        .count('id as count')
+        .groupBy('status')
+    ]);
+
+    const counts = {};
+    payoutCounts.forEach(r => { counts[r.status] = parseInt(r.count); });
+
+    res.json({
+      success: true,
+      data: {
+        total_commissions: parseFloat(totalCommissions?.total || 0),
+        monthly_commissions: parseFloat(monthlyCommissions?.total || 0),
+        growth_percentage: 0,
+        pending_payouts_count: counts['pending'] || 0,
+        approved_payouts_count: (counts['approved'] || 0) + (counts['processing'] || 0),
+        completed_payouts_count: counts['completed'] || 0,
+        rejected_payouts_count: counts['rejected'] || 0
       }
     });
   })

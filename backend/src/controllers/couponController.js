@@ -178,10 +178,11 @@ const validateCouponCode = async (req, res) => {
       });
     }
 
-    // Simuler des données de commande basiques pour la validation
+    // Données de commande pour la validation (le checkout envoie order_amount)
+    const orderAmount = parseFloat(req.body.order_amount) || 0;
     const orderData = {
-      subtotal: parseFloat(req.body.subtotal) || 0,
-      total: parseFloat(req.body.total) || 0,
+      subtotal: parseFloat(req.body.subtotal) || orderAmount,
+      total: parseFloat(req.body.total) || orderAmount,
       shipping_cost: parseFloat(req.body.shipping_cost) || 0,
       items: req.body.items || []
     };
@@ -207,6 +208,13 @@ const validateCouponCode = async (req, res) => {
       success: true,
       message: 'Coupon valide',
       data: {
+        valid: true,
+        code: validationResult.coupon.code,
+        discount_type: validationResult.coupon.type,
+        discount_value: parseFloat(validationResult.coupon.value) || 0,
+        discount_amount: applicationResult.discountAmount,
+        free_shipping: applicationResult.freeShipping,
+        message: 'Coupon valide',
         coupon: {
           id: validationResult.coupon.id,
           code: validationResult.coupon.code,

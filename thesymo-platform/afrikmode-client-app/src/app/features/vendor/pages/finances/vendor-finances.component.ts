@@ -8,7 +8,10 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTableModule } from '@angular/material/table';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { VendorService } from '../../../../core/services/vendor.service';
+import { ToastService } from '../../../../core/services/toast.service';
+import { PayoutRequestDialogComponent } from './payout-request-dialog.component';
 
 interface Transaction {
   id: string;
@@ -23,11 +26,13 @@ interface Transaction {
 interface PayoutRequest {
   id: string;
   amount: number;
+  net_amount: number;
   method: string;
   account_details: string;
-  status: 'pending' | 'processing' | 'completed' | 'rejected';
+  status: 'pending' | 'processing' | 'approved' | 'completed' | 'rejected' | 'cancelled' | 'failed';
   requested_at: string;
   processed_at?: string;
+  rejection_reason?: string;
 }
 
 @Component({
@@ -42,7 +47,8 @@ interface PayoutRequest {
     MatChipsModule,
     MatTooltipModule,
     MatTabsModule,
-    MatTableModule
+    MatTableModule,
+    MatDialogModule
   ],
   template: `
     <div class="vendor-finances">
@@ -62,7 +68,7 @@ interface PayoutRequest {
           </button>
           <button mat-raised-button color="primary" (click)="requestPayout()">
             <mat-icon>request_quote</mat-icon>
-            Demander un paiement
+            Demande de retrait
           </button>
         </div>
       </div>
@@ -98,10 +104,7 @@ interface PayoutRequest {
           <div class="stat-content">
             <p class="stat-label">Revenus du Mois</p>
             <h3>{{ monthlyRevenue | number:'1.0-0' }} FCFA</h3>
-            <span class="stat-growth positive">
-              <mat-icon>arrow_upward</mat-icon>
-              +15.2%
-            </span>
+            <span class="stat-subtitle">Ventes du mois en cours</span>
           </div>
         </div>
 
@@ -187,11 +190,11 @@ interface PayoutRequest {
                     <mat-icon>shopping_bag</mat-icon>
                   </div>
                   <div>
-                    <div class="breakdown-label">Ventes Produits</div>
-                    <div class="breakdown-value">1,250,000 FCFA</div>
+                    <div class="breakdown-label">Ventes Produits (brut)</div>
+                    <div class="breakdown-value">{{ totalRevenue | number:'1.0-0' }} FCFA</div>
                   </div>
                 </div>
-                <div class="breakdown-percentage">65%</div>
+                <div class="breakdown-percentage">100%</div>
               </div>
 
               <div class="breakdown-item">
@@ -200,37 +203,24 @@ interface PayoutRequest {
                     <mat-icon>percent</mat-icon>
                   </div>
                   <div>
-                    <div class="breakdown-label">Commissions</div>
-                    <div class="breakdown-value">-125,000 FCFA</div>
+                    <div class="breakdown-label">Commission plateforme</div>
+                    <div class="breakdown-value">-{{ totalCommissions | number:'1.0-0' }} FCFA</div>
                   </div>
                 </div>
-                <div class="breakdown-percentage">10%</div>
+                <div class="breakdown-percentage">{{ commissionRate }}%</div>
               </div>
 
               <div class="breakdown-item">
                 <div class="breakdown-info">
                   <div class="breakdown-icon shipping">
-                    <mat-icon>local_shipping</mat-icon>
+                    <mat-icon>account_balance_wallet</mat-icon>
                   </div>
                   <div>
-                    <div class="breakdown-label">Frais de Livraison</div>
-                    <div class="breakdown-value">+75,000 FCFA</div>
+                    <div class="breakdown-label">Revenu net vendeur</div>
+                    <div class="breakdown-value">+{{ netRevenue | number:'1.0-0' }} FCFA</div>
                   </div>
                 </div>
-                <div class="breakdown-percentage">15%</div>
-              </div>
-
-              <div class="breakdown-item">
-                <div class="breakdown-info">
-                  <div class="breakdown-icon refunds">
-                    <mat-icon>money_off</mat-icon>
-                  </div>
-                  <div>
-                    <div class="breakdown-label">Remboursements</div>
-                    <div class="breakdown-value">-50,000 FCFA</div>
-                  </div>
-                </div>
-                <div class="breakdown-percentage">10%</div>
+                <div class="breakdown-percentage">{{ 100 - commissionRate }}%</div>
               </div>
             </div>
           </mat-card-content>
@@ -324,9 +314,16 @@ interface PayoutRequest {
                       
                       <div class="payout-details">
                         <div class="payout-amount">{{ payout.amount | number:'1.0-0' }} FCFA</div>
+                        <div class="payout-net">Net {{ payout.status === 'completed' ? 'versé' : 'à recevoir' }} : {{ payout.net_amount | number:'1.0-0' }} FCFA</div>
                         <div class="payout-method">{{ payout.method }}</div>
                         <div class="payout-account">{{ payout.account_details }}</div>
                         <div class="payout-date">Demandé le {{ formatDate(payout.requested_at) }}</div>
+                        @if (payout.status === 'completed' && payout.processed_at) {
+                          <div class="payout-date processed">✓ Versé le {{ formatDate(payout.processed_at) }}</div>
+                        }
+                        @if (payout.status === 'rejected' && payout.rejection_reason) {
+                          <div class="payout-reason">Motif du rejet : {{ payout.rejection_reason }}</div>
+                        }
                       </div>
 
                       <mat-chip [class]="'payout-' + payout.status">
@@ -349,7 +346,7 @@ interface PayoutRequest {
                     <p>Aucune demande de retrait</p>
                     <button mat-raised-button color="primary" (click)="requestPayout()">
                       <mat-icon>add</mat-icon>
-                      Demander un paiement
+                      Demande de retrait
                     </button>
                   </div>
                 }
@@ -699,6 +696,25 @@ interface PayoutRequest {
       margin-top: 0.25rem;
     }
 
+    .payout-net {
+      font-size: 0.85rem;
+      color: #059669;
+      font-weight: 500;
+      margin-top: 0.15rem;
+    }
+
+    .payout-date.processed {
+      color: #059669;
+      font-weight: 500;
+    }
+
+    .payout-reason {
+      font-size: 0.8rem;
+      color: #b91c1c;
+      margin-top: 0.25rem;
+      font-style: italic;
+    }
+
     .transaction-status mat-chip,
     mat-chip {
       font-size: 0.8rem;
@@ -719,9 +735,20 @@ interface PayoutRequest {
     }
 
     mat-chip.status-failed,
-    mat-chip.payout-rejected {
+    mat-chip.payout-rejected,
+    mat-chip.payout-failed {
       background: #fee2e2;
       color: #991b1b;
+    }
+
+    mat-chip.payout-cancelled {
+      background: #f1f5f9;
+      color: #64748b;
+    }
+
+    mat-chip.payout-approved {
+      background: #e0e7ff;
+      color: #3730a3;
     }
 
     mat-chip.payout-processing {
@@ -805,6 +832,8 @@ export class VendorFinancesComponent implements OnInit {
   pendingBalance = 0;
   monthlyRevenue = 0;
   totalCommissions = 0;
+  totalRevenue = 0;
+  netRevenue = 0;
   pendingAmount = 0;
   totalPayouts = 0;
   payoutCount = 0;
@@ -824,7 +853,11 @@ export class VendorFinancesComponent implements OnInit {
   payoutRequests: PayoutRequest[] = [];
   errorMessage: string | null = null;
 
-  constructor(private vendorService: VendorService) {}
+  constructor(
+    private vendorService: VendorService,
+    private dialog: MatDialog,
+    private toastService: ToastService
+  ) {}
 
   ngOnInit(): void {
     this.loadFinances();
@@ -837,21 +870,30 @@ export class VendorFinancesComponent implements OnInit {
     
     // Charger d'abord le balance pour avoir pending_balance et available_balance
     this.vendorService.getBalance().subscribe({
-      next: (balanceData: any) => {
-        this.availableBalance = balanceData.available_balance || balanceData.availableBalance || 0;
-        this.pendingBalance = balanceData.pending_balance || balanceData.pendingBalance || 0;
-        this.totalCommissions = balanceData.total_commission_paid || balanceData.totalCommissions || 0;
+      next: (res: any) => {
+        const b = res?.data || res || {};
+        this.availableBalance = parseFloat(b.available_balance ?? b.availableBalance ?? 0) || 0;
+        this.pendingBalance = parseFloat(b.pending_balance ?? b.pendingBalance ?? 0) || 0;
+        this.totalPayouts = parseFloat(b.total_withdrawn ?? 0) || 0;
         
         // Ensuite charger les autres finances
         this.vendorService.getFinances().subscribe({
-          next: (data: any) => {
-            this.monthlyRevenue = data.monthlyRevenue || 0;
-            this.pendingAmount = data.pendingAmount || 0;
-            this.totalPayouts = data.totalPayouts || 0;
-            this.payoutCount = data.payoutCount || 0;
-            this.totalRefunds = data.totalRefunds || 0;
-            this.refundCount = data.refundCount || 0;
-            this.commissionRate = data.commissionRate || 10;
+          next: (res2: any) => {
+            const d = res2?.data || res2 || {};
+            // Revenus du mois courant calculés depuis la tendance (30 derniers jours)
+            const now = new Date();
+            const trend: any[] = d.revenue_trend || [];
+            this.monthlyRevenue = trend
+              .filter(t => {
+                const dt = new Date(t.date);
+                return dt.getMonth() === now.getMonth() && dt.getFullYear() === now.getFullYear();
+              })
+              .reduce((sum, t) => sum + (parseFloat(t.revenue) || 0), 0);
+            this.totalCommissions = parseFloat(d.total_commission ?? 0) || 0;
+            this.commissionRate = parseFloat(d.commission_rate ?? 10) || 10;
+            this.totalRevenue = parseFloat(d.total_revenue ?? 0) || 0;
+            this.netRevenue = parseFloat(d.net_revenue ?? 0) || 0;
+            this.pendingAmount = this.pendingBalance;
             this.isLoading = false;
           },
           error: (error: any) => {            this.isLoading = false;
@@ -867,11 +909,22 @@ export class VendorFinancesComponent implements OnInit {
   // Supprimé loadMockFinances() - utiliser uniquement l'API
 
   loadTransactions(): void {
-    // Utiliser getFinances qui peut inclure les transactions
-    this.vendorService.getFinances().subscribe({
-      next: (data: any) => {
-        // Les transactions peuvent être dans data.transactions ou data.history
-        this.transactions = data.transactions || data.history || [];
+    this.vendorService.getTransactions().subscribe({
+      next: (res: any) => {
+        const d = res?.data || res || {};
+        const list = d.transactions || d.history || [];
+        this.transactions = list.map((t: any) => ({
+          id: t.id,
+          type: t.type === 'earning' ? 'sale' : (t.type || 'sale'),
+          reference: t.reference || t.id || '',
+          description: t.description || '',
+          amount: parseFloat(t.amount) || 0,
+          status: ['delivered', 'completed', 'paid'].includes(t.status) ? 'completed'
+            : t.status === 'cancelled' ? 'cancelled'
+            : t.status === 'failed' ? 'failed'
+            : 'pending',
+          date: t.date || t.created_at
+        }));
         this.filteredTransactions = [...this.transactions];
         this.filterTransactions();
       },
@@ -887,12 +940,46 @@ export class VendorFinancesComponent implements OnInit {
 
   loadPayoutRequests(): void {
     this.vendorService.getPayouts().subscribe({
-      next: (response: any) => {
-        this.payoutRequests = response.data || response.payouts || [];
+      next: (res: any) => {
+        const d = res?.data || res || {};
+        const list = d.payouts || [];
+        this.payoutRequests = list.map((p: any) => {
+          const details = typeof p.payment_details === 'string'
+            ? JSON.parse(p.payment_details || '{}')
+            : (p.payment_details || {});
+          return {
+            id: p.id,
+            amount: parseFloat(p.amount) || 0,
+            net_amount: parseFloat(p.net_amount) || parseFloat(p.amount) || 0,
+            method: this.formatPayoutMethod(p.payment_method, details),
+            account_details: details.mobile_number || details.account_number || details.paypal_email || '',
+            status: p.status,
+            requested_at: p.requested_at || p.created_at,
+            processed_at: p.processed_at || p.completed_at,
+            rejection_reason: p.rejection_reason
+          };
+        });
+        this.payoutCount = this.payoutRequests.filter(p => p.status === 'completed').length;
       },
       error: (error: any) => {        this.payoutRequests = [];
       }
     });
+  }
+
+  formatPayoutMethod(method: string, details: any): string {
+    if (method === 'mobile_money') {
+      const op = (details?.mobile_operator || '').toLowerCase().replace(/\s+/g, '_');
+      const operators: { [key: string]: string } = {
+        'tmoney': '📱 TMoney',
+        'flooz': '📱 Flooz',
+        'orange_money': '📱 Orange Money',
+        'mtn_momo': '📱 MTN Money'
+      };
+      return operators[op] || `📱 ${details?.mobile_operator || 'Mobile Money'}`;
+    }
+    if (method === 'bank_account') return `🏦 ${details?.bank_name || 'Virement bancaire'}`;
+    if (method === 'paypal') return 'PayPal';
+    return method || '';
   }
 
   filterTransactions(): void {
@@ -932,8 +1019,11 @@ export class VendorFinancesComponent implements OnInit {
     const labels: { [key: string]: string } = {
       'pending': 'En attente',
       'processing': 'En traitement',
-      'completed': 'Terminé',
-      'rejected': 'Rejeté'
+      'approved': 'Approuvé',
+      'completed': 'Versé ✓',
+      'rejected': 'Rejeté',
+      'cancelled': 'Annulé',
+      'failed': 'Échoué'
     };
     return labels[status] || status;
   }
@@ -954,49 +1044,48 @@ export class VendorFinancesComponent implements OnInit {
 
   requestPayout(): void {
     if (this.availableBalance <= 0) {
-      alert('❌ Solde disponible insuffisant pour effectuer un retrait !');
+      this.toastService.error('Solde disponible insuffisant pour effectuer un retrait.');
       return;
     }
 
-    const maxAmount = this.availableBalance;
-    const amount = prompt(`Montant à retirer (FCFA) :\n\nSolde disponible : ${maxAmount.toLocaleString('fr-FR')} FCFA`);
-    
-    if (amount && parseInt(amount) > 0) {
-      const requestedAmount = parseInt(amount);
-      
-      if (requestedAmount <= maxAmount) {
-        const method = prompt('Méthode de paiement (TMoney, Flooz, Orange Money, Virement) :');
-        
-        if (method) {
-          const accountDetails = prompt('Numéro de compte ou téléphone :');
-          
-          if (accountDetails) {
-            this.vendorService.requestPayout({
-              amount: requestedAmount,
-              method: method,
-              account_details: accountDetails
-            }).subscribe({
-              next: (response: any) => {
-                alert(`✅ Demande de retrait de ${requestedAmount.toLocaleString('fr-FR')} FCFA créée avec succès !\n\nVotre demande sera traitée sous 24-48h.`);
-                this.loadFinances();
-                this.loadPayoutRequests();
-              },
-              error: (error: any) => {                alert('❌ Erreur lors de la création de la demande de retrait. Veuillez réessayer.');
-              }
-            });
-          }
-        }
-      } else {
-        alert(`❌ Solde insuffisant !\n\nMontant demandé : ${requestedAmount.toLocaleString('fr-FR')} FCFA\nSolde disponible : ${maxAmount.toLocaleString('fr-FR')} FCFA`);
+    const dialogRef = this.dialog.open(PayoutRequestDialogComponent, {
+      width: '560px',
+      maxWidth: '95vw',
+      data: { availableBalance: this.availableBalance }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (!result) return;
+      if (result.error) {
+        this.toastService.error('❌ ' + result.error);
+        return;
       }
-    }
+      if (result.success) {
+        const net = result.payout?.net_amount ? parseFloat(result.payout.net_amount) : null;
+        this.toastService.success(
+          `✅ Demande de retrait envoyée !${net ? ` Vous recevrez ${net.toLocaleString('fr-FR')} FCFA` : ''} Traitement sous 24-48h.`
+        );
+        this.loadFinances();
+        this.loadPayoutRequests();
+      }
+    });
   }
 
   viewTransactionDetails(transaction: Transaction): void {    alert(`Détails : ${transaction.description}\nMontant : ${transaction.amount} FCFA`);
   }
 
   cancelPayoutRequest(payout: PayoutRequest): void {
-    if (confirm(`Annuler la demande de retrait de ${payout.amount} FCFA ?`)) {      payout.status = 'rejected';
+    if (confirm(`Annuler la demande de retrait de ${payout.amount} FCFA ?`)) {
+      this.vendorService.cancelPayout(payout.id).subscribe({
+        next: () => {
+          this.toastService.success('Demande de retrait annulée. Le montant est de nouveau disponible.');
+          this.loadFinances();
+          this.loadPayoutRequests();
+        },
+        error: (error: any) => {
+          this.toastService.error(error?.error?.error?.message || error?.error?.message || 'Erreur lors de l\'annulation de la demande');
+        }
+      });
     }
   }
 }

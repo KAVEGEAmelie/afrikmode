@@ -18,9 +18,16 @@ import { Store } from '../../core/services/admin-api.service';
   ],
   template: `
     <div class="store-selection-dialog">
-      <h2 mat-dialog-title>Sélectionner une boutique</h2>
+      <div class="dialog-hero">
+        <div class="hero-icon">
+          <mat-icon>storefront</mat-icon>
+        </div>
+        <div class="hero-text">
+          <h2 mat-dialog-title>Sélectionner une boutique</h2>
+          <p>Choisissez la boutique pour laquelle créer le produit</p>
+        </div>
+      </div>
       <mat-dialog-content>
-        <p>Choisissez la boutique pour laquelle vous souhaitez créer un produit :</p>
         <div class="stores-list">
           @for (store of stores; track store.id) {
             <mat-card class="store-card" (click)="selectStore(store)" [class.selected]="selectedStore?.id === store.id">
@@ -59,21 +66,46 @@ import { Store } from '../../core/services/admin-api.service';
       opacity: 1 !important;
     }
 
-    h2 {
-      margin: 0;
+    .dialog-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
       padding: 20px 24px;
-      border-bottom: 1px solid #e0e0e0;
+      background: linear-gradient(120deg, #8B2E2E 0%, #A63A2B 60%, #D9744F 100%);
+
+      .hero-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+
+        mat-icon { color: #fff; }
+      }
+
+      .hero-text {
+        h2 {
+          margin: 0;
+          padding: 0;
+          font-size: 19px;
+          font-weight: 700;
+          color: #fff;
+        }
+        p {
+          margin: 2px 0 0;
+          font-size: 13px;
+          color: rgba(255, 255, 255, 0.85);
+        }
+      }
     }
 
     mat-dialog-content {
       padding: 24px;
       max-height: 500px;
       overflow-y: auto;
-    }
-
-    p {
-      margin-bottom: 20px;
-      color: #666;
     }
 
     .stores-list {
@@ -89,13 +121,13 @@ import { Store } from '../../core/services/admin-api.service';
     }
 
     .store-card:hover {
-      border-color: #2563eb;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+      border-color: #8B2E2E;
+      box-shadow: 0 4px 12px rgba(139, 46, 46, 0.15);
     }
 
     .store-card.selected {
-      border-color: #2563eb;
-      background-color: #f0f7ff;
+      border-color: #8B2E2E;
+      background-color: #FBF1EC;
     }
 
     .store-info {
@@ -117,7 +149,7 @@ import { Store } from '../../core/services/admin-api.service';
     }
 
     .verified-icon {
-      color: #2563eb;
+      color: #D4AF37;
       font-size: 20px;
       width: 20px;
       height: 20px;
@@ -151,7 +183,8 @@ import { Store } from '../../core/services/admin-api.service';
 
     mat-dialog-actions {
       padding: 16px 24px;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid #F3E6DD;
+      background: #FDFAF7;
     }
   `]
 })

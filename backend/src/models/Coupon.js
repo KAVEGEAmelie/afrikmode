@@ -55,10 +55,16 @@ class Coupon {
    */
   static async findByCode(code, tenantId) {
     try {
-      const coupon = await db('coupons')
-        .where({ code: code.toUpperCase().trim(), tenant_id: tenantId })
-        .first();
-      
+      let query = db('coupons').where('code', code.toUpperCase().trim());
+
+      // Plateforme mono-tenant : les coupons globaux ont tenant_id NULL
+      if (tenantId) {
+        query = query.andWhere(function() {
+          this.where('tenant_id', tenantId).orWhereNull('tenant_id');
+        });
+      }
+
+      const coupon = await query.first();
       return coupon ? this.formatCoupon(coupon) : null;
     } catch (error) {
       throw new Error(`Erreur lors de la recherche du coupon: ${error.message}`);
@@ -209,7 +215,9 @@ class Coupon {
 
       // Vérifier les restrictions de rôle utilisateur
       const user = await db('users').where('id', userId).first();
-      const allowedRoles = JSON.parse(coupon.allowed_user_roles);
+      const allowedRoles = Array.isArray(coupon.allowed_user_roles)
+        ? coupon.allowed_user_roles
+        : JSON.parse(coupon.allowed_user_roles || '["user"]');
       if (!allowedRoles.includes(user.role)) {
         return { 
           isValid: false, 
@@ -332,10 +340,11 @@ class Coupon {
    */
   
   static calculatePercentageDiscount(coupon, orderData, applicableItems) {
-    const applicableTotal = applicableItems.reduce((total, item) => {
-      return total + (item.price * item.quantity);
-    }, 0);
-    
+    // Sans détail d'articles, on applique le pourcentage sur le sous-total
+    const applicableTotal = (applicableItems && applicableItems.length > 0)
+      ? applicableItems.reduce((total, item) => total + (item.price * item.quantity), 0)
+      : (parseFloat(orderData.subtotal) || 0);
+
     return (applicableTotal * coupon.value) / 100;
   }
 
@@ -368,10 +377,16 @@ class Coupon {
   }
 
   static async validateProductRestrictions(coupon, items) {
-    const includedProducts = JSON.parse(coupon.included_product_ids);
-    const excludedProducts = JSON.parse(coupon.excluded_product_ids);
-    const includedCategories = JSON.parse(coupon.included_category_ids);
-    const excludedCategories = JSON.parse(coupon.excluded_category_ids);
+    const asArray = (v) => Array.isArray(v) ? v : JSON.parse(v || '[]');
+    const includedProducts = asArray(coupon.included_product_ids);
+    const excludedProducts = asArray(coupon.excluded_product_ids);
+    const includedCategories = asArray(coupon.included_category_ids);
+    const excludedCategories = asArray(coupon.excluded_category_ids);
+
+    // Pas de détail d'articles fourni (validation simple par montant) : pas de restriction applicable
+    if (!items || items.length === 0) {
+      return { isValid: true, applicableItems: [] };
+    }
 
     let applicableItems = [...items];
 
@@ -448,14 +463,22 @@ class Coupon {
    * Formater un coupon pour la réponse
    */
   static formatCoupon(coupon) {
+    // Les colonnes json Postgres arrivent déjà parsées
+    const parseJson = (v, fallback) => {
+      if (v == null) return fallback;
+      if (typeof v === 'string') {
+        try { return JSON.parse(v); } catch { return fallback; }
+      }
+      return v;
+    };
     return {
       ...coupon,
-      allowed_user_roles: JSON.parse(coupon.allowed_user_roles),
-      included_product_ids: JSON.parse(coupon.included_product_ids),
-      excluded_product_ids: JSON.parse(coupon.excluded_product_ids),
-      included_category_ids: JSON.parse(coupon.included_category_ids),
-      excluded_category_ids: JSON.parse(coupon.excluded_category_ids),
-      shipping_zone_ids: JSON.parse(coupon.shipping_zone_ids)
+      allowed_user_roles: parseJson(coupon.allowed_user_roles, ['user']),
+      included_product_ids: parseJson(coupon.included_product_ids, []),
+      excluded_product_ids: parseJson(coupon.excluded_product_ids, []),
+      included_category_ids: parseJson(coupon.included_category_ids, []),
+      excluded_category_ids: parseJson(coupon.excluded_category_ids, []),
+      shipping_zone_ids: parseJson(coupon.shipping_zone_ids, [])
     };
   }
 

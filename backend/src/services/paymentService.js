@@ -1,7 +1,7 @@
 const axios = require('axios');
 const crypto = require('crypto');
 const db = require('../config/database');
-const { FedaPay, Customer, Transaction } = require('fedapay');
+const { FedaPay, Customer, Transaction, Payout } = require('fedapay');
 require('dotenv').config();
 
 /**
@@ -157,7 +157,6 @@ const fedapayService = {
       description,
       currency
     } = paymentData;
-
     // callback_url = redirection NAVIGATEUR après paiement (succès, échec ou annulation).
     // Le navigateur du client tourne en local : on le redirige directement vers
     // localhost pour éviter la page d'avertissement ngrok (offre gratuite).
@@ -276,6 +275,106 @@ const fedapayService = {
       const message = extractPaymentErrorMessage(error, 'Erreur inconnue FedaPay');
       // Remonter un message fournisseur simple pour eviter les prefaces dupliquees.
       throw new Error(message);
+    }
+  },
+
+  /**
+   * Envoyer un versement (payout) vers le mobile money d'un vendeur via FedaPay.
+   * Mapping opérateurs Togo/Bénin -> modes FedaPay.
+   */
+  payoutModeForOperator: (operator, phoneNumber) => {
+    const op = String(operator || '').toLowerCase().replace(/\s+/g, '_');
+    const modes = {
+      'tmoney': 'togocel',      // Togocom TMoney (Togo)
+      'togocel': 'togocel',
+      'flooz': 'moov_tg',       // Moov Flooz (Togo)
+      'moov': 'moov_tg',
+      'mtn_momo': 'mtn',        // MTN MoMo (Bénin)
+      'mtn': 'mtn',
+      'orange_money': 'orange_sn'
+    };
+    if (modes[op]) return modes[op];
+    // Déduire du préfixe téléphonique
+    const phone = String(phoneNumber || '');
+    if (phone.startsWith('+228')) return 'togocel';
+    if (phone.startsWith('+229')) return 'mtn';
+    return null;
+  },
+
+  phoneCountryForNumber: (phoneNumber) => {
+    const phone = String(phoneNumber || '');
+    if (phone.startsWith('+228')) return 'tg';
+    if (phone.startsWith('+229')) return 'bj';
+    if (phone.startsWith('+225')) return 'ci';
+    if (phone.startsWith('+221')) return 'sn';
+    return 'tg';
+  },
+
+  sendVendorPayout: async ({ amount, phoneNumber, operator, firstname, lastname, email, description }) => {
+    if (!fedapayService.isConfigured()) {
+      throw new Error('FedaPay n\'est pas configuré (FEDAPAY_SECRET_KEY manquant)');
+    }
+
+    const mode = fedapayService.payoutModeForOperator(operator, phoneNumber);
+    if (!mode) {
+      throw new Error(`Opérateur mobile money non supporté par FedaPay : ${operator}`);
+    }
+
+    try {
+      fedapayService.configureSdk();
+
+      // Retrouver ou créer le client FedaPay du vendeur
+      let fedapayCustomer;
+      const normalizedEmail = String(email || '').trim().toLowerCase();
+      if (normalizedEmail) {
+        try {
+          const existing = await Customer.all();
+          const customers = Array.isArray(existing?.customers) ? existing.customers : [];
+          fedapayCustomer = customers.find((c) =>
+            String(c?.email || '').trim().toLowerCase() === normalizedEmail
+          );
+        } catch (lookupError) {
+          console.warn('Recherche client FedaPay (payout) ignorée:', extractPaymentErrorMessage(lookupError));
+        }
+      }
+
+      if (!fedapayCustomer) {
+        fedapayCustomer = await Customer.create({
+          firstname: firstname || 'Vendeur',
+          lastname: lastname || 'AfrikMode',
+          email: normalizedEmail || undefined,
+          phone_number: {
+            number: phoneNumber,
+            country: fedapayService.phoneCountryForNumber(phoneNumber)
+          }
+        });
+      }
+
+      const payout = await Payout.create({
+        amount: Math.round(parseFloat(amount)),
+        currency: { iso: 'XOF' },
+        mode,
+        customer: { id: fedapayCustomer.id },
+        description: description || 'Versement vendeur AfrikMode'
+      });
+
+      // Envoi immédiat vers le numéro mobile money
+      await payout.sendNow({
+        phone_number: {
+          number: phoneNumber,
+          country: fedapayService.phoneCountryForNumber(phoneNumber)
+        }
+      });
+
+      return {
+        providerPayoutId: payout.id ? String(payout.id) : null,
+        providerStatus: payout.status || 'sent',
+        mode
+      };
+    } catch (error) {
+      const fedapayError = error?.httpResponse?.data || error?.response?.data || error?.message || error;
+      console.error('Erreur payout FedaPay:', fedapayError);
+      throw new Error(extractPaymentErrorMessage(error, 'Erreur inconnue FedaPay lors du versement'));
     }
   },
 
@@ -1282,6 +1381,7 @@ const paymentService = {
 
 module.exports = {
   paymentService,
+  fedapayService,
   cryptoUtils,
   PAYMENT_PROVIDERS
 };

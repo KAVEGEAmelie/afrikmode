@@ -7,7 +7,7 @@ export interface Order {
     order_number: string;
     user_id: string;
     user?: User;
-    status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled' | 'returned';
+    status: 'pending' | 'processing' | 'shipped' | 'in_transit' | 'out_for_delivery' | 'delivered' | 'cancelled' | 'returned';
     payment_status: 'pending' | 'paid' | 'failed' | 'refunded' | 'partially_refunded';
     items: OrderItem[];
     subtotal: number;
@@ -21,6 +21,13 @@ export interface Order {
     payment_method: string;
     payment_provider?: string;
     tracking_info?: TrackingInfo;
+    carrier?: string;
+    tracking_number?: string;
+    tracking_url?: string;
+    estimated_delivery_date?: string;
+    custom_carrier_name?: string;
+    custom_carrier_phone?: string;
+    custom_carrier_email?: string;
     notes?: string;
     created_at: string;
     updated_at: string;

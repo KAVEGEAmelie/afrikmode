@@ -19,6 +19,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatBadgeModule } from '@angular/material/badge';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { AdminOrdersService } from '../../core/services/admin-orders.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { PrintService } from '../../../../core/services/print.service';
@@ -609,13 +610,19 @@ export class AdminOrdersManagementComponent implements OnInit {
 
   constructor(
     private fb: FormBuilder,
+    private route: ActivatedRoute,
     private ordersService: AdminOrdersService,
     private toastService: ToastService,
     private printService: PrintService
   ) {}
 
   ngOnInit(): void {
-    this.loadOrders();
+    // Filtre pré-appliqué selon la route (ex: /admin/orders/pending)
+    this.route.data.subscribe(data => {
+      this.selectedStatus = data['presetStatus'] || '';
+      this.currentPage = 0;
+      this.loadOrders();
+    });
   }
 
   private loadOrders(): void {

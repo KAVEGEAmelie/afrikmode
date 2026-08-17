@@ -86,14 +86,14 @@
         </div>
 
         <!-- Confirm Delivery Button (only for shipped orders) -->
-        <div *ngIf="order.status === 'shipped' && !order.confirmed_at" class="confirm-delivery-section">
+        <div *ngIf="['shipped', 'in_transit', 'out_for_delivery'].includes(order.status) && !order.confirmed_at" class="confirm-delivery-section">
           <div class="confirm-card">
             <div class="confirm-icon">
               <i class="fas fa-box-check"></i>
             </div>
             <div class="confirm-content">
               <h3>Avez-vous reçu votre commande ?</h3>
-              <p>Confirmez la réception pour finaliser votre commande et débloquer le paiement au vendeur.</p>
+              <p>Confirmez la réception pour finaliser votre commande.</p>
               <button class="btn btn-primary btn-confirm" (click)="confirmDelivery()" [disabled]="isConfirming">
                 <i class="fas fa-check-circle"></i>
                 {{ isConfirming ? 'Confirmation en cours...' : 'Confirmer la réception' }}
@@ -106,6 +106,29 @@
         <div *ngIf="order.confirmed_at" class="confirmed-message">
           <i class="fas fa-check-circle"></i>
           <span>Livraison confirmée le {{ formatDate(order.confirmed_at) }}</span>
+        </div>
+
+        <!-- Modale de confirmation de réception -->
+        <div *ngIf="showConfirmReceptionModal" class="modal-overlay" (click)="closeConfirmReceptionModal()">
+          <div class="modal-content" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <h3>Confirmer la réception</h3>
+              <button class="close-btn" (click)="closeConfirmReceptionModal()" title="Fermer">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="modal-body">
+              <p>Confirmez-vous avoir bien reçu votre commande <strong>{{ order.order_number }}</strong> ?</p>
+              <p class="modal-note">Cette confirmation finalise la commande et déclenche le paiement du vendeur.</p>
+            </div>
+            <div class="modal-footer">
+              <button class="btn btn-outline" (click)="closeConfirmReceptionModal()">Pas encore</button>
+              <button class="btn btn-primary" (click)="submitConfirmReception()">
+                <i class="fas fa-check-circle"></i>
+                Oui, j'ai reçu ma commande
+              </button>
+            </div>
+          </div>
         </div>
   
         <!-- Tracking Timeline -->
@@ -162,7 +185,7 @@
                   <div class="update-dot"></div>
                   <div class="update-content">
                     <div class="update-header">
-                      <strong>{{ update.status }}</strong>
+                      <strong>{{ getStatusLabel(update.status) }}</strong>
                       <span class="update-date">{{ formatShortDate(update.date) }}</span>
                     </div>
                     <p class="update-description">{{ update.description }}</p>

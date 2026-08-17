@@ -111,34 +111,65 @@ router.get('/:id/tracking', requireAuth, async (req, res, next) => {
       throw commonErrors.forbidden('Accès non autorisé');
     }
 
-    // Historique de statut (simulé - pourrait être une vraie table)
+    // Historique de statut : vraie table order_status_history, avec fallback simulé
+    const statusLabels = {
+      pending: 'Commande créée',
+      paid: 'Paiement reçu',
+      confirmed: 'Commande confirmée',
+      processing: 'Commande en préparation',
+      shipped: 'Commande expédiée',
+      in_transit: 'Colis en transit',
+      out_for_delivery: 'Colis en cours de livraison',
+      delivered: 'Commande livrée',
+      cancelled: 'Commande annulée'
+    };
+
+    const historyRows = await db('order_status_history')
+      .select(['new_status', 'notes', 'created_at'])
+      .where('order_id', id)
+      .orderBy('created_at', 'asc');
+
     const statusHistory = [
-      { status: 'pending', date: order.created_at, description: 'Commande créée' },
-      { status: 'confirmed', date: order.created_at, description: 'Commande confirmée' }
+      { status: 'pending', date: order.created_at, description: 'Commande créée' }
     ];
 
-    if (['processing', 'shipped', 'delivered'].includes(order.status)) {
-      statusHistory.push({ 
-        status: 'processing', 
-        date: order.updated_at, 
-        description: 'Commande en préparation' 
+    if (historyRows.length > 0) {
+      historyRows.forEach(row => {
+        // Éviter les doublons consécutifs de même statut
+        if (statusHistory[statusHistory.length - 1].status === row.new_status) return;
+        statusHistory.push({
+          status: row.new_status,
+          date: row.created_at,
+          description: statusLabels[row.new_status] || row.notes || row.new_status
+        });
       });
-    }
+    } else {
+      // Fallback simulé si aucun historique enregistré
+      statusHistory.push({ status: 'confirmed', date: order.created_at, description: 'Commande confirmée' });
 
-    if (['shipped', 'delivered'].includes(order.status)) {
-      statusHistory.push({ 
-        status: 'shipped', 
-        date: order.updated_at, 
-        description: 'Commande expédiée' 
-      });
-    }
+      if (['processing', 'shipped', 'in_transit', 'out_for_delivery', 'delivered'].includes(order.status)) {
+        statusHistory.push({
+          status: 'processing',
+          date: order.updated_at,
+          description: 'Commande en préparation'
+        });
+      }
 
-    if (order.status === 'delivered') {
-      statusHistory.push({ 
-        status: 'delivered', 
-        date: order.actual_delivery_date || order.updated_at, 
-        description: 'Commande livrée' 
-      });
+      if (['shipped', 'in_transit', 'out_for_delivery', 'delivered'].includes(order.status)) {
+        statusHistory.push({
+          status: 'shipped',
+          date: order.updated_at,
+          description: 'Commande expédiée'
+        });
+      }
+
+      if (order.status === 'delivered') {
+        statusHistory.push({
+          status: 'delivered',
+          date: order.actual_delivery_date || order.updated_at,
+          description: 'Commande livrée'
+        });
+      }
     }
 
     res.json({

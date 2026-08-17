@@ -25,11 +25,20 @@ exports.getCampaigns = async (req, res, next) => {
     if (status) query = query.where('status', status);
 
     const [{ count: total }] = await query.clone().count('* as count');
-    const campaigns = await query
+    const rows = await query
       .orderBy('created_at', 'desc')
       .limit(limit)
       .offset(offset)
       .select('*');
+
+    // Aliases attendus par le frontend
+    const campaigns = rows.map((c) => ({
+      ...c,
+      content: c.content_html,
+      recipient_count: c.total_recipients || 0,
+      open_rate: c.sent_count > 0 ? Math.round((c.opened_count / c.sent_count) * 100) : 0,
+      click_rate: c.sent_count > 0 ? Math.round((c.clicked_count / c.sent_count) * 100) : 0
+    }));
 
     successResponse(res, {
       campaigns,
@@ -48,21 +57,27 @@ exports.getCampaigns = async (req, res, next) => {
 exports.createCampaign = async (req, res, next) => {
   try {
     const vendorId = req.user.vendorId || req.user.id;
-    const { name, subject, content, template_id, target_audience, scheduled_at } = req.body;
+    const { name, subject, content, type, template_id, scheduled_at } = req.body;
 
-    const [campaignId] = await db('email_campaigns').insert({
-      created_by: vendorId,
-      name,
-      subject,
-      content,
-      template_id,
-      target_audience: JSON.stringify(target_audience),
-      scheduled_at,
-      status: scheduled_at ? 'scheduled' : 'draft',
-      created_at: db.fn.now()
-    });
+    if (!name || !subject || !content) {
+      throw new AppError('Nom, sujet et contenu sont obligatoires', 400);
+    }
 
-    const campaign = await db('email_campaigns').where('id', campaignId).first();
+    const [campaign] = await db('email_campaigns')
+      .insert({
+        created_by: vendorId,
+        name,
+        subject,
+        content_html: content,
+        type: type || 'newsletter',
+        template_id: template_id || null,
+        scheduled_at: scheduled_at || null,
+        status: scheduled_at ? 'scheduled' : 'draft',
+        created_at: db.fn.now(),
+        updated_at: db.fn.now()
+      })
+      .returning('*');
+
     successResponse(res, { campaign }, 'Email campaign created successfully', 201);
   } catch (error) {
     next(error);
@@ -90,9 +105,15 @@ exports.updateCampaign = async (req, res, next) => {
       throw new AppError('Cannot update a campaign that has already been sent', 400);
     }
 
-    const { target_audience, ...otherData } = req.body;
-    const updateData = { ...otherData, updated_at: db.fn.now() };
-    if (target_audience) updateData.target_audience = JSON.stringify(target_audience);
+    const { name, subject, content, type, template_id, scheduled_at, status } = req.body;
+    const updateData = { updated_at: db.fn.now() };
+    if (name !== undefined) updateData.name = name;
+    if (subject !== undefined) updateData.subject = subject;
+    if (content !== undefined) updateData.content_html = content;
+    if (type !== undefined) updateData.type = type;
+    if (template_id !== undefined) updateData.template_id = template_id;
+    if (scheduled_at !== undefined) updateData.scheduled_at = scheduled_at;
+    if (status !== undefined) updateData.status = status;
 
     await db('email_campaigns').where('id', id).update(updateData);
 
@@ -148,31 +169,15 @@ exports.sendCampaign = async (req, res, next) => {
       throw new AppError('Campaign has already been sent', 400);
     }
 
-    // Get subscribers based on target audience
-    const targetAudience = JSON.parse(campaign.target_audience);
-    let subscribers = [];
-
-    if (targetAudience.type === 'all_customers') {
-      subscribers = await db('orders as o')
-        .join('order_items as oi', 'o.id', 'oi.order_id')
-        .join('products as p', 'oi.product_id', 'p.id')
-        .join('users as u', 'o.customer_id', 'u.id')
-        .join('stores as s', 'p.store_id', 's.id')
-        .where('s.owner_id', vendorId)
-        .where('u.email_opt_in', true)
-        .distinct('u.email', 'u.first_name', 'u.last_name')
-        .select('u.email', 'u.first_name', 'u.last_name');
-    } else if (targetAudience.type === 'segment') {
-      const subscribersTableExists = await hasEmailSubscribersTable();
-
-      if (subscribersTableExists) {
-        subscribers = await db('email_subscribers')
-          .where('created_by', vendorId)
-          .where('segment', targetAudience.segment)
-          .where('is_subscribed', true)
-          .select('email', 'first_name', 'last_name');
-      }
-    }
+    // Destinataires : tous les clients ayant commandé chez ce vendeur
+    const subscribers = await db('orders as o')
+      .join('order_items as oi', 'o.id', 'oi.order_id')
+      .join('products as p', 'oi.product_id', 'p.id')
+      .join('stores as s', 'p.store_id', 's.id')
+      .join('users as u', 'o.customer_id', 'u.id')
+      .where('s.owner_id', vendorId)
+      .whereNotNull('u.email')
+      .distinct('u.email', 'u.first_name', 'u.last_name');
 
     // Update campaign status to 'sending'
     await db('email_campaigns')
@@ -180,18 +185,46 @@ exports.sendCampaign = async (req, res, next) => {
       .update({
         status: 'sending',
         sent_at: db.fn.now(),
-        recipients_count: subscribers.length
+        total_recipients: subscribers.length
       });
 
     // Préparer les emails pour la queue
-    const emails = subscribers.map(subscriber => ({
-      to: subscriber.email,
-      subject: campaign.subject,
-      html: campaign.content
-        .replace('{{first_name}}', subscriber.first_name || '')
-        .replace('{{last_name}}', subscriber.last_name || ''),
-      priority: 5 // Priorité moyenne pour campagnes
-    }));
+    const store = await db('stores').where('owner_id', vendorId).first();
+    const storeName = store?.name || 'AfrikMode';
+
+    const wrapInTemplate = (html) => `
+      <div style="margin:0;padding:0;background:#f4f1ec;font-family:'Segoe UI',Arial,sans-serif;">
+        <div style="max-width:600px;margin:0 auto;padding:24px 16px;">
+          <div style="background:linear-gradient(135deg,#8b2e2e,#6b1f1f);border-radius:14px 14px 0 0;padding:28px 24px;text-align:center;">
+            <div style="color:#fff;font-size:24px;font-weight:800;letter-spacing:1px;">${storeName}</div>
+            <div style="color:rgba(255,255,255,0.85);font-size:13px;margin-top:4px;">sur AfrikMode — la mode africaine authentique</div>
+          </div>
+          <div style="background:#ffffff;padding:32px 28px;color:#333;font-size:15px;line-height:1.7;">
+            ${html}
+          </div>
+          <div style="background:#ffffff;border-top:1px solid #eee;border-radius:0 0 14px 14px;padding:18px 24px;text-align:center;">
+            <div style="color:#8b2e2e;font-weight:700;font-size:14px;">AfrikMode</div>
+            <div style="color:#9ca3af;font-size:12px;margin-top:6px;">
+              Vous recevez cet email car vous êtes client(e) de ${storeName}.<br>
+              © ${new Date().getFullYear()} AfrikMode — Tous droits réservés
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    const emails = subscribers.map(subscriber => {
+      const personalize = (text) => (text || '')
+        .replace(/{{\s*first_name\s*}}/g, subscriber.first_name || '')
+        .replace(/{{\s*last_name\s*}}/g, subscriber.last_name || '');
+      // Salutation automatique avec le prénom du client
+      const greeting = `<p style="margin:0 0 14px 0;font-weight:600;">Bonjour${subscriber.first_name ? ' ' + subscriber.first_name : ''},</p>`;
+      return {
+        to: subscriber.email,
+        subject: personalize(campaign.subject),
+        html: wrapInTemplate(greeting + personalize(campaign.content_html)),
+        priority: 5 // Priorité moyenne pour campagnes
+      };
+    });
 
     // Envoyer les emails en utilisant la queue asynchrone
     if (emails.length > 0) {
@@ -289,34 +322,41 @@ exports.createTemplate = async (req, res, next) => {
 exports.getSubscribers = async (req, res, next) => {
   try {
     const vendorId = req.user.vendorId || req.user.id;
-    const { page = 1, limit = 50, segment } = req.query;
-    const offset = (page - 1) * limit;
+    const { page = 1, limit = 50 } = req.query;
 
-    const subscribersTableExists = await hasEmailSubscribersTable();
+    // Les abonnés = les clients ayant déjà commandé dans la boutique du vendeur
+    const customers = await db('orders as o')
+      .join('order_items as oi', 'o.id', 'oi.order_id')
+      .join('products as p', 'oi.product_id', 'p.id')
+      .join('stores as s', 'p.store_id', 's.id')
+      .join('users as u', 'o.customer_id', 'u.id')
+      .where('s.owner_id', vendorId)
+      .whereNotNull('u.email')
+      .groupBy('u.id', 'u.email', 'u.first_name', 'u.last_name')
+      .select(
+        'u.id', 'u.email', 'u.first_name', 'u.last_name',
+        db.raw('MIN(o.created_at) as subscribed_at'),
+        db.raw('COUNT(DISTINCT o.id) as orders_count')
+      )
+      .orderBy('subscribed_at', 'desc');
 
-    if (!subscribersTableExists) {
-      return successResponse(res, {
-        subscribers: [],
-        pagination: { page: parseInt(page), limit: parseInt(limit), total: 0, pages: 0 },
-        persistence: 'disabled_table_missing'
-      }, 'Subscribers retrieved successfully');
-    }
-
-    let query = db('email_subscribers')
-      .where('created_by', vendorId);
-
-    if (segment) query = query.where('segment', segment);
-
-    const [{ count: total }] = await query.clone().count('* as count');
-    const subscribers = await query
-      .orderBy('created_at', 'desc')
-      .limit(limit)
-      .offset(offset)
-      .select('*');
+    const subscribers = customers.map((c) => ({
+      id: c.id,
+      email: c.email,
+      first_name: c.first_name,
+      last_name: c.last_name,
+      status: 'subscribed',
+      source: 'boutique',
+      subscribed_at: c.subscribed_at,
+      orders_count: parseInt(c.orders_count) || 0,
+      total_emails: 0,
+      open_rate: 0,
+      click_rate: 0
+    }));
 
     successResponse(res, {
       subscribers,
-      pagination: { page: parseInt(page), limit: parseInt(limit), total: parseInt(total), pages: Math.ceil(total / limit) }
+      pagination: { page: parseInt(page), limit: parseInt(limit), total: subscribers.length, pages: 1 }
     }, 'Subscribers retrieved successfully');
   } catch (error) {
     next(error);

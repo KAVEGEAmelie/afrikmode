@@ -104,7 +104,7 @@ router.get('/recent-activity',
     const { limit = 10 } = req.query;
 
     // Récupérer les dernières activités
-    const [recentOrders, recentUsers, recentStores] = await Promise.all([
+    const [recentOrders, recentUsers, recentStores, recentPayouts] = await Promise.all([
       // Dernières commandes (customer_name/email stockés directement sur la commande)
       db('orders')
         .select([
@@ -146,6 +146,22 @@ router.get('/recent-activity',
         ])
         .whereNull('stores.deleted_at')
         .orderBy('stores.created_at', 'desc')
+        .limit(parseInt(limit)),
+
+      // Dernières demandes de retrait vendeur
+      db('vendor_payouts')
+        .leftJoin('vendors', 'vendor_payouts.vendor_id', 'vendors.id')
+        .leftJoin('users', 'vendors.user_id', 'users.id')
+        .select([
+          'vendor_payouts.id',
+          'vendor_payouts.amount',
+          'vendor_payouts.net_amount',
+          'vendor_payouts.status',
+          'vendor_payouts.requested_at as created_at',
+          db.raw("TRIM(CONCAT(COALESCE(users.first_name, ''), ' ', COALESCE(users.last_name, ''))) as vendor_name"),
+          'users.email as vendor_email'
+        ])
+        .orderBy('vendor_payouts.requested_at', 'desc')
         .limit(parseInt(limit))
     ]);
 
@@ -154,7 +170,8 @@ router.get('/recent-activity',
       data: {
         recentOrders,
         recentUsers,
-        recentStores
+        recentStores,
+        recentPayouts
       }
     });
   })

@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { ActivatedRoute } from '@angular/router';
 import { AdminService } from '../../../../core/services/admin.service';
 import { ToastService } from '../../../../core/services/toast.service';
 
@@ -204,12 +205,17 @@ export class AdminPaymentsManagementComponent implements OnInit {
   private searchTimer: any;
 
   constructor(
+    private route: ActivatedRoute,
     private adminService: AdminService,
     private toastService: ToastService
   ) {}
 
   ngOnInit(): void {
-    this.load();
+    // Filtre pré-appliqué selon la route (ex: /admin/payments/pending)
+    this.route.data.subscribe(data => {
+      this.statusFilter = data['presetStatus'] || '';
+      this.load();
+    });
     this.loadStats();
   }
 

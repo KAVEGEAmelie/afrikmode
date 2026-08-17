@@ -49,8 +49,8 @@ export class ImageService {
 
     // Si c'est un chemin relatif, construire l'URL avec le serveur backend
     if (environment.uploadsUrl) {
-      // Enlever le / au début si présent
-      const cleanPath = imagePath.startsWith('/') ? imagePath.substring(1) : imagePath;
+      // Normaliser : uploadsUrl contient déjà /uploads, éviter le doublon
+      const cleanPath = imagePath.replace(/^\/?uploads\//, '').replace(/^\//, '');
       return `${environment.uploadsUrl}/${cleanPath}`;
     }
 

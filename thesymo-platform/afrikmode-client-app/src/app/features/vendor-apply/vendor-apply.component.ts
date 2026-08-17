@@ -84,6 +84,20 @@ export class VendorApplyComponent implements OnInit {
   errorMessage: string = '';
   successMessage: string = '';
 
+  // Écran des règles à lire avant de commencer la candidature
+  rulesAccepted: boolean = false;
+  rulesReadConfirmed: boolean = false;
+
+  get showRulesScreen(): boolean {
+    return !this.rulesAccepted && !this.isEditMode;
+  }
+
+  startApplication(): void {
+    if (!this.rulesReadConfirmed) return;
+    this.rulesAccepted = true;
+    window.scrollTo(0, 0);
+  }
+
   steps: Step[] = [
     {
       title: 'Boutique',

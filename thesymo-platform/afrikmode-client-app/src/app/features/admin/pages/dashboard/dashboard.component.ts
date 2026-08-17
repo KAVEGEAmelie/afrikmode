@@ -49,7 +49,7 @@ interface RecentOrder {
 
 interface Activity {
   id: string;
-  type: 'order' | 'product' | 'user' | 'review' | 'payment';
+  type: 'order' | 'product' | 'user' | 'review' | 'payment' | 'payout';
   message: string;
   timestamp: Date;
 }
@@ -442,9 +442,31 @@ export class DashboardComponent implements OnInit, OnDestroy {
                 });
               }
               
+              // Demandes de retrait vendeur
+              if (response.data.recentPayouts && Array.isArray(response.data.recentPayouts)) {
+                response.data.recentPayouts.forEach((payout: any) => {
+                  const vendorName = payout.vendor_name || payout.vendor_email || 'Vendeur';
+                  const amount = Math.round(parseFloat(payout.amount || 0)).toLocaleString('fr-FR');
+                  const statusLabel: { [key: string]: string } = {
+                    pending: 'en attente d\'approbation',
+                    approved: 'approuvée',
+                    processing: 'en cours de traitement',
+                    completed: 'versée',
+                    cancelled: 'annulée',
+                    rejected: 'rejetée'
+                  };
+                  activities.push({
+                    id: payout.id || '',
+                    type: 'payout',
+                    message: `Demande de retrait de ${amount} FCFA par ${vendorName} (${statusLabel[payout.status] || payout.status})`,
+                    timestamp: new Date(payout.created_at)
+                  });
+                });
+              }
+              
               // Trier par date (plus récent en premier) et prendre les 5 plus récentes
               activities.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-              this.recentActivities = activities.slice(0, 5);
+              this.recentActivities = activities.slice(0, 8);
             } else {
               this.recentActivities = [];
             }
@@ -514,7 +536,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
       product: '📦',
       user: '👤',
       review: '⭐',
-      payment: '💳'
+      payment: '💳',
+      payout: '💸'
     };
     return icons[type] || '🔔';
   }

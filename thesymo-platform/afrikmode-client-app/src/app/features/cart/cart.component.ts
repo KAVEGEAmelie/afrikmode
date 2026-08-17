@@ -79,9 +79,16 @@ export class CartComponent implements OnInit {
               : (firstImage as any)?.url || (firstImage as any)?.image_url || null;
           }
           
-          const fullImageUrl = imageUrl 
-            ? (imageUrl.startsWith('http') ? imageUrl : `http://localhost:3001/uploads/${imageUrl}`)
-            : 'https://placehold.co/150x150?text=Produit';
+          let fullImageUrl = 'https://placehold.co/150x150?text=Produit';
+          if (imageUrl) {
+            if (imageUrl.startsWith('http')) {
+              fullImageUrl = imageUrl;
+            } else {
+              // Normaliser : le chemin en base peut déjà contenir le préfixe /uploads/
+              const cleanPath = imageUrl.replace(/^\/?uploads\//, '').replace(/^\//, '');
+              fullImageUrl = `http://localhost:3001/uploads/${cleanPath}`;
+            }
+          }
           
           console.log('🖼️ Image URL:', imageUrl, '→', fullImageUrl);
           

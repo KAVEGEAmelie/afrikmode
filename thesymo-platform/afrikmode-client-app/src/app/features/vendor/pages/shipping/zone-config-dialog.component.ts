@@ -47,13 +47,14 @@ interface DialogData {
             <mat-label>Nom de la zone</mat-label>
             <input 
               matInput 
+              required
               [(ngModel)]="zoneName"
               placeholder="Ex: Lomé Centre">
           </mat-form-field>
 
           <mat-form-field appearance="outline" class="regions-field">
             <mat-label>Régions couvertes</mat-label>
-            <mat-select [(ngModel)]="selectedRegions" multiple>
+            <mat-select [(ngModel)]="selectedRegions" multiple required>
               @for (region of availableRegions; track region) {
                 <mat-option [value]="region">{{ region }}</mat-option>
               }
@@ -68,15 +69,17 @@ interface DialogData {
               <input 
                 matInput 
                 type="number" 
+                min="1"
                 [(ngModel)]="deliveryTime"
                 placeholder="3">
             </mat-form-field>
 
             <mat-form-field appearance="outline" class="cost-field">
-              <mat-label>Coût de base (FCFA)</mat-label>
+              <mat-label>Coût de livraison (FCFA)</mat-label>
               <input 
                 matInput 
                 type="number" 
+                min="0"
                 [(ngModel)]="baseCost"
                 placeholder="500">
             </mat-form-field>
@@ -86,87 +89,16 @@ interface DialogData {
               <input 
                 matInput 
                 type="number" 
+                min="0"
                 [(ngModel)]="freeShippingThreshold"
                 placeholder="50000">
             </mat-form-field>
           </div>
 
-          <div class="weight-settings">
-            <h4>Suppléments par poids</h4>
-            
-            <mat-form-field appearance="outline" class="weight-rate-field">
-              <mat-label>Tarif par kg (FCFA)</mat-label>
-              <input 
-                matInput 
-                type="number" 
-                [(ngModel)]="weightRate"
-                placeholder="200">
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="max-weight-field">
-              <mat-label>Poids maximum (kg)</mat-label>
-              <input 
-                matInput 
-                type="number" 
-                [(ngModel)]="maxWeight"
-                placeholder="10">
-            </mat-form-field>
-          </div>
-
-          <div class="distance-settings">
-            <h4>Suppléments par distance</h4>
-            
-            <mat-form-field appearance="outline" class="distance-rate-field">
-              <mat-label>Tarif par km (FCFA)</mat-label>
-              <input 
-                matInput 
-                type="number" 
-                [(ngModel)]="distanceRate"
-                placeholder="50">
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="max-distance-field">
-              <mat-label>Distance maximum (km)</mat-label>
-              <input 
-                matInput 
-                type="number" 
-                [(ngModel)]="maxDistance"
-                placeholder="50">
-            </mat-form-field>
-          </div>
-
-          <div class="special-settings">
-            <h4>Paramètres spéciaux</h4>
-            
-            <mat-checkbox [(ngModel)]="allowExpress">
-              Livraison express disponible
-            </mat-checkbox>
-            
-            <mat-checkbox [(ngModel)]="allowWeekend">
-              Livraison week-end
-            </mat-checkbox>
-            
-            <mat-checkbox [(ngModel)]="requireSignature">
-              Signature requise
-            </mat-checkbox>
-          </div>
-        </div>
-
-        <div class="preview-section">
-          <h4>Prévisualisation des tarifs :</h4>
-          <div class="preview-card">
-            <div class="preview-item">
-              <span>Commande 1kg, 5km :</span>
-              <span>{{ calculatePreviewCost(1000, 5) | currency:'XOF':'symbol':'1.0-0':'fr' }}</span>
-            </div>
-            <div class="preview-item">
-              <span>Commande 2kg, 10km :</span>
-              <span>{{ calculatePreviewCost(2000, 10) | currency:'XOF':'symbol':'1.0-0':'fr' }}</span>
-            </div>
-            <div class="preview-item">
-              <span>Commande 5kg, 20km :</span>
-              <span>{{ calculatePreviewCost(5000, 20) | currency:'XOF':'symbol':'1.0-0':'fr' }}</span>
-            </div>
+          <div class="zone-hint">
+            <mat-icon>info</mat-icon>
+            Les clients de cette zone paieront {{ baseCost | currency:'XOF':'symbol':'1.0-0':'fr' }} de livraison,
+            gratuite dès {{ freeShippingThreshold | currency:'XOF':'symbol':'1.0-0':'fr' }} d'achat.
           </div>
         </div>
       </mat-dialog-content>
@@ -217,60 +149,42 @@ interface DialogData {
       width: 100%;
     }
 
-    .delivery-settings,
-    .weight-settings,
-    .distance-settings,
-    .special-settings {
+    .delivery-settings {
       background: #f9fafb;
       border-radius: 8px;
       padding: 1rem;
     }
 
-    .delivery-settings h4,
-    .weight-settings h4,
-    .distance-settings h4,
-    .special-settings h4 {
+    .delivery-settings h4 {
       margin: 0 0 1rem 0;
       color: #374151;
       font-size: 1rem;
     }
 
-    .delivery-settings,
-    .weight-settings,
-    .distance-settings {
+    .delivery-settings {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 1rem;
     }
 
-    .special-settings {
+    .zone-hint {
       display: flex;
-      flex-direction: column;
+      align-items: flex-start;
       gap: 0.5rem;
-    }
-
-    .preview-section h4 {
-      margin: 1rem 0 0.5rem 0;
-      color: #374151;
-    }
-
-    .preview-card {
       background: #fef3f2;
-      border-radius: 8px;
-      padding: 1rem;
       border-left: 4px solid #8B2E2E;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: #6b1f1f;
+      font-size: 0.9rem;
+      line-height: 1.4;
     }
 
-    .preview-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.5rem 0;
-      border-bottom: 1px solid #e5e7eb;
-    }
-
-    .preview-item:last-child {
-      border-bottom: none;
+    .zone-hint mat-icon {
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
     }
 
     mat-dialog-actions {
@@ -279,9 +193,7 @@ interface DialogData {
     }
 
     @media (max-width: 768px) {
-      .delivery-settings,
-      .weight-settings,
-      .distance-settings {
+      .delivery-settings {
         grid-template-columns: 1fr;
       }
     }
@@ -293,13 +205,6 @@ export class ZoneConfigDialogComponent {
   deliveryTime: number = 3;
   baseCost: number = 500;
   freeShippingThreshold: number = 50000;
-  weightRate: number = 200;
-  maxWeight: number = 10;
-  distanceRate: number = 50;
-  maxDistance: number = 50;
-  allowExpress: boolean = false;
-  allowWeekend: boolean = false;
-  requireSignature: boolean = false;
 
   availableRegions = [
     'Lomé Centre',
@@ -327,12 +232,6 @@ export class ZoneConfigDialogComponent {
     }
   }
 
-  calculatePreviewCost(weight: number, distance: number): number {
-    const weightCost = (weight / 1000) * this.weightRate;
-    const distanceCost = distance * this.distanceRate;
-    return this.baseCost + weightCost + distanceCost;
-  }
-
   onCancel(): void {
     this.dialogRef.close();
   }
@@ -344,14 +243,7 @@ export class ZoneConfigDialogComponent {
         regions: this.selectedRegions,
         deliveryTime: this.deliveryTime,
         cost: this.baseCost,
-        freeShippingThreshold: this.freeShippingThreshold,
-        weightRate: this.weightRate,
-        maxWeight: this.maxWeight,
-        distanceRate: this.distanceRate,
-        maxDistance: this.maxDistance,
-        allowExpress: this.allowExpress,
-        allowWeekend: this.allowWeekend,
-        requireSignature: this.requireSignature
+        freeShippingThreshold: this.freeShippingThreshold
       });
     }
   }

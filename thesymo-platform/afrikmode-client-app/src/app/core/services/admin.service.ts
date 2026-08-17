@@ -385,6 +385,13 @@ export class AdminService {
   }
 
   /**
+   * Résumé des commissions (stats + compteurs versements)
+   */
+  getCommissionsSummary(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/finances/commissions-summary`);
+  }
+
+  /**
    * Liste versements
    */
   getFinancesPayouts(params: {

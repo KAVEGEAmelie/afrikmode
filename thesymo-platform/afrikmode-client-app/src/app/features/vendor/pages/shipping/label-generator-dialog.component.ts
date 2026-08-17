@@ -75,11 +75,11 @@ export interface LabelGeneratorResult {
         }
 
         <mat-stepper #stepper>
-          <!-- Étape 1: Transporteur -->
-          <mat-step label="Transporteur">
+          <!-- Étape 1: Livreur -->
+          <mat-step label="Livreur">
             <div class="step-content">
               <mat-form-field appearance="outline" class="full-width">
-                <mat-label>Transporteur</mat-label>
+                <mat-label>Livreur</mat-label>
                 <mat-select [(ngModel)]="labelData.carrier">
                   <mat-option value="dhl">DHL Express</mat-option>
                   <mat-option value="fedex">FedEx</mat-option>
@@ -162,7 +162,7 @@ export interface LabelGeneratorResult {
                   <h3>Résumé de l'étiquette</h3>
                   <div class="summary-details">
                     <div class="summary-item">
-                      <span class="label">Transporteur:</span>
+                      <span class="label">Livreur:</span>
                       <span class="value">{{ getCarrierName(labelData.carrier) }}</span>
                     </div>
                     <div class="summary-item">

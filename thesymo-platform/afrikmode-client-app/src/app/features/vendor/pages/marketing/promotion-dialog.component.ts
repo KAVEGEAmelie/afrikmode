@@ -49,13 +49,22 @@ export interface PromotionData {
     MatTooltipModule
   ],
   template: `
-    <div class="promotion-dialog">
-      <h2 mat-dialog-title>
-        <mat-icon>{{ getDialogIcon() }}</mat-icon>
-        {{ data.promotion ? 'Modifier la promotion' : getDialogTitle() }}
-      </h2>
+    <div class="promo-dialog">
+      <!-- En-tête -->
+      <div class="dialog-header">
+        <div class="header-icon">
+          <mat-icon>{{ getDialogIcon() }}</mat-icon>
+        </div>
+        <div class="header-text">
+          <h2>{{ data.promotion ? 'Modifier la promotion' : getDialogTitle() }}</h2>
+          <span>{{ getTypeLabel() }}</span>
+        </div>
+        <button mat-icon-button class="close-btn" (click)="onCancel()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
 
-      <mat-dialog-content>
+      <div class="dialog-body">
         <form [formGroup]="promotionForm" class="promotion-form">
           <mat-form-field appearance="outline">
             <mat-label>Nom de la promotion</mat-label>
@@ -66,34 +75,33 @@ export interface PromotionData {
             }
           </mat-form-field>
 
-          @if (data.type !== 'bundle' && data.type !== 'flash') {
-            <mat-form-field appearance="outline">
-              <mat-label>Code promo (optionnel)</mat-label>
-              <input matInput formControlName="code" placeholder="Ex: SOLDE20">
-              <mat-icon matPrefix>confirmation_number</mat-icon>
-              <button mat-icon-button matSuffix (click)="generateCode()" type="button" matTooltip="Générer un code">
-                <mat-icon>refresh</mat-icon>
-              </button>
-            </mat-form-field>
-          }
+          <mat-form-field appearance="outline">
+            <mat-label>Code promo (optionnel)</mat-label>
+            <input matInput formControlName="code" placeholder="Ex: SOLDE20">
+            <mat-icon matPrefix>confirmation_number</mat-icon>
+            <button mat-icon-button matSuffix (click)="generateCode()" type="button" matTooltip="Générer un code">
+              <mat-icon>refresh</mat-icon>
+            </button>
+            <mat-hint>Le code que vos clients saisiront au moment de payer</mat-hint>
+          </mat-form-field>
 
-          @if (data.type === 'percentage' || data.type === 'fixed') {
+          @if (data.type !== 'shipping') {
             <mat-form-field appearance="outline">
-              <mat-label>{{ data.type === 'percentage' ? 'Pourcentage de réduction' : 'Montant de réduction (FCFA)' }}</mat-label>
-              <input matInput type="number" formControlName="value" 
-                     [placeholder]="data.type === 'percentage' ? 'Ex: 20' : 'Ex: 5000'"
-                     [min]="data.type === 'percentage' ? 1 : 0"
-                     [attr.max]="data.type === 'percentage' ? 100 : null">
-              <mat-icon matPrefix>{{ data.type === 'percentage' ? 'percent' : 'money_off' }}</mat-icon>
+              <mat-label>{{ data.type === 'fixed' ? 'Montant de réduction (FCFA)' : 'Pourcentage de réduction' }}</mat-label>
+              <input matInput type="number" formControlName="value"
+                     [placeholder]="data.type === 'fixed' ? 'Ex: 5000' : 'Ex: 20'"
+                     min="1"
+                     [attr.max]="data.type === 'fixed' ? null : 100">
+              <mat-icon matPrefix>{{ data.type === 'fixed' ? 'money_off' : 'percent' }}</mat-icon>
               @if (promotionForm.get('value')?.hasError('required') && promotionForm.get('value')?.touched) {
                 <mat-error>La valeur est obligatoire</mat-error>
               }
               @if (promotionForm.get('value')?.hasError('min') || promotionForm.get('value')?.hasError('max')) {
                 <mat-error>
-                  @if (data.type === 'percentage') {
-                    Le pourcentage doit être entre 1% et 100%
-                  } @else {
+                  @if (data.type === 'fixed') {
                     Le montant doit être supérieur à 0
+                  } @else {
+                    Le pourcentage doit être entre 1% et 100%
                   }
                 </mat-error>
               }
@@ -124,19 +132,21 @@ export interface PromotionData {
             </mat-form-field>
           </div>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Limite d'utilisation (optionnel)</mat-label>
-            <input matInput type="number" formControlName="usage_limit" placeholder="Ex: 100" min="1">
-            <mat-icon matPrefix>people</mat-icon>
-            <mat-hint>Laissez vide pour une utilisation illimitée</mat-hint>
-          </mat-form-field>
+          <div class="form-row">
+            <mat-form-field appearance="outline">
+              <mat-label>Limite d'utilisation</mat-label>
+              <input matInput type="number" formControlName="usage_limit" placeholder="Ex: 100" min="1">
+              <mat-icon matPrefix>people</mat-icon>
+              <mat-hint>Vide = illimité</mat-hint>
+            </mat-form-field>
 
-          <mat-form-field appearance="outline">
-            <mat-label>Montant minimum d'achat (FCFA)</mat-label>
-            <input matInput type="number" formControlName="min_purchase" placeholder="Ex: 10000" min="0">
-            <mat-icon matPrefix>shopping_cart</mat-icon>
-            <mat-hint>Montant minimum pour appliquer la promotion</mat-hint>
-          </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Achat minimum (FCFA)</mat-label>
+              <input matInput type="number" formControlName="min_purchase" placeholder="Ex: 10000" min="0">
+              <mat-icon matPrefix>shopping_cart</mat-icon>
+              <mat-hint>0 = pas de minimum</mat-hint>
+            </mat-form-field>
+          </div>
 
           @if (data.type === 'flash') {
             <div class="alert-info">
@@ -145,59 +155,109 @@ export interface PromotionData {
             </div>
           }
 
-          @if (data.type === 'bundle') {
-            <div class="alert-info">
-              <mat-icon>info</mat-icon>
-              <span>Sélectionnez les produits à inclure dans le pack après la création</span>
+          <!-- Récapitulatif -->
+          <div class="recap-box">
+            <div class="recap-row">
+              <span>Réduction</span>
+              <strong class="positive">{{ getDiscountLabel() }}</strong>
             </div>
-          }
+            @if (promotionForm.value.code) {
+              <div class="recap-row">
+                <span>Code promo</span>
+                <strong class="code">{{ promotionForm.value.code | uppercase }}</strong>
+              </div>
+            }
+            <div class="recap-row">
+              <span>Période</span>
+              <strong>{{ getPeriodLabel() }}</strong>
+            </div>
+            <div class="recap-row total">
+              <span>Utilisations max</span>
+              <strong>{{ promotionForm.value.usage_limit || 'Illimitées' }}</strong>
+            </div>
+          </div>
         </form>
-      </mat-dialog-content>
+      </div>
 
-      <mat-dialog-actions align="end">
-        <button mat-button (click)="onCancel()" type="button">
-          <mat-icon>close</mat-icon>
-          Annuler
-        </button>
-        <button mat-raised-button color="primary" (click)="onSubmit()" [disabled]="!promotionForm.valid" type="button">
+      <!-- Actions -->
+      <div class="dialog-footer">
+        <button mat-stroked-button (click)="onCancel()" type="button">Annuler</button>
+        <button mat-raised-button class="confirm-btn" (click)="onSubmit()" [disabled]="!promotionForm.valid" type="button">
           <mat-icon>check</mat-icon>
-          {{ data.promotion ? 'Modifier' : 'Créer' }}
+          {{ data.promotion ? 'Enregistrer' : 'Créer la promotion' }}
         </button>
-      </mat-dialog-actions>
+      </div>
     </div>
   `,
   styles: [`
-    .promotion-dialog {
-      min-width: 500px;
+    .promo-dialog {
+      width: 100%;
       max-width: 600px;
       background: white;
+      border-radius: 16px;
+      overflow: hidden;
     }
 
-    h2 {
+    .dialog-header {
       display: flex;
       align-items: center;
-      gap: 12px;
-      color: #2C3E50;
-      margin: 0;
-      padding: 24px 24px 16px;
+      gap: 14px;
+      padding: 18px 20px;
+      background: linear-gradient(135deg, #8b2e2e, #6b1f1f);
+      color: #fff;
     }
 
-    mat-dialog-content {
-      max-height: 70vh;
+    .dialog-header .header-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dialog-header .header-icon mat-icon { color: #fff; }
+
+    .dialog-header .header-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .dialog-header h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .dialog-header .header-text span {
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    .dialog-header .close-btn {
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .dialog-body {
+      padding: 20px;
+      max-height: 60vh;
       overflow-y: auto;
-      padding: 24px;
     }
 
     .promotion-form {
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 6px;
     }
 
     .form-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      gap: 12px;
     }
 
     mat-form-field {
@@ -213,28 +273,68 @@ export interface PromotionData {
       border-radius: 8px;
       color: #1976D2;
       border-left: 4px solid #1976D2;
+      margin-bottom: 8px;
     }
 
-    .alert-info mat-icon {
-      color: #1976D2;
+    .alert-info mat-icon { color: #1976D2; }
+
+    .recap-box {
+      background: #f8f9fa;
+      border: 1px solid #e9ecef;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 4px;
     }
 
-    mat-dialog-actions {
-      padding: 16px 24px;
-      border-top: 1px solid #E5E7EB;
-      gap: 12px;
-    }
-
-    mat-dialog-actions button {
+    .recap-row {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      padding: 4px 0;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    .recap-row strong { color: #222; }
+
+    .recap-row .positive { color: #2e7d32; }
+
+    .recap-row .code {
+      background: #8b2e2e;
+      color: #fff;
+      padding: 2px 12px;
+      border-radius: 6px;
+      letter-spacing: 1px;
+      font-size: 0.85rem;
+    }
+
+    .recap-row.total {
+      border-top: 1px dashed #d5d9dd;
+      margin-top: 6px;
+      padding-top: 10px;
+    }
+
+    .dialog-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid #eee;
+    }
+
+    .confirm-btn {
+      background: #8b2e2e !important;
+      color: #fff !important;
+    }
+
+    .confirm-btn:disabled {
+      background: #d1d5db !important;
+      color: #9ca3af !important;
     }
 
     @media (max-width: 600px) {
-      .promotion-dialog {
-        min-width: auto;
-        width: 100%;
+      .promo-dialog {
+        max-width: 100%;
       }
 
       .form-row {
@@ -256,10 +356,9 @@ export class PromotionDialogComponent implements OnInit {
   ) {
     // Construire les validateurs pour la valeur selon le type
     const valueValidators = [];
-    if (this.data.type !== 'shipping' && this.data.type !== 'bundle') {
-      valueValidators.push(Validators.required);
-      valueValidators.push(Validators.min(this.data.type === 'percentage' ? 1 : 0));
-      if (this.data.type === 'percentage') {
+    if (this.data.type !== 'shipping') {
+      valueValidators.push(Validators.required, Validators.min(1));
+      if (this.data.type !== 'fixed') {
         valueValidators.push(Validators.max(100));
       }
     }
@@ -317,6 +416,32 @@ export class PromotionDialogComponent implements OnInit {
       'flash': 'flash_on'
     };
     return icons[this.data.type] || 'local_offer';
+  }
+
+  getTypeLabel(): string {
+    const labels: { [key: string]: string } = {
+      'percentage': 'Réduction en pourcentage',
+      'fixed': 'Réduction en montant fixe',
+      'shipping': 'Livraison gratuite',
+      'bundle': 'Pack de produits',
+      'flash': 'Vente flash'
+    };
+    return labels[this.data.type] || 'Promotion';
+  }
+
+  getDiscountLabel(): string {
+    if (this.data.type === 'shipping') return 'Livraison offerte';
+    const value = this.promotionForm.value.value;
+    if (!value) return '—';
+    if (this.data.type === 'fixed') return `-${Number(value).toLocaleString('fr-FR')} FCFA`;
+    return `-${value}%`;
+  }
+
+  getPeriodLabel(): string {
+    const fmt = (d: any) => d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : '?';
+    const { start_date, end_date } = this.promotionForm.value;
+    if (!start_date && !end_date) return '—';
+    return `${fmt(start_date)} → ${fmt(end_date)}`;
   }
 
   generateCode(): void {

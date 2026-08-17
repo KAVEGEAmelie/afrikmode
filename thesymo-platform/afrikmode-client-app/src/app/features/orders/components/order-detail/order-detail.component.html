@@ -322,10 +322,6 @@
                   <i class="fas fa-check"></i>
                   Confirmer la réception
                 </button>
-                <p class="confirmation-info">
-                  <i class="fas fa-info-circle"></i>
-                  En confirmant, vous autorisez le transfert de 90% au vendeur (après 7 jours)
-                </p>
               }
   
               @if (order.confirmed_at) {
@@ -475,9 +471,7 @@
               <p>En confirmant la réception :</p>
               <ul>
                 <li>✅ Vous certifiez avoir reçu votre commande</li>
-                <li>💰 Le vendeur recevra 90% du montant ({{ (order?.total || 0) * 0.9 | number }} {{ order?.currency }})</li>
-                <li>⏱️ Les fonds seront disponibles pour retrait après 7 jours</li>
-                <li>📊 La plateforme perçoit 10% de commission ({{ (order?.total || 0) * 0.1 | number }} {{ order?.currency }})</li>
+                <li>� Votre commande sera marquée comme livrée</li>
               </ul>
             </div>
             

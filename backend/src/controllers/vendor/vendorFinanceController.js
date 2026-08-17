@@ -109,7 +109,7 @@ exports.getRevenueSummary = async (req, res, next) => {
       .where('s.owner_id', vendorId)
       .where('o.payment_status', 'paid')
       .where(function () {
-        this.whereIn('o.status', ['pending', 'processing', 'shipped'])
+        this.whereIn('o.status', ['pending', 'processing', 'shipped', 'in_transit', 'out_for_delivery'])
           .orWhere(function () {
             this.where('o.status', 'delivered').whereNull('o.confirmed_at');
           });
@@ -132,16 +132,23 @@ exports.getRevenueSummary = async (req, res, next) => {
     const available_balance_sum = availableResult?.available_balance_sum || 0;
 
     const pending_balance = parseFloat(pending_balance_sum) || 0;
-    const available_balance = parseFloat(available_balance_sum) || 0;
+    const available_balance_gross = parseFloat(available_balance_sum) || 0;
 
-    // Get total withdrawn from vendor_payouts table
+    // Get payout sums from vendor_payouts table
     const vendor = await getOrCreateVendor(vendorId);
-    const withdrawnResult = await db('vendor_payouts')
+    const payoutSums = await db('vendor_payouts')
       .where('vendor_id', vendor.id)
-      .whereIn('status', ['completed', 'approved'])
-      .sum('net_amount as total_withdrawn')
+      .whereIn('status', ['pending', 'processing', 'approved', 'completed'])
+      .select(
+        db.raw('SUM(amount) as total_reserved'),
+        db.raw("SUM(CASE WHEN status IN ('completed','approved') THEN net_amount ELSE 0 END) as total_withdrawn")
+      )
       .first();
-    const total_withdrawn = parseFloat(withdrawnResult?.total_withdrawn) || 0;
+    const total_reserved = parseFloat(payoutSums?.total_reserved) || 0;
+    const total_withdrawn = parseFloat(payoutSums?.total_withdrawn) || 0;
+
+    // Les retraits demandés/effectués sont déduits du solde disponible
+    const available_balance = Math.max(available_balance_gross - total_reserved, 0);
 
     // Revenue trend (last 30 days by day)
     const thirtyDaysAgo = new Date();
@@ -205,7 +212,7 @@ exports.getBalance = async (req, res, next) => {
       .where('s.owner_id', vendorId)
       .where('o.payment_status', 'paid')
       .where(function () {
-        this.whereIn('o.status', ['pending', 'processing', 'shipped'])
+        this.whereIn('o.status', ['pending', 'processing', 'shipped', 'in_transit', 'out_for_delivery'])
           .orWhere(function () {
             this.where('o.status', 'delivered').whereNull('o.confirmed_at');
           });
@@ -228,16 +235,23 @@ exports.getBalance = async (req, res, next) => {
     const available_balance_sum = availableResult?.available_balance_sum || 0;
 
     const pending_balance = parseFloat(pending_balance_sum) || 0;
-    const available_balance = parseFloat(available_balance_sum) || 0;
+    const available_balance_gross = parseFloat(available_balance_sum) || 0;
 
-    // Get total withdrawn from vendor_payouts table
+    // Get payout sums from vendor_payouts table
     const vendor = await getOrCreateVendor(vendorId);
-    const withdrawnResult = await db('vendor_payouts')
+    const payoutSums = await db('vendor_payouts')
       .where('vendor_id', vendor.id)
-      .whereIn('status', ['completed', 'approved'])
-      .sum('net_amount as total_withdrawn')
+      .whereIn('status', ['pending', 'processing', 'approved', 'completed'])
+      .select(
+        db.raw('SUM(amount) as total_reserved'),
+        db.raw("SUM(CASE WHEN status IN ('completed','approved') THEN net_amount ELSE 0 END) as total_withdrawn")
+      )
       .first();
-    const total_withdrawn = parseFloat(withdrawnResult?.total_withdrawn) || 0;
+    const total_reserved = parseFloat(payoutSums?.total_reserved) || 0;
+    const total_withdrawn = parseFloat(payoutSums?.total_withdrawn) || 0;
+
+    // Les retraits demandés/effectués sont déduits du solde disponible
+    const available_balance = Math.max(available_balance_gross - total_reserved, 0);
 
     // Recent transactions (from orders)
     const recentTransactions = await db('orders as o')
@@ -381,11 +395,11 @@ exports.requestPayout = async (req, res, next) => {
 
     const available_balance = parseFloat(availableResult?.available_balance_sum) || 0;
 
-    // Subtract already withdrawn amount
+    // Subtract already withdrawn/reserved amount (montant brut demandé)
     const withdrawnResult = await db('vendor_payouts')
       .where('vendor_id', vendor.id)
       .whereIn('status', ['completed', 'approved', 'processing', 'pending'])
-      .sum('net_amount as total_withdrawn')
+      .sum('amount as total_withdrawn')
       .first();
     const total_withdrawn = parseFloat(withdrawnResult?.total_withdrawn) || 0;
 
@@ -406,10 +420,11 @@ exports.requestPayout = async (req, res, next) => {
       throw new AppError('Payment method not found or inactive', 404);
     }
 
-    // Calculate payout fee (example: 2% or minimum 500 FCFA)
+    // Calculate payout fee: 2% (min 100 FCFA, plafonné à 10% du montant)
     const feePercentage = 0.02; // 2%
-    const minFee = 500;
-    let fee = Math.max(amount * feePercentage, minFee);
+    const minFee = 100;
+    let fee = Math.min(Math.max(amount * feePercentage, minFee), amount * 0.10);
+    fee = parseFloat(fee.toFixed(2));
     const net_amount = amount - fee;
 
     // Prepare payment details
@@ -428,7 +443,7 @@ exports.requestPayout = async (req, res, next) => {
       .insert({
         vendor_id: vendor.id,
         amount: amount,
-        currency: 'FCFA',
+        currency: 'XOF',
         fee: fee,
         net_amount: net_amount,
         payment_method: paymentMethod.method_type,
@@ -440,6 +455,41 @@ exports.requestPayout = async (req, res, next) => {
       .returning('*');
 
     successResponse(res, { payout }, 'Payout request submitted successfully. It will be reviewed shortly.', 201);
+
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Cancel a pending payout request
+ * @route   POST /api/vendor/finances/payouts/:id/cancel
+ * @access  Private/Vendor
+ */
+exports.cancelPayout = async (req, res, next) => {
+  try {
+    const vendorId = req.user.id;
+    const { id } = req.params;
+
+    const vendor = await getOrCreateVendor(vendorId);
+
+    const payout = await db('vendor_payouts')
+      .where({ id, vendor_id: vendor.id })
+      .first();
+
+    if (!payout) {
+      throw new AppError('Payout request not found', 404);
+    }
+
+    if (payout.status !== 'pending') {
+      throw new AppError(`Cette demande ne peut plus être annulée (statut : ${payout.status})`, 400);
+    }
+
+    await db('vendor_payouts')
+      .where({ id })
+      .update({ status: 'cancelled', updated_at: new Date() });
+
+    successResponse(res, { payout_id: id, status: 'cancelled' }, 'Demande de retrait annulée');
 
   } catch (error) {
     next(error);
@@ -691,8 +741,8 @@ exports.addPaymentMethod = async (req, res, next) => {
         wallet_address: wallet_address || null,
         wallet_type: wallet_type || null,
         is_default: is_default || false,
-        status: 'pending_verification',
-        is_verified: false
+        status: 'active',
+        is_verified: true
       })
       .returning('*');
 

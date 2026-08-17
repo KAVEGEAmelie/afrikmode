@@ -218,12 +218,13 @@ export class VendorSidebarComponent implements OnInit {
       icon: 'local_shipping',
       route: '/vendor/shipping'
     },
-    {
-      id: 'loyalty',
-      label: 'Fidélité',
-      icon: 'loyalty',
-      route: '/vendor/loyalty'
-    },
+    // Fidélité masquée : fonctionnalité non opérationnelle (données factices)
+    // {
+    //   id: 'loyalty',
+    //   label: 'Fidélité',
+    //   icon: 'loyalty',
+    //   route: '/vendor/loyalty'
+    // },
     {
       id: 'email-marketing',
       label: 'Email Marketing',

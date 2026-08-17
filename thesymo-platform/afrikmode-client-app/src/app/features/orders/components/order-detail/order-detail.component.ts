@@ -89,23 +89,23 @@ export class OrderDetailComponent implements OnInit {
 
   confirmCancel(): void {
     if (!this.order || !this.cancelReason.trim()) {
-      alert('Veuillez indiquer une raison pour l\'annulation');
+      this.toastService.warning('Veuillez indiquer une raison pour l\'annulation');
       return;
     }
 
     this.isCancelling = true;
 
     this.orderService.cancelOrder(this.order.id, this.cancelReason).subscribe({
-      next: (updatedOrder) => {
-        this.order = updatedOrder;
+      next: () => {
         this.isCancelling = false;
         this.closeCancelModal();
-        alert('Commande annulée avec succès');
+        this.toastService.success('Commande annulée avec succès');
+        this.loadOrder(this.order!.id);
       },
       error: (err) => {
         console.error('Error cancelling order:', err);
         this.isCancelling = false;
-        alert('Erreur lors de l\'annulation de la commande');
+        this.toastService.error(err?.error?.message || 'Erreur lors de l\'annulation de la commande');
       }
     });
   }
@@ -168,14 +168,14 @@ export class OrderDetailComponent implements OnInit {
       next: (response) => {
         this.isConfirming = false;
         this.closeConfirmModal();
-        alert('✅ Livraison confirmée avec succès !\n\nLe paiement au vendeur a été initié. Les fonds seront disponibles pour retrait après 7 jours.');
+        this.toastService.success('Livraison confirmée avec succès ! Merci pour votre confiance.');
         this.loadOrder(this.order!.id);
       },
       error: (err) => {
         console.error('Error confirming delivery:', err);
         this.isConfirming = false;
         const errorMsg = err.error?.message || 'Erreur lors de la confirmation';
-        alert('❌ ' + errorMsg);
+        this.toastService.error(errorMsg);
       }
     });
   }
@@ -194,7 +194,7 @@ export class OrderDetailComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error downloading invoice:', err);
-        alert('Erreur lors du téléchargement de la facture');
+        this.toastService.error('Erreur lors du téléchargement de la facture');
       }
     });
   }
@@ -207,18 +207,16 @@ export class OrderDetailComponent implements OnInit {
   reorder(): void {
     if (!this.order) return;
 
-    if (confirm('Voulez-vous vraiment recommander ces articles ?')) {
-      this.orderService.reorder(this.order.id).subscribe({
-        next: () => {
-          alert('Articles ajoutés au panier !');
-          this.router.navigate(['/cart']);
-        },
-        error: (err) => {
-          console.error('Error reordering:', err);
-          alert('Erreur lors de la recommande');
-        }
-      });
-    }
+    this.orderService.reorder(this.order.id).subscribe({
+      next: () => {
+        this.toastService.success('Articles ajoutés au panier !');
+        this.router.navigate(['/cart']);
+      },
+      error: (err) => {
+        console.error('Error reordering:', err);
+        this.toastService.error('Erreur lors de la recommande');
+      }
+    });
   }
 
   continuePayment(): void {
@@ -226,7 +224,7 @@ export class OrderDetailComponent implements OnInit {
 
     const amount = Number(this.order.total || 0);
     if (!Number.isFinite(amount) || amount <= 0) {
-      alert('Montant de commande invalide pour relancer le paiement');
+      this.toastService.error('Montant de commande invalide pour relancer le paiement');
       return;
     }
 
@@ -253,13 +251,13 @@ export class OrderDetailComponent implements OnInit {
           return;
         }
 
-        alert('Paiement relancé, mais le lien de redirection est introuvable.');
+        this.toastService.error('Paiement relancé, mais le lien de redirection est introuvable.');
         this.isContinuingPayment = false;
       },
       error: (err) => {
         console.error('Error continuing payment:', err);
         const errorMsg = err?.error?.message || 'Impossible de relancer le paiement pour cette commande';
-        alert(errorMsg);
+        this.toastService.error(errorMsg);
         this.isContinuingPayment = false;
       }
     });
@@ -271,6 +269,8 @@ export class OrderDetailComponent implements OnInit {
       'pending': 'En attente',
       'processing': 'En préparation',
       'shipped': 'Expédiée',
+      'in_transit': 'En transit',
+      'out_for_delivery': 'En cours de livraison',
       'delivered': 'Livrée',
       'cancelled': 'Annulée',
       'returned': 'Retournée'
@@ -284,6 +284,8 @@ export class OrderDetailComponent implements OnInit {
       'pending': '#ffc107',
       'processing': '#17a2b8',
       'shipped': '#007bff',
+      'in_transit': '#6f42c1',
+      'out_for_delivery': '#fd7e14',
       'delivered': '#28a745',
       'cancelled': '#dc3545',
       'returned': '#6c757d'
@@ -338,12 +340,12 @@ export class OrderDetailComponent implements OnInit {
     }
     if (!this.order) return false;
     // Le client peut confirmer dès que la commande est expédiée ou livrée (mais pas encore confirmée)
-    return (this.order.status === 'shipped' || this.order.status === 'delivered') && !this.order.confirmed_at;
+    return ['shipped', 'in_transit', 'out_for_delivery', 'delivered'].includes(this.order.status) && !this.order.confirmed_at;
   }
 
   canTrack(): boolean {
     if (!this.order) return false;
-    return this.order.status === 'shipped' || this.order.status === 'delivered';
+    return ['shipped', 'in_transit', 'out_for_delivery', 'delivered'].includes(this.order.status);
   }
 
   canContinuePayment(): boolean {

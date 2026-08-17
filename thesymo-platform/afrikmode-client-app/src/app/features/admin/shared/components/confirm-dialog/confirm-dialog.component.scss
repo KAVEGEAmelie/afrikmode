@@ -96,7 +96,7 @@
   }
 
   &.dialog-icon-info {
-    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+    background: linear-gradient(120deg, #8B2E2E 0%, #A63A2B 60%, #D9744F 100%);
   }
 
   &.dialog-icon-warning {
@@ -120,7 +120,7 @@
 .dialog-title {
   font-size: 1.5rem;
   font-weight: 600;
-  color: #2C3E50;
+  color: #4A1F1F;
   margin: 0 0 1rem 0;
 }
 
@@ -170,10 +170,10 @@
   color: white;
 
   &.btn-info {
-    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+    background: linear-gradient(120deg, #8B2E2E 0%, #A63A2B 60%, #D9744F 100%);
 
     &:hover:not(:disabled) {
-      box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4);
+      box-shadow: 0 4px 12px rgba(139, 46, 46, 0.4);
     }
   }
 

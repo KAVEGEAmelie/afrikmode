@@ -75,12 +75,13 @@ interface EmailSubscriber {
   firstName?: string;
   lastName?: string;
   status: 'subscribed' | 'unsubscribed' | 'bounced' | 'complained';
-  source: 'website' | 'import' | 'api' | 'manual';
+  source: string;
   tags: string[];
   segments: string[];
   subscribedAt: Date;
   lastActivity: Date;
   totalEmails: number;
+  ordersCount: number;
   openRate: number;
   clickRate: number;
 }
@@ -138,16 +139,13 @@ interface EmailStats {
             <mat-icon>add</mat-icon>
             Nouvelle Campagne
           </button>
-          <button mat-raised-button (click)="openSettings()">
-            <mat-icon>settings</mat-icon>
-            Paramètres
-          </button>
+          <!-- Paramètres masqué : non fonctionnel -->
         </div>
       </div>
 
       <!-- KPI Cards -->
       <div class="email-kpis">
-        <mat-card class="kpi-card">
+        <mat-card class="kpi-card kpi-clickable" (click)="selectedTabIndex = 1" matTooltip="Voir la liste des abonnés">
           <mat-card-content>
             <div class="kpi-header">
               <mat-icon class="kpi-icon">people</mat-icon>
@@ -214,46 +212,47 @@ interface EmailStats {
 
       <!-- Contenu principal -->
       <div class="email-content">
-        <mat-tab-group>
+        <mat-tab-group [mat-stretch-tabs]="false" class="email-tabs" [(selectedIndex)]="selectedTabIndex">
           <!-- Onglet Campagnes -->
-          <mat-tab label="Campagnes">
+          <mat-tab label="Campagnes ({{ emailCampaigns.length }})">
             <div class="tab-content">
               <!-- Filtres -->
-              <div class="campaigns-filters">
+              <div class="filters-bar">
                 <mat-form-field appearance="outline" class="search-field">
                   <mat-label>Rechercher une campagne</mat-label>
-                  <input matInput [(ngModel)]="searchQuery" (input)="filterCampaigns()">
-                  <mat-icon matSuffix>search</mat-icon>
+                  <input matInput [(ngModel)]="searchQuery" (input)="filterCampaigns()" placeholder="Nom ou objet...">
+                  <mat-icon matPrefix>search</mat-icon>
                 </mat-form-field>
 
-                <mat-select [(ngModel)]="selectedStatus" (selectionChange)="filterCampaigns()" placeholder="Statut">
-                  <mat-option value="all">Tous les statuts</mat-option>
-                  <mat-option value="draft">Brouillon</mat-option>
-                  <mat-option value="scheduled">Programmée</mat-option>
-                  <mat-option value="sending">En cours</mat-option>
-                  <mat-option value="sent">Envoyée</mat-option>
-                  <mat-option value="paused">En pause</mat-option>
-                </mat-select>
+                <mat-form-field appearance="outline" class="filter-field">
+                  <mat-label>Statut</mat-label>
+                  <mat-select [(ngModel)]="selectedStatus" (selectionChange)="filterCampaigns()">
+                    <mat-option value="all">Tous les statuts</mat-option>
+                    <mat-option value="draft">Brouillon</mat-option>
+                    <mat-option value="scheduled">Programmée</mat-option>
+                    <mat-option value="sending">En cours</mat-option>
+                    <mat-option value="sent">Envoyée</mat-option>
+                  </mat-select>
+                </mat-form-field>
 
-                <mat-select [(ngModel)]="selectedType" (selectionChange)="filterCampaigns()" placeholder="Type">
-                  <mat-option value="all">Tous les types</mat-option>
-                  <mat-option value="newsletter">Newsletter</mat-option>
-                  <mat-option value="promotional">Promotionnel</mat-option>
-                  <mat-option value="transactional">Transactionnel</mat-option>
-                  <mat-option value="welcome">Bienvenue</mat-option>
-                  <mat-option value="abandoned_cart">Panier abandonné</mat-option>
-                </mat-select>
+                <mat-form-field appearance="outline" class="filter-field">
+                  <mat-label>Type</mat-label>
+                  <mat-select [(ngModel)]="selectedType" (selectionChange)="filterCampaigns()">
+                    <mat-option value="all">Tous les types</mat-option>
+                    <mat-option value="newsletter">Newsletter</mat-option>
+                    <mat-option value="promotional">Promotionnel</mat-option>
+                    <mat-option value="transactional">Transactionnel</mat-option>
+                    <mat-option value="welcome">Bienvenue</mat-option>
+                    <mat-option value="abandoned_cart">Panier abandonné</mat-option>
+                  </mat-select>
+                </mat-form-field>
 
-                <button mat-raised-button (click)="exportCampaigns()">
-                  <mat-icon>download</mat-icon>
-                  Exporter
-                </button>
+                <!-- Exporter masqué : non fonctionnel -->
               </div>
 
               <!-- Liste des campagnes -->
               <div class="campaigns-list">
-                @for (campaign of filteredCampaigns; track campaign.id) {
-                  <mat-card class="campaign-card" [class.draft]="campaign.status === 'draft'" [class.sent]="campaign.status === 'sent'">
+                @for (campaign of filteredCampaigns; track campaign.id) {                  <mat-card class="campaign-card" [class.draft]="campaign.status === 'draft'" [class.sent]="campaign.status === 'sent'">
                     <mat-card-content>
                       <div class="campaign-header">
                         <div class="campaign-info">
@@ -295,9 +294,9 @@ interface EmailStats {
                               <mat-icon>edit</mat-icon>
                               Modifier
                             </button>
-                            <button mat-raised-button (click)="previewCampaign(campaign)">
-                              <mat-icon>visibility</mat-icon>
-                              Aperçu
+                            <button mat-raised-button (click)="sendNow(campaign)">
+                              <mat-icon>send</mat-icon>
+                              Envoyer
                             </button>
                           }
                           @if (campaign.status === 'scheduled') {
@@ -311,10 +310,6 @@ interface EmailStats {
                             </button>
                           }
                           @if (campaign.status === 'sent') {
-                            <button mat-raised-button (click)="viewCampaignStats(campaign)">
-                              <mat-icon>analytics</mat-icon>
-                              Statistiques
-                            </button>
                             <button mat-raised-button (click)="duplicateCampaign(campaign)">
                               <mat-icon>content_copy</mat-icon>
                               Dupliquer
@@ -325,17 +320,9 @@ interface EmailStats {
                           </button>
                           
                           <mat-menu #campaignMenu="matMenu">
-                            <button mat-menu-item (click)="previewCampaign(campaign)">
-                              <mat-icon>visibility</mat-icon>
-                              Aperçu
-                            </button>
                             <button mat-menu-item (click)="duplicateCampaign(campaign)">
                               <mat-icon>content_copy</mat-icon>
                               Dupliquer
-                            </button>
-                            <button mat-menu-item (click)="viewCampaignStats(campaign)">
-                              <mat-icon>analytics</mat-icon>
-                              Statistiques
                             </button>
                             <button mat-menu-item (click)="deleteCampaign(campaign)">
                               <mat-icon>delete</mat-icon>
@@ -346,12 +333,25 @@ interface EmailStats {
                       </div>
                     </mat-card-content>
                   </mat-card>
+                } @empty {
+                  <div class="empty-state">
+                    <div class="empty-icon">
+                      <mat-icon>outgoing_mail</mat-icon>
+                    </div>
+                    <h3>Aucune campagne pour le moment</h3>
+                    <p>Créez votre première campagne pour communiquer avec vos clients :<br>nouveautés, promotions, remerciements…</p>
+                    <button mat-raised-button class="empty-cta" (click)="createCampaign()">
+                      <mat-icon>add</mat-icon>
+                      Créer ma première campagne
+                    </button>
+                  </div>
                 }
               </div>
             </div>
           </mat-tab>
 
-          <!-- Onglet Templates -->
+          <!-- Onglet Templates masqué : données factices, non fonctionnel -->
+          @if (false) {
           <mat-tab label="Templates">
             <div class="tab-content">
               <div class="templates-header">
@@ -418,37 +418,29 @@ interface EmailStats {
               </div>
             </div>
           </mat-tab>
+          }
 
           <!-- Onglet Abonnés -->
-          <mat-tab label="Abonnés">
+          <mat-tab label="Abonnés ({{ emailSubscribers.length }})">
             <div class="tab-content">
               <!-- Filtres -->
-              <div class="subscribers-filters">
+              <div class="filters-bar">
                 <mat-form-field appearance="outline" class="search-field">
                   <mat-label>Rechercher un abonné</mat-label>
-                  <input matInput [(ngModel)]="subscriberSearchQuery" (input)="filterSubscribers()">
-                  <mat-icon matSuffix>search</mat-icon>
+                  <input matInput [(ngModel)]="subscriberSearchQuery" (input)="filterSubscribers()" placeholder="Nom ou email...">
+                  <mat-icon matPrefix>search</mat-icon>
                 </mat-form-field>
 
-                <mat-select [(ngModel)]="selectedSubscriberStatus" (selectionChange)="filterSubscribers()" placeholder="Statut">
-                  <mat-option value="all">Tous les statuts</mat-option>
-                  <mat-option value="subscribed">Abonné</mat-option>
-                  <mat-option value="unsubscribed">Désabonné</mat-option>
-                  <mat-option value="bounced">Rebondi</mat-option>
-                  <mat-option value="complained">Signalé</mat-option>
-                </mat-select>
+                <mat-form-field appearance="outline" class="filter-field">
+                  <mat-label>Statut</mat-label>
+                  <mat-select [(ngModel)]="selectedSubscriberStatus" (selectionChange)="filterSubscribers()">
+                    <mat-option value="all">Tous les statuts</mat-option>
+                    <mat-option value="subscribed">Abonné</mat-option>
+                    <mat-option value="unsubscribed">Désabonné</mat-option>
+                  </mat-select>
+                </mat-form-field>
 
-                <mat-select [(ngModel)]="selectedSegment" (selectionChange)="filterSubscribers()" placeholder="Segment">
-                  <mat-option value="all">Tous les segments</mat-option>
-                  @for (segment of emailSegments; track segment.id) {
-                    <mat-option [value]="segment.id">{{ segment.name }}</mat-option>
-                  }
-                </mat-select>
-
-                <button mat-raised-button (click)="importSubscribers()">
-                  <mat-icon>upload</mat-icon>
-                  Importer
-                </button>
+                <!-- Importer masqué : non fonctionnel -->
               </div>
 
               <!-- Liste des abonnés -->
@@ -475,52 +467,34 @@ interface EmailStats {
                         
                         <div class="subscriber-stats">
                           <div class="stat-item">
-                            <span class="label">Emails reçus:</span>
-                            <span class="value">{{ subscriber.totalEmails }}</span>
+                            <span class="label">Commandes passées:</span>
+                            <span class="value">{{ subscriber.ordersCount }}</span>
                           </div>
                           <div class="stat-item">
-                            <span class="label">Taux d'ouverture:</span>
-                            <span class="value">{{ subscriber.openRate }}%</span>
-                          </div>
-                          <div class="stat-item">
-                            <span class="label">Taux de clic:</span>
-                            <span class="value">{{ subscriber.clickRate }}%</span>
+                            <span class="label">Source:</span>
+                            <span class="value">Client de la boutique</span>
                           </div>
                         </div>
 
-                        <div class="subscriber-actions">
-                          <button mat-raised-button (click)="viewSubscriberDetails(subscriber)">
-                            <mat-icon>visibility</mat-icon>
-                            Détails
-                          </button>
-                          <button mat-icon-button [matMenuTriggerFor]="subscriberMenu">
-                            <mat-icon>more_vert</mat-icon>
-                          </button>
-                          
-                          <mat-menu #subscriberMenu="matMenu">
-                            <button mat-menu-item (click)="editSubscriber(subscriber)">
-                              <mat-icon>edit</mat-icon>
-                              Modifier
-                            </button>
-                            <button mat-menu-item (click)="viewSubscriberHistory(subscriber)">
-                              <mat-icon>history</mat-icon>
-                              Historique
-                            </button>
-                            <button mat-menu-item (click)="removeSubscriber(subscriber)">
-                              <mat-icon>person_remove</mat-icon>
-                              Supprimer
-                            </button>
-                          </mat-menu>
-                        </div>
+                        <!-- Actions abonné masquées : non fonctionnelles -->
                       </div>
                     </mat-card-content>
                   </mat-card>
+                } @empty {
+                  <div class="empty-state">
+                    <div class="empty-icon">
+                      <mat-icon>group</mat-icon>
+                    </div>
+                    <h3>Aucun abonné pour le moment</h3>
+                    <p>Vos clients apparaîtront ici automatiquement dès leur première commande.</p>
+                  </div>
                 }
               </div>
             </div>
           </mat-tab>
 
-          <!-- Onglet Segments -->
+          <!-- Onglet Segments masqué : données factices, non fonctionnel -->
+          @if (false) {
           <mat-tab label="Segments">
             <div class="tab-content">
               <div class="segments-header">
@@ -595,6 +569,7 @@ interface EmailStats {
               </div>
             </div>
           </mat-tab>
+          }
         </mat-tab-group>
       </div>
     </div>
@@ -658,6 +633,10 @@ interface EmailStats {
       box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
     }
 
+    .kpi-clickable {
+      cursor: pointer;
+    }
+
     .kpi-header {
       display: flex;
       align-items: center;
@@ -714,12 +693,52 @@ interface EmailStats {
       padding: 1.5rem 0;
     }
 
+    .email-tabs ::ng-deep .mat-mdc-tab {
+      min-width: 160px;
+      font-weight: 600;
+    }
+
+    .email-tabs ::ng-deep .mdc-tab--active .mdc-tab__text-label {
+      color: #8b2e2e !important;
+    }
+
+    .email-tabs ::ng-deep .mdc-tab-indicator__content--underline {
+      border-color: #8b2e2e !important;
+    }
+
     .campaigns-filters,
     .subscribers-filters {
       display: flex;
       gap: 1rem;
       margin-bottom: 2rem;
       flex-wrap: wrap;
+    }
+
+    .filters-bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 1rem 1.25rem 0.4rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .filters-bar .search-field {
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .filters-bar .search-field mat-icon[matPrefix] {
+      color: #8b2e2e;
+      margin-right: 0.4rem;
+    }
+
+    .filters-bar .filter-field {
+      width: 210px;
     }
 
     .search-field {
@@ -734,6 +753,49 @@ interface EmailStats {
       display: flex;
       flex-direction: column;
       gap: 1.5rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: #fff;
+      border-radius: 16px;
+      border: 2px dashed #e5e7eb;
+    }
+
+    .empty-state .empty-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 1.25rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fdf2f2, #fae8e8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state .empty-icon mat-icon {
+      font-size: 2.2rem;
+      width: 2.2rem;
+      height: 2.2rem;
+      color: #8B2E2E;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 0.5rem 0;
+      color: #1f2937;
+      font-size: 1.25rem;
+    }
+
+    .empty-state p {
+      margin: 0 0 1.5rem 0;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+
+    .empty-state .empty-cta {
+      background: #8B2E2E !important;
+      color: #fff !important;
     }
 
     .campaign-card,
@@ -1085,6 +1147,7 @@ interface EmailStats {
 export class VendorEmailMarketingComponent implements OnInit {
   searchQuery: string = '';
   subscriberSearchQuery: string = '';
+  selectedTabIndex: number = 0;
   selectedStatus: string = 'all';
   selectedType: string = 'all';
   selectedSubscriberStatus: string = 'all';
@@ -1213,6 +1276,7 @@ export class VendorEmailMarketingComponent implements OnInit {
             subscribedAt: new Date(subscriber.subscribed_at || subscriber.subscribedAt),
             lastActivity: new Date(subscriber.last_activity || subscriber.lastActivity || Date.now()),
             totalEmails: subscriber.total_emails || subscriber.totalEmails || 0,
+            ordersCount: subscriber.orders_count || 0,
             openRate: subscriber.open_rate || subscriber.openRate || 0,
             clickRate: subscriber.click_rate || subscriber.clickRate || 0
           }));
@@ -1317,55 +1381,127 @@ export class VendorEmailMarketingComponent implements OnInit {
 
   createCampaign(): void {
     const dialogRef = this.dialog.open(CampaignConfigDialogComponent, {
-      width: '900px',
+      width: '640px',
+      maxHeight: '90vh',
+      panelClass: 'promotion-dialog-panel',
       data: {}
     });
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        const campaign: EmailCampaign = {
-          id: Date.now().toString(),
-          name: result.name,
-          subject: result.subject,
-          type: result.type,
-          status: result.sendOption === 'now' ? 'sending' : result.sendOption === 'scheduled' ? 'scheduled' : 'draft',
-          template: result.template,
-          content: result.content,
-          recipientCount: result.totalRecipients,
-          sentCount: 0,
-          openRate: 0,
-          clickRate: 0,
-          unsubscribeRate: 0,
-          createdAt: new Date(),
-          scheduledAt: result.scheduledDate,
-          segments: result.segments,
-          tags: result.tags
-        };
-
-        this.emailCampaigns.unshift(campaign);
-        this.snackBar.open('Campagne créée', 'Fermer', { duration: 3000 });
+        const payload = this.buildCampaignPayload(result);
+        this.vendorService.createEmailCampaign(payload).subscribe({
+          next: (response: any) => {
+            const created = (response.data || response).campaign;
+            if (result.sendOption === 'now' && created?.id) {
+              this.sendCampaignById(created.id, created.name);
+            } else {
+              this.snackBar.open(`Campagne "${result.name}" créée`, 'Fermer', { duration: 3000 });
+              this.loadEmailCampaigns();
+            }
+          },
+          error: () => {
+            this.snackBar.open('Erreur lors de la création de la campagne', 'Fermer', { duration: 3000 });
+          }
+        });
       }
     });
   }
 
-  editCampaign(campaign: EmailCampaign): void {    // Logique pour modifier la campagne
+  private buildCampaignPayload(result: any): any {
+    let scheduledAt: string | null = null;
+    if (result.sendOption === 'scheduled' && result.scheduledDate) {
+      const date = new Date(result.scheduledDate);
+      const [hours, minutes] = (result.scheduledTime || '09:00').split(':');
+      date.setHours(parseInt(hours, 10), parseInt(minutes, 10), 0, 0);
+      scheduledAt = date.toISOString();
+    }
+    return {
+      name: result.name,
+      subject: result.subject,
+      content: result.content,
+      type: result.type,
+      scheduled_at: scheduledAt
+    };
   }
 
-  previewCampaign(campaign: EmailCampaign): void {    // Logique pour l'aperçu
+  private sendCampaignById(id: string, name: string): void {
+    this.vendorService.sendEmailCampaign(id).subscribe({
+      next: (response: any) => {
+        const data = response.data || response;
+        const count = data.recipients_count ?? 0;
+        this.snackBar.open(
+          count > 0
+            ? `Campagne "${name}" envoyée à ${count} destinataire(s)`
+            : `Campagne "${name}" traitée : aucun destinataire trouvé`,
+          'Fermer',
+          { duration: 4000 }
+        );
+        this.loadEmailCampaigns();
+      },
+      error: () => {
+        this.snackBar.open('Erreur lors de l\'envoi de la campagne', 'Fermer', { duration: 3000 });
+        this.loadEmailCampaigns();
+      }
+    });
+  }
+
+  editCampaign(campaign: EmailCampaign): void {
+    const dialogRef = this.dialog.open(CampaignConfigDialogComponent, {
+      width: '640px',
+      maxHeight: '90vh',
+      panelClass: 'promotion-dialog-panel',
+      data: { campaign }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        const payload = this.buildCampaignPayload(result);
+        this.vendorService.updateEmailCampaign(campaign.id, payload).subscribe({
+          next: () => {
+            this.snackBar.open(`Campagne "${result.name}" modifiée`, 'Fermer', { duration: 3000 });
+            this.loadEmailCampaigns();
+          },
+          error: () => {
+            this.snackBar.open('Erreur lors de la modification', 'Fermer', { duration: 3000 });
+          }
+        });
+      }
+    });
   }
 
   sendNow(campaign: EmailCampaign): void {
-    campaign.status = 'sending';
-    this.snackBar.open('Campagne en cours d\'envoi', 'Fermer', { duration: 3000 });
+    this.sendCampaignById(campaign.id, campaign.name);
   }
 
-  viewCampaignStats(campaign: EmailCampaign): void {    // Logique pour afficher les statistiques
+  duplicateCampaign(campaign: EmailCampaign): void {
+    this.vendorService.createEmailCampaign({
+      name: `${campaign.name} (Copie)`,
+      subject: campaign.subject,
+      content: campaign.content,
+      type: campaign.type,
+      scheduled_at: null
+    }).subscribe({
+      next: () => {
+        this.snackBar.open(`Campagne "${campaign.name}" dupliquée en brouillon`, 'Fermer', { duration: 3000 });
+        this.loadEmailCampaigns();
+      },
+      error: () => {
+        this.snackBar.open('Erreur lors de la duplication', 'Fermer', { duration: 3000 });
+      }
+    });
   }
 
-  duplicateCampaign(campaign: EmailCampaign): void {    // Logique pour dupliquer la campagne
-  }
-
-  deleteCampaign(campaign: EmailCampaign): void {    // Logique pour supprimer la campagne
+  deleteCampaign(campaign: EmailCampaign): void {
+    this.vendorService.deleteEmailCampaign(campaign.id).subscribe({
+      next: () => {
+        this.snackBar.open(`Campagne "${campaign.name}" supprimée`, 'Fermer', { duration: 3000 });
+        this.loadEmailCampaigns();
+      },
+      error: () => {
+        this.snackBar.open('Erreur lors de la suppression', 'Fermer', { duration: 3000 });
+      }
+    });
   }
 
   createTemplate(): void {

@@ -87,12 +87,11 @@ const routes: Routes = [
         path: 'shipping',
         loadComponent: () => import('./pages/shipping/vendor-shipping.component').then(m => m.VendorShippingComponent)
       },
-      {
-        path: 'loyalty',
-        loadComponent: () => import('./pages/loyalty/vendor-loyalty.component').then(m => m.VendorLoyaltyComponent)
-        // canActivate: [SubscriptionGuard], // 💎 Fonctionnalité premium - Temporairement désactivé
-        // data: { requiredFeature: 'loyalty_program' }
-      },
+      // Fidélité masquée : fonctionnalité non opérationnelle (données factices)
+      // {
+      //   path: 'loyalty',
+      //   loadComponent: () => import('./pages/loyalty/vendor-loyalty.component').then(m => m.VendorLoyaltyComponent)
+      // },
       {
         path: 'email-marketing',
         loadComponent: () => import('./pages/email-marketing/vendor-email-marketing.component').then(m => m.VendorEmailMarketingComponent)

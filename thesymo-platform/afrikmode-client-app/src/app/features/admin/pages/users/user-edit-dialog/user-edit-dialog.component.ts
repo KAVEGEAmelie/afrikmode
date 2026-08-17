@@ -30,10 +30,15 @@ export interface UserEditDialogData {
   ],
   template: `
     <div class="user-edit-dialog">
-      <div class="dialog-header">
-        <mat-icon class="header-icon">edit</mat-icon>
-        <h2 mat-dialog-title>Modifier l'utilisateur</h2>
-        <button mat-icon-button (click)="onClose()" class="close-btn">
+      <div class="dialog-hero">
+        <div class="hero-icon">
+          <mat-icon>edit</mat-icon>
+        </div>
+        <div class="hero-text">
+          <h2 mat-dialog-title>Modifier l'utilisateur</h2>
+          <p class="hero-subtitle">Modifiez les informations et les accès de ce compte</p>
+        </div>
+        <button mat-icon-button (click)="onClose()" class="hero-close" aria-label="Fermer">
           <mat-icon>close</mat-icon>
         </button>
       </div>
@@ -43,7 +48,10 @@ export interface UserEditDialogData {
 
           <!-- Informations personnelles -->
           <div class="form-section">
-            <h3>Informations personnelles</h3>
+            <div class="section-header">
+              <mat-icon>badge</mat-icon>
+              <span>Informations personnelles</span>
+            </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="form-field">
@@ -86,7 +94,10 @@ export interface UserEditDialogData {
 
           <!-- Permissions et statut -->
           <div class="form-section">
-            <h3>Permissions et statut</h3>
+            <div class="section-header">
+              <mat-icon>admin_panel_settings</mat-icon>
+              <span>Permissions et statut</span>
+            </div>
 
             <div class="form-row">
               <mat-form-field appearance="outline" class="form-field">
@@ -127,7 +138,10 @@ export interface UserEditDialogData {
 
           <!-- Notes administrateur -->
           <div class="form-section">
-            <h3>Notes administrateur</h3>
+            <div class="section-header">
+              <mat-icon>sticky_note_2</mat-icon>
+              <span>Notes administrateur</span>
+            </div>
 
             <mat-form-field appearance="outline" class="full-width">
               <mat-label>Notes (optionnel)</mat-label>
@@ -148,7 +162,7 @@ export interface UserEditDialogData {
         </button>
         <button mat-raised-button color="primary" (click)="onSave()" [disabled]="!userForm.valid">
           <mat-icon>save</mat-icon>
-          Enregistrer
+          Enregistrer les modifications
         </button>
       </mat-dialog-actions>
     </div>
@@ -159,41 +173,65 @@ export interface UserEditDialogData {
       max-width: 800px;
     }
 
-    .dialog-header {
+    .dialog-hero {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid #e0e0e0;
-      position: relative;
+      gap: 16px;
+      padding: 24px 28px;
+      margin: -24px -24px 24px;
+      background: linear-gradient(120deg, #8B2E2E 0%, #A63A2B 60%, #D9744F 100%);
+      color: #fff;
 
-      .header-icon {
-        color: #1976d2;
-        font-size: 28px;
-        width: 28px;
-        height: 28px;
+      .hero-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.18);
+        flex-shrink: 0;
+
+        mat-icon {
+          font-size: 28px;
+          width: 28px;
+          height: 28px;
+          color: #fff;
+        }
       }
 
-      h2 {
-        margin: 0;
+      .hero-text {
         flex: 1;
-        font-size: 22px;
-        font-weight: 600;
-        color: #333;
+        min-width: 0;
+
+        h2 {
+          margin: 0;
+          padding: 0;
+          font-size: 21px;
+          font-weight: 700;
+          color: #fff;
+          letter-spacing: 0.2px;
+
+          &::before { display: none; }
+        }
+
+        .hero-subtitle {
+          margin: 4px 0 0;
+          font-size: 13.5px;
+          color: rgba(255, 255, 255, 0.85);
+        }
       }
 
-      .close-btn {
-        position: absolute;
-        top: -8px;
-        right: -8px;
+      .hero-close {
+        color: rgba(255, 255, 255, 0.9);
+        flex-shrink: 0;
       }
     }
 
     .dialog-content {
-      max-height: 70vh;
+      max-height: 65vh;
       overflow-y: auto;
-      padding: 0;
+      padding: 0 4px;
     }
 
     .user-form {
@@ -203,13 +241,28 @@ export interface UserEditDialogData {
     }
 
     .form-section {
-      h3 {
-        margin: 0 0 16px 0;
-        font-size: 16px;
-        font-weight: 600;
-        color: #555;
-        padding-bottom: 8px;
-        border-bottom: 2px solid #e0e0e0;
+      .section-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #F3E6DD;
+
+        mat-icon {
+          font-size: 20px;
+          width: 20px;
+          height: 20px;
+          color: #D9744F;
+        }
+
+        span {
+          font-size: 14px;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.8px;
+          color: #8B2E2E;
+        }
       }
     }
 
@@ -241,10 +294,10 @@ export interface UserEditDialogData {
     mat-dialog-actions {
       padding: 16px 0 0 0;
       margin: 0;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid #F3E6DD;
 
       button {
-        margin-left: 8px;
+        margin-left: 10px;
         min-width: 120px;
       }
     }

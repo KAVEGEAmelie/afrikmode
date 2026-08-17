@@ -6,7 +6,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTableModule } from '@angular/material/table';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { AdminDashboardService } from '../../../core/services/admin-dashboard.service';
+import { ToastService } from '../../../../../core/services/toast.service';
+import { StoreReasonDialogComponent, StoreReasonDialogData } from '../../stores/store-reason-dialog/store-reason-dialog.component';
+import { PayoutDetailsDialogComponent } from './payout-details-dialog.component';
+import { PayoutConfirmDialogComponent, PayoutConfirmData } from './payout-confirm-dialog.component';
 
 interface CommissionData {
   totalCommissions: number;
@@ -22,6 +27,8 @@ interface PendingPayout {
   vendorName: string;
   vendorEmail: string;
   amount: number;
+  netAmount: number;
+  fee: number;
   requestedAt: string;
   status: string;
   method: string;
@@ -38,7 +45,8 @@ interface PendingPayout {
     MatButtonModule,
     MatTableModule,
     MatChipsModule,
-    MatTooltipModule
+    MatTooltipModule,
+    MatDialogModule
   ],
   template: `
     <div class="admin-commissions">
@@ -47,9 +55,9 @@ interface PendingPayout {
         <div class="header-content">
           <h1>
             <mat-icon>account_balance</mat-icon>
-            Commissions & Paiements Vendeurs
+            Versements Vendeurs
           </h1>
-          <p>Gérez les commissions de la plateforme et approuvez les demandes de paiement</p>
+          <p>Approuvez ou rejetez les demandes de retrait des vendeurs</p>
         </div>
       </div>
 
@@ -160,11 +168,15 @@ interface PendingPayout {
                       </td>
                       <td>
                         <div class="amount">{{ payout.amount | number:'1.0-0' }} FCFA</div>
+                        <div class="net-amount">Net : {{ payout.netAmount | number:'1.0-0' }} FCFA</div>
                       </td>
                       <td>
                         <div class="method">
                           <mat-icon>{{ getPaymentMethodIcon(payout.method) }}</mat-icon>
-                          {{ payout.method }}
+                          <div>
+                            <div>{{ payout.method }}</div>
+                            <div class="account-details">{{ payout.accountDetails }}</div>
+                          </div>
                         </div>
                       </td>
                       <td>{{ payout.requestedAt | date:'dd/MM/yyyy HH:mm' }}</td>
@@ -515,6 +527,16 @@ interface PendingPayout {
                 font-size: 15px;
               }
 
+              .net-amount {
+                font-size: 11px;
+                color: #999;
+              }
+
+              .account-details {
+                font-size: 11px;
+                color: #999;
+              }
+
               .method {
                 display: flex;
                 align-items: center;
@@ -632,7 +654,11 @@ export class AdminCommissionsComponent implements OnInit {
 
   pendingPayouts: PendingPayout[] = [];
 
-  constructor(private adminDashboardService: AdminDashboardService) {}
+  constructor(
+    private adminDashboardService: AdminDashboardService,
+    private toastService: ToastService,
+    private dialog: MatDialog
+  ) {}
 
   ngOnInit(): void {
     this.loadCommissionsData();
@@ -641,7 +667,8 @@ export class AdminCommissionsComponent implements OnInit {
 
   loadCommissionsData(): void {
     this.adminDashboardService.getCommissionsData('30d').subscribe({
-      next: (data: any) => {
+      next: (response: any) => {
+        const data = response?.data || response || {};
         this.commissionData = {
           totalCommissions: data.total_commissions || 0,
           monthlyCommissions: data.monthly_commissions || 0,
@@ -661,15 +688,17 @@ export class AdminCommissionsComponent implements OnInit {
     this.isLoading = true;
     this.adminDashboardService.getPendingPayouts().subscribe({
       next: (response: any) => {
-        this.pendingPayouts = (response.data || response.payouts || []).map((p: any) => ({
+        this.pendingPayouts = (response?.data || response?.payouts || []).map((p: any) => ({
           id: p.id,
-          vendorName: p.vendor_name || p.vendorName,
-          vendorEmail: p.vendor_email || p.vendorEmail,
-          amount: p.amount,
-          requestedAt: p.requested_at || p.requestedAt || p.created_at,
+          vendorName: p.vendor?.businessName || p.vendor?.name || p.vendor_name || 'Vendeur',
+          vendorEmail: p.vendor?.email || p.vendor_email || '',
+          amount: p.amount || 0,
+          netAmount: p.netAmount ?? p.net_amount ?? p.amount ?? 0,
+          fee: p.fee || 0,
+          requestedAt: p.requestedAt || p.requested_at || p.createdAt || p.created_at,
           status: p.status,
-          method: p.method || p.payment_method,
-          accountDetails: p.account_details || p.accountDetails
+          method: this.formatMethod(p.paymentMethod || p.payment_method, p.paymentDetails || p.payment_details),
+          accountDetails: this.formatAccountDetails(p.paymentDetails || p.payment_details)
         }));
         this.isLoading = false;
       },
@@ -678,6 +707,32 @@ export class AdminCommissionsComponent implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  private formatMethod(method: string, details: any): string {
+    const operators: { [key: string]: string } = {
+      'tmoney': 'TMoney',
+      'flooz': 'Flooz',
+      'orange_money': 'Orange Money',
+      'mtn_momo': 'MTN Money'
+    };
+    if (method === 'mobile_money') {
+      const key = (details?.mobile_operator || '').toLowerCase().replace(/\s+/g, '_');
+      return operators[key] || details?.mobile_operator || 'Mobile Money';
+    }
+    if (method === 'bank_account') return 'Virement bancaire';
+    if (method === 'paypal') return 'PayPal';
+    return method || 'Inconnu';
+  }
+
+  private formatAccountDetails(details: any): string {
+    if (!details) return '';
+    if (details.mobile_number) return details.mobile_number;
+    if (details.account_number) {
+      return `${details.bank_name ? details.bank_name + ' — ' : ''}${details.account_number}`;
+    }
+    if (details.paypal_email) return details.paypal_email;
+    return '';
   }
 
   getPaymentMethodIcon(method: string): string {
@@ -704,39 +759,88 @@ export class AdminCommissionsComponent implements OnInit {
   }
 
   viewDetails(payout: PendingPayout): void {
-    alert(`Détails du paiement:\n\nVendeur: ${payout.vendorName}\nMontant: ${payout.amount.toLocaleString('fr-FR')} FCFA\nMéthode: ${payout.method}\nCompte: ${payout.accountDetails}`);
+    this.dialog.open(PayoutDetailsDialogComponent, {
+      width: '480px',
+      data: payout
+    });
   }
 
   approvePayout(payout: PendingPayout): void {
-    if (confirm(`Approuver le paiement de ${payout.amount.toLocaleString('fr-FR')} FCFA pour ${payout.vendorName} ?`)) {
-      this.adminDashboardService.approvePayout(payout.id).subscribe({
-        next: () => {
-          alert('✅ Paiement approuvé avec succès !');
-          this.loadPendingPayouts();
-          this.loadCommissionsData();
-        },
-        error: (error: any) => {
-          console.error('Erreur approbation paiement:', error);
-          alert('❌ Erreur lors de l\'approbation du paiement');
+    const data: PayoutConfirmData = {
+      mode: 'approve',
+      vendorName: payout.vendorName,
+      vendorEmail: payout.vendorEmail,
+      amount: payout.amount,
+      fee: payout.fee,
+      netAmount: payout.netAmount,
+      method: payout.method,
+      accountDetails: payout.accountDetails
+    };
+    this.dialog.open(PayoutConfirmDialogComponent, { data, autoFocus: false }).afterClosed().subscribe(confirmed => {
+      if (confirmed) {
+        this.doApprove(payout, false);
+      }
+    });
+  }
+
+  private doApprove(payout: PendingPayout, manual: boolean): void {
+    this.adminDashboardService.approvePayout(payout.id, manual).subscribe({
+      next: (res: any) => {
+        this.toastService.success(res?.message || `Versement de ${payout.netAmount.toLocaleString('fr-FR')} FCFA approuvé pour ${payout.vendorName}`);
+        this.loadPendingPayouts();
+        this.loadCommissionsData();
+      },
+      error: (error: any) => {
+        console.error('Erreur approbation paiement:', error);
+        if (error?.error?.fedapay_failed) {
+          const data: PayoutConfirmData = {
+            mode: 'manual',
+            vendorName: payout.vendorName,
+            vendorEmail: payout.vendorEmail,
+            amount: payout.amount,
+            fee: payout.fee,
+            netAmount: payout.netAmount,
+            method: payout.method,
+            accountDetails: payout.accountDetails,
+            errorMessage: error.error.message
+          };
+          this.dialog.open(PayoutConfirmDialogComponent, { data, autoFocus: false }).afterClosed().subscribe(confirmed => {
+            if (confirmed) {
+              this.doApprove(payout, true);
+            }
+          });
+        } else {
+          this.toastService.error(error?.error?.message || 'Erreur lors de l\'approbation du versement');
         }
-      });
-    }
+      }
+    });
   }
 
   rejectPayout(payout: PendingPayout): void {
-    const reason = prompt('Raison du rejet :');
-    if (reason) {
-      this.adminDashboardService.rejectPayout(payout.id, reason).subscribe({
-        next: () => {
-          alert('✅ Paiement rejeté');
-          this.loadPendingPayouts();
-          this.loadCommissionsData();
-        },
-        error: (error: any) => {
-          console.error('Erreur rejet paiement:', error);
-          alert('❌ Erreur lors du rejet du paiement');
-        }
-      });
-    }
+    const data: StoreReasonDialogData = {
+      title: 'Rejeter la demande',
+      message: `Rejeter la demande de retrait de ${payout.amount.toLocaleString('fr-FR')} FCFA de ${payout.vendorName} ? Le vendeur sera notifié avec la raison.`,
+      placeholder: 'Raison du rejet',
+      confirmText: 'Rejeter',
+      cancelText: 'Annuler',
+      type: 'danger',
+      icon: 'block',
+      required: true
+    };
+    this.dialog.open(StoreReasonDialogComponent, { width: '520px', data }).afterClosed().subscribe((reason: string | undefined) => {
+      if (reason && reason.trim()) {
+        this.adminDashboardService.rejectPayout(payout.id, reason.trim()).subscribe({
+          next: () => {
+            this.toastService.success('Demande de versement rejetée');
+            this.loadPendingPayouts();
+            this.loadCommissionsData();
+          },
+          error: (error: any) => {
+            console.error('Erreur rejet paiement:', error);
+            this.toastService.error(error?.error?.message || 'Erreur lors du rejet de la demande');
+          }
+        });
+      }
+    });
   }
 }

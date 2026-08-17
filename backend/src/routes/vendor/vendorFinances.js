@@ -53,6 +53,17 @@ router.post('/payouts/request', vendorFinanceController.requestPayout);
 
 /**
  * @swagger
+ * /api/vendor/finances/payouts/{id}/cancel:
+ *   post:
+ *     tags: [Vendor Finances]
+ *     summary: Cancel a pending payout request
+ *     security:
+ *       - bearerAuth: []
+ */
+router.post('/payouts/:id/cancel', vendorFinanceController.cancelPayout);
+
+/**
+ * @swagger
  * /api/vendor/finances/transactions:
  *   get:
  *     tags: [Vendor Finances]

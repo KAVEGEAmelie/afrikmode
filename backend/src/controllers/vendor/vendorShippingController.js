@@ -2,6 +2,22 @@ const db = require('../../config/database');
 const { successResponse } = require('../../utils/responseHandler');
 const { AppError } = require('../../utils/AppError');
 
+const parseRegions = (regions) => {
+  if (Array.isArray(regions)) return regions;
+  try { return JSON.parse(regions || '[]'); } catch { return []; }
+};
+
+// Zone + son tarif principal -> format attendu par le frontend
+const formatZone = (zone, rate) => ({
+  id: zone.id,
+  name: zone.name,
+  regions: parseRegions(zone.regions),
+  deliveryTime: rate?.estimated_days_min ?? 0,
+  cost: rate ? parseFloat(rate.base_price) || 0 : 0,
+  freeShippingThreshold: rate?.free_shipping_threshold ? parseFloat(rate.free_shipping_threshold) : 0,
+  isActive: zone.is_active !== false
+});
+
 /**
  * @desc    Get shipping zones
  * @route   GET /api/vendor/shipping/zones
@@ -16,23 +32,17 @@ exports.getShippingZones = async (req, res, next) => {
       .select('*')
       .orderBy('created_at', 'desc');
 
-    // Get rates for each zone
-    const zonesWithRates = await Promise.all(
+    const formatted = await Promise.all(
       zones.map(async (zone) => {
-        const rates = await db('shipping_rates')
+        const rate = await db('shipping_rates')
           .where('zone_id', zone.id)
-          .select('*')
-          .orderBy('min_weight', 'asc');
-
-        return {
-          ...zone,
-          countries: JSON.parse(zone.countries || '[]'),
-          rates
-        };
+          .orderBy('sort_order', 'asc')
+          .first();
+        return formatZone(zone, rate);
       })
     );
 
-    successResponse(res, { zones: zonesWithRates }, 'Shipping zones retrieved successfully');
+    successResponse(res, { zones: formatted }, 'Shipping zones retrieved successfully');
   } catch (error) {
     next(error);
   }
@@ -46,18 +56,34 @@ exports.getShippingZones = async (req, res, next) => {
 exports.createShippingZone = async (req, res, next) => {
   try {
     const vendorId = req.user.vendorId || req.user.id;
-    const { name, countries, is_active } = req.body;
+    const { name, regions, deliveryTime, cost, freeShippingThreshold, isActive } = req.body;
 
-    const [zoneId] = await db('shipping_zones').insert({
-      vendor_id: vendorId,
-      name,
-      countries: JSON.stringify(countries),
-      is_active: is_active !== undefined ? is_active : true,
-      created_at: db.fn.now()
-    });
+    if (!name || !Array.isArray(regions) || regions.length === 0) {
+      throw new AppError('Le nom et au moins une région sont requis', 400);
+    }
 
-    const zone = await db('shipping_zones').where('id', zoneId).first();
-    successResponse(res, { zone: { ...zone, countries: JSON.parse(zone.countries) } }, 'Shipping zone created successfully', 201);
+    const [zone] = await db('shipping_zones')
+      .insert({
+        vendor_id: vendorId,
+        name,
+        regions: JSON.stringify(regions),
+        zone_type: 'city',
+        is_active: isActive !== undefined ? isActive : true
+      })
+      .returning('*');
+
+    const [rate] = await db('shipping_rates')
+      .insert({
+        zone_id: zone.id,
+        name: 'Tarif standard',
+        base_price: cost || 0,
+        free_shipping_threshold: freeShippingThreshold || null,
+        estimated_days_min: deliveryTime || 1,
+        estimated_days_max: deliveryTime || 1
+      })
+      .returning('*');
+
+    successResponse(res, { zone: formatZone(zone, rate) }, 'Shipping zone created successfully', 201);
   } catch (error) {
     next(error);
   }
@@ -72,7 +98,7 @@ exports.updateShippingZone = async (req, res, next) => {
   try {
     const vendorId = req.user.vendorId || req.user.id;
     const { id } = req.params;
-    const { name, countries, is_active } = req.body;
+    const { name, regions, deliveryTime, cost, freeShippingThreshold, isActive } = req.body;
 
     const zone = await db('shipping_zones')
       .where('id', id)
@@ -81,17 +107,36 @@ exports.updateShippingZone = async (req, res, next) => {
 
     if (!zone) throw new AppError('Shipping zone not found', 404);
 
-    await db('shipping_zones')
-      .where('id', id)
-      .update({
-        name,
-        countries: JSON.stringify(countries),
-        is_active,
-        updated_at: db.fn.now()
-      });
+    const zoneUpdate = { updated_at: db.fn.now() };
+    if (name !== undefined) zoneUpdate.name = name;
+    if (regions !== undefined) zoneUpdate.regions = JSON.stringify(regions);
+    if (isActive !== undefined) zoneUpdate.is_active = isActive;
+    await db('shipping_zones').where('id', id).update(zoneUpdate);
+
+    if (deliveryTime !== undefined || cost !== undefined || freeShippingThreshold !== undefined) {
+      const existingRate = await db('shipping_rates')
+        .where('zone_id', id)
+        .orderBy('sort_order', 'asc')
+        .first();
+
+      const rateData = {};
+      if (cost !== undefined) rateData.base_price = cost || 0;
+      if (freeShippingThreshold !== undefined) rateData.free_shipping_threshold = freeShippingThreshold || null;
+      if (deliveryTime !== undefined) {
+        rateData.estimated_days_min = deliveryTime || 1;
+        rateData.estimated_days_max = deliveryTime || 1;
+      }
+
+      if (existingRate) {
+        await db('shipping_rates').where('id', existingRate.id).update({ ...rateData, updated_at: db.fn.now() });
+      } else {
+        await db('shipping_rates').insert({ zone_id: id, name: 'Tarif standard', ...rateData });
+      }
+    }
 
     const updated = await db('shipping_zones').where('id', id).first();
-    successResponse(res, { zone: { ...updated, countries: JSON.parse(updated.countries) } }, 'Shipping zone updated successfully');
+    const rate = await db('shipping_rates').where('zone_id', id).orderBy('sort_order', 'asc').first();
+    successResponse(res, { zone: formatZone(updated, rate) }, 'Shipping zone updated successfully');
   } catch (error) {
     next(error);
   }

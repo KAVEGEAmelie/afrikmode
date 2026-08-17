@@ -8,7 +8,7 @@
       </div>
       
       <!-- Progress Bar -->
-      <div class="progress-bar-container">
+      <div class="progress-bar-container" *ngIf="!showRulesScreen">
         <div class="progress-bar">
           <div class="progress-fill" [style.width.%]="(currentStep / totalSteps) * 100"></div>
         </div>
@@ -16,8 +16,79 @@
       </div>
     </div>
 
+    <!-- Écran des règles : lecture obligatoire avant la candidature -->
+    <div class="form-card rules-card" *ngIf="showRulesScreen">
+      <h2 class="step-heading">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+        </svg>
+        Avant de déposer votre candidature, prenez le temps de lire ceci
+      </h2>
+
+      <p class="rules-intro">
+        Devenir vendeur sur AfrikMode, c'est rejoindre une communauté de créateurs avec des règles claires
+        et transparentes. Merci de lire attentivement les points suivants : en soumettant votre candidature,
+        vous vous engagez à les respecter.
+      </p>
+
+      <div class="rules-section">
+        <h3>💰 La rémunération</h3>
+        <ul>
+          <li>Sur chaque vente, vous recevez <strong>90 % du montant</strong> ; AfrikMode conserve une commission de <strong>10 %</strong> pour faire fonctionner la plateforme.</li>
+          <li>L'argent de vos ventes récentes reste en <strong>solde en attente pendant 7 jours</strong>, le temps de s'assurer que la livraison se passe bien.</li>
+          <li>Passé ce délai, il devient <strong>solde disponible</strong> : vous pouvez demander un retrait à tout moment par <strong>Mobile Money ou virement bancaire</strong>.</li>
+        </ul>
+      </div>
+
+      <div class="rules-section">
+        <h3>📦 Vos engagements de vendeur</h3>
+        <ul>
+          <li>Publier des produits conformes à vos photos et descriptions, avec des stocks à jour.</li>
+          <li>Traiter vos commandes rapidement : préparation, expédition avec numéro de suivi, jusqu'à la livraison.</li>
+          <li>Répondre aux messages et aux avis de vos clients dans un délai raisonnable.</li>
+          <li>Respecter votre politique de retour et gérer les litiges de bonne foi.</li>
+        </ul>
+      </div>
+
+      <div class="rules-section">
+        <h3>📋 Le processus de validation</h3>
+        <ul>
+          <li>Préparez vos documents : pièce d'identité, preuve d'adresse, et certificat d'entreprise si vous en avez un.</li>
+          <li>Votre dossier sera examiné par notre équipe sous <strong>24 à 48 heures</strong>.</li>
+          <li>Vous recevrez un <strong>email</strong> dès que votre boutique sera approuvée — ou, en cas de refus, la raison précise pour corriger et retenter.</li>
+          <li>Le non-respect répété des règles peut entraîner la suspension de la boutique.</li>
+        </ul>
+      </div>
+
+      <div class="terms-section">
+        <label class="checkbox-label">
+          <input
+            type="checkbox"
+            [(ngModel)]="rulesReadConfirmed"
+            name="rulesReadConfirmed">
+          <span>
+            J'ai lu et compris les règles de la plateforme, notamment la commission de 10 % et le délai
+            de 7 jours avant la mise à disposition de mes revenus.
+          </span>
+        </label>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="startApplication()"
+          [disabled]="!rulesReadConfirmed">
+          Commencer ma candidature
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
     <!-- Steps Navigation -->
-    <div class="steps-navigation">
+    <div class="steps-navigation" *ngIf="!showRulesScreen">
       <div *ngFor="let step of steps; let i = index" 
            class="step-item"
            [class.active]="currentStep === i + 1"
@@ -36,7 +107,7 @@
     </div>
 
     <!-- Form Card -->
-    <div class="form-card">
+    <div class="form-card" *ngIf="!showRulesScreen">
       <form (ngSubmit)="onSubmit()" #vendorForm="ngForm" novalidate>
         
         <!-- STEP 1: Informations Boutique -->

@@ -5,6 +5,7 @@ import { CommonModule, NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { OrderService } from '../../../../core/services/order.service';
 import { PaymentService } from '../../../../core/services/payment.service';
+import { ToastService } from '../../../../core/services/toast.service';
 import { Order } from '../../../../core/models/order.model';
 
 @Component({
@@ -33,12 +34,19 @@ export class OrdersListComponent implements OnInit {
   totalItems = 0;
   continuingPaymentOrderId: string | null = null;
 
+  // Modale de suppression
+  showDeleteModal = false;
+  orderToDelete: { id: string; number: string } | null = null;
+  isDeleting = false;
+
   // Status options
   statusOptions = [
     { value: 'all', label: 'Toutes les commandes', icon: 'fa-list', color: '#6c757d' },
     { value: 'pending', label: 'En attente', icon: 'fa-clock', color: '#ffc107' },
     { value: 'processing', label: 'En préparation', icon: 'fa-box-open', color: '#17a2b8' },
     { value: 'shipped', label: 'Expédiée', icon: 'fa-shipping-fast', color: '#007bff' },
+    { value: 'in_transit', label: 'En transit', icon: 'fa-truck', color: '#6f42c1' },
+    { value: 'out_for_delivery', label: 'En cours de livraison', icon: 'fa-dolly', color: '#fd7e14' },
     { value: 'delivered', label: 'Livrée', icon: 'fa-check-circle', color: '#28a745' },
     { value: 'cancelled', label: 'Annulée', icon: 'fa-times-circle', color: '#dc3545' }
   ];
@@ -46,6 +54,7 @@ export class OrdersListComponent implements OnInit {
   constructor(
     private orderService: OrderService,
     private paymentService: PaymentService,
+    private toastService: ToastService,
     private router: Router
   ) {}
 
@@ -77,9 +86,9 @@ export class OrdersListComponent implements OnInit {
             // Construire l'URL de l'image
             let imageUrl = 'assets/images/products/default.jpg';
             if (item.imageUrl) {
-              imageUrl = item.imageUrl.startsWith('http') 
-                ? item.imageUrl 
-                : `http://localhost:3001/uploads/${item.imageUrl}`;
+              imageUrl = item.imageUrl.startsWith('http')
+                ? item.imageUrl
+                : `http://localhost:3001/uploads/${item.imageUrl.replace(/^\/?uploads\//, '').replace(/^\//, '')}`;
             }
             
             return {
@@ -184,18 +193,16 @@ export class OrdersListComponent implements OnInit {
   }
 
   reorder(orderId: string): void {
-    if (confirm('Voulez-vous vraiment recommander ces articles ?')) {
-      this.orderService.reorder(orderId).subscribe({
-        next: () => {
-          alert('Articles ajoutés au panier !');
-          this.router.navigate(['/cart']);
-        },
-        error: (err) => {
-          console.error('Error reordering:', err);
-          alert('Erreur lors de la recommande');
-        }
-      });
-    }
+    this.orderService.reorder(orderId).subscribe({
+      next: () => {
+        this.toastService.success('Articles ajoutés au panier !');
+        this.router.navigate(['/cart']);
+      },
+      error: (err) => {
+        console.error('Error reordering:', err);
+        this.toastService.error('Erreur lors de la recommande');
+      }
+    });
   }
 
   downloadInvoice(orderId: string): void {
@@ -210,28 +217,37 @@ export class OrdersListComponent implements OnInit {
       },
       error: (err) => {
         console.error('Error downloading invoice:', err);
-        alert('Erreur lors du téléchargement de la facture');
+        this.toastService.error('Erreur lors du téléchargement de la facture');
       }
     });
   }
 
   deleteOrder(orderId: string, orderNumber: string): void {
-    const confirmMessage = `Êtes-vous sûr de vouloir supprimer la commande ${orderNumber} ?\n\nCette action est irréversible.`;
-    
-    if (!confirm(confirmMessage)) {
-      return;
-    }
+    this.orderToDelete = { id: orderId, number: orderNumber };
+    this.showDeleteModal = true;
+  }
 
-    this.orderService.deleteOrder(orderId).subscribe({
+  closeDeleteModal(): void {
+    this.showDeleteModal = false;
+    this.orderToDelete = null;
+  }
+
+  confirmDeleteOrder(): void {
+    if (!this.orderToDelete || this.isDeleting) return;
+
+    this.isDeleting = true;
+    this.orderService.deleteOrder(this.orderToDelete.id).subscribe({
       next: () => {
-        alert('Commande supprimée avec succès');
-        // Recharger la liste des commandes
+        this.isDeleting = false;
+        this.closeDeleteModal();
+        this.toastService.success('Commande supprimée avec succès');
         this.loadOrders();
       },
       error: (err) => {
         console.error('Error deleting order:', err);
+        this.isDeleting = false;
         const errorMsg = err?.error?.message || 'Erreur lors de la suppression de la commande';
-        alert(errorMsg);
+        this.toastService.error(errorMsg);
       }
     });
   }
@@ -256,7 +272,7 @@ export class OrdersListComponent implements OnInit {
 
     const amount = Number(order.total || 0);
     if (!Number.isFinite(amount) || amount <= 0) {
-      alert('Montant de commande invalide pour relancer le paiement');
+      this.toastService.error('Montant de commande invalide pour relancer le paiement');
       return;
     }
 
@@ -283,14 +299,14 @@ export class OrdersListComponent implements OnInit {
           return;
         }
 
-        alert('Paiement relancé, mais le lien de redirection est introuvable.');
+        this.toastService.error('Paiement relancé, mais le lien de redirection est introuvable.');
         this.loadOrders();
         this.continuingPaymentOrderId = null;
       },
       error: (err) => {
         console.error('Erreur relance paiement:', err);
         const errorMsg = err?.error?.message || 'Impossible de relancer le paiement pour cette commande';
-        alert(errorMsg);
+        this.toastService.error(errorMsg);
         this.continuingPaymentOrderId = null;
       }
     });

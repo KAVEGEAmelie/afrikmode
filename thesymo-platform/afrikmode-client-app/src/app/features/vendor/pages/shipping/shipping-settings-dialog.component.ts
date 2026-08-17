@@ -73,8 +73,8 @@ export interface ShippingSettingsResult {
             <mat-card-content>
               <div class="setting-item">
                 <div class="setting-info">
-                  <h4>Transporteur par défaut</h4>
-                  <p>Transporteur utilisé par défaut pour les nouvelles commandes</p>
+                  <h4>Livreur par défaut</h4>
+                  <p>Livreur utilisé par défaut pour les nouvelles commandes</p>
                 </div>
                 <mat-form-field appearance="outline" class="setting-field">
                   <mat-select [(ngModel)]="settings.defaultCarrier">

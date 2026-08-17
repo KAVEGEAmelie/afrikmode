@@ -1254,12 +1254,79 @@ const deleteProduct = async (req, res) => {
 /**
  * Update product status
  */
+/**
+ * Mettre à jour le stock d'un produit (réapprovisionnement / ajustement)
+ */
+const updateProductStock = async (req, res) => {
+  try {
+    const vendorId = req.user.id;
+    const { id } = req.params;
+    const stock = parseInt(req.body.stock);
+
+    if (isNaN(stock) || stock < 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quantité de stock invalide'
+      });
+    }
+
+    const product = await db('products as p')
+      .join('stores as s', 'p.store_id', 's.id')
+      .where('p.id', id)
+      .where('s.owner_id', vendorId)
+      .select('p.id', 'p.stock_quantity')
+      .first();
+
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: 'Produit non trouvé'
+      });
+    }
+
+    await db('products')
+      .where('id', id)
+      .update({
+        stock_quantity: stock,
+        updated_at: new Date()
+      });
+
+    // Journaliser le mouvement de stock (table optionnelle)
+    try {
+      await db('stock_movements').insert({
+        product_id: id,
+        movement_type: 'adjustment',
+        quantity_change: stock - product.stock_quantity,
+        quantity_before: product.stock_quantity,
+        quantity_after: stock,
+        reason: req.body.reason || 'Ajustement manuel',
+        created_by: vendorId,
+        created_at: new Date()
+      });
+    } catch (logError) {
+      console.warn('Mouvement de stock non journalisé:', logError.message);
+    }
+
+    res.json({
+      success: true,
+      message: 'Stock mis à jour avec succès',
+      data: { stock_quantity: stock }
+    });
+  } catch (error) {
+    console.error('Error updating product stock:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de la mise à jour du stock',
+      error: error.message
+    });
+  }
+};
+
 const updateProductStatus = async (req, res) => {
   try {
     const vendorId = req.user.id;
     const { id } = req.params;
     const { status } = req.body;
-
     const updated = await db('products')
       .where('id', id)
       .where('vendor_id', vendorId)
@@ -2111,6 +2178,7 @@ module.exports = {
   updateProduct,
   deleteProduct,
   updateProductStatus,
+  updateProductStock,
   toggleFeatured,
   updateVisibility,
   uploadProductImages,

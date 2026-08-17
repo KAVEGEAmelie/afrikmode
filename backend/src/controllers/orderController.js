@@ -283,11 +283,11 @@ const createOrder = asyncHandler(async (req, res) => {
 
     await trx('order_items').insert(orderItems);
 
-    // Réserver le stock
+    // Décrémenter le stock immédiatement (restauré en cas d'annulation ou d'échec de paiement)
     for (const item of validatedItems) {
       await trx('products')
         .where({ id: item.productId })
-        .increment('reserved_quantity', item.quantity);
+        .decrement('stock_quantity', item.quantity);
     }
 
     // Enregistrer l'utilisation du coupon si applicable
@@ -348,11 +348,11 @@ const createOrder = asyncHandler(async (req, res) => {
             updated_at: db.fn.now()
           });
 
-        // Libérer le stock réservé
+        // Restaurer le stock décrémenté à la commande
         for (const item of validatedItems) {
           await db('products')
             .where({ id: item.productId })
-            .decrement('reserved_quantity', item.quantity);
+            .increment('stock_quantity', item.quantity);
         }
 
         const paymentErrorMessage = String(paymentError?.message || 'Erreur de paiement')
@@ -684,6 +684,9 @@ const getOrderById = asyncHandler(async (req, res) => {
     trackingNumber: order.tracking_number,
     trackingUrl: order.tracking_url,
     carrier: order.carrier,
+    customCarrierName: order.custom_carrier_name,
+    customCarrierPhone: order.custom_carrier_phone,
+    customCarrierEmail: order.custom_carrier_email,
     
     // Contact
     customerPhone: order.customer_phone,
@@ -745,7 +748,9 @@ const getOrderById = asyncHandler(async (req, res) => {
     // Dates
     createdAt: order.created_at,
     updatedAt: order.updated_at,
-    paymentDate: order.payment_date
+    paymentDate: order.payment_date,
+    confirmedAt: order.confirmed_at,
+    autoConfirmed: order.auto_confirmed
   };
 
   res.json({
@@ -800,7 +805,7 @@ const cancelOrder = asyncHandler(async (req, res) => {
         updated_by: req.user.id
       });
 
-    // Libérer le stock réservé
+    // Restaurer le stock décrémenté à la commande
     const orderItems = await trx('order_items')
       .select(['product_id', 'quantity'])
       .where({ order_id: id });
@@ -808,7 +813,7 @@ const cancelOrder = asyncHandler(async (req, res) => {
     for (const item of orderItems) {
       await trx('products')
         .where({ id: item.product_id })
-        .decrement('reserved_quantity', item.quantity);
+        .increment('stock_quantity', item.quantity);
     }
 
     // Marquer les articles comme annulés
@@ -924,7 +929,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
       .increment('total_orders', 1)
       .increment('total_revenue', order.total_amount);
 
-    // Libérer le stock réservé et ajouter aux ventes
+    // Comptabiliser les ventes (le stock a déjà été décrémenté à la commande)
     const orderItems = await db('order_items')
       .select(['product_id', 'quantity', 'total_price'])
       .where({ order_id: id });
@@ -932,8 +937,6 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     for (const item of orderItems) {
       await db('products')
         .where({ id: item.product_id })
-        .decrement('reserved_quantity', item.quantity)
-        .decrement('stock_quantity', item.quantity)
         .increment('sales_count', item.quantity)
         .increment('total_revenue', item.total_price);
     }
@@ -1042,8 +1045,8 @@ const confirmDelivery = asyncHandler(async (req, res) => {
     throw commonErrors.forbidden('Vous ne pouvez confirmer que vos propres commandes');
   }
 
-  // Vérifier le statut de la commande - permettre confirmation pour les commandes expédiées ou livrées
-  if (order.status !== 'shipped' && order.status !== 'delivered') {
+  // Vérifier le statut de la commande - permettre confirmation pour les commandes expédiées, en transit ou livrées
+  if (!['shipped', 'in_transit', 'out_for_delivery', 'delivered'].includes(order.status)) {
     throw commonErrors.badRequest('Seules les commandes expédiées ou livrées peuvent être confirmées');
   }
 

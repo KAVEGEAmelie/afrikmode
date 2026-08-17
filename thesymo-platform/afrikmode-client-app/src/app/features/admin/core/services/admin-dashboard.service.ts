@@ -98,7 +98,7 @@ export class AdminDashboardService {
    */
   getCommissionsData(period: string = '30d'): Observable<any> {
     const params = new HttpParams().set('period', period);
-    return this.http.get(`${this.apiUrl}/commissions`, { params });
+    return this.http.get(`${environment.apiUrl}/admin/finances/commissions-summary`, { params });
   }
 
   /**
@@ -109,10 +109,10 @@ export class AdminDashboardService {
   }
 
   /**
-   * Approuve un paiement vendeur
+   * Approuve un paiement vendeur (versement FedaPay auto, ou manuel si manual=true)
    */
-  approvePayout(payoutId: string): Observable<any> {
-    return this.http.post(`${environment.apiUrl}/admin/finances/payouts/${payoutId}/approve`, {});
+  approvePayout(payoutId: string, manual: boolean = false): Observable<any> {
+    return this.http.post(`${environment.apiUrl}/admin/finances/payouts/${payoutId}/approve`, { manual });
   }
 
   /**

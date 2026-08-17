@@ -585,7 +585,7 @@ const createUserAddress = asyncHandler(async (req, res) => {
       address_line_1,
       address_line_2: address_line_2 || null,
       city,
-      postal_code,
+      postal_code: postal_code || null,
       country: country || 'CI',
       state: state || null,
       type: type || 'shipping',

@@ -33,6 +33,7 @@ router.delete('/:id', vendorProductsController.deleteProduct);
 
 // Product Status Management
 router.put('/:id/status', vendorProductsController.updateProductStatus);
+router.put('/:id/stock', vendorProductsController.updateProductStock);
 router.put('/:id/featured', vendorProductsController.toggleFeatured);
 router.put('/:id/visibility', vendorProductsController.updateVisibility);
 

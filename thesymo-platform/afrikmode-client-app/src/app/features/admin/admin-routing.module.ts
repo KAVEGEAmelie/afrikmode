@@ -274,42 +274,46 @@ const routes: Routes = [
       },
       {
         path: 'orders/pending',
-        loadComponent: () => import('./pages/orders/orders-pending.component.js').then(m => m.OrdersPendingComponent),
+        loadComponent: () => import('./pages/orders/admin-orders-management.component').then(m => m.AdminOrdersManagementComponent),
         canActivate: [PermissionGuard],
         data: { 
           title: 'Commandes en Attente',
           breadcrumb: 'En Attente',
-          permission: 'orders.view'
+          permission: 'orders.view',
+          presetStatus: 'pending'
         }
       },
       {
         path: 'orders/processing',
-        loadComponent: () => import('./pages/orders/orders-processing.component.js').then(m => m.OrdersProcessingComponent),
+        loadComponent: () => import('./pages/orders/admin-orders-management.component').then(m => m.AdminOrdersManagementComponent),
         canActivate: [PermissionGuard],
         data: { 
           title: 'Commandes en Traitement',
           breadcrumb: 'En Traitement',
-          permission: 'orders.view'
+          permission: 'orders.view',
+          presetStatus: 'processing'
         }
       },
       {
         path: 'orders/shipped',
-        loadComponent: () => import('./pages/orders/orders-shipped.component.js').then(m => m.OrdersShippedComponent),
+        loadComponent: () => import('./pages/orders/admin-orders-management.component').then(m => m.AdminOrdersManagementComponent),
         canActivate: [PermissionGuard],
         data: { 
           title: 'Commandes Expédiées',
           breadcrumb: 'Expédiées',
-          permission: 'orders.view'
+          permission: 'orders.view',
+          presetStatus: 'shipped'
         }
       },
       {
         path: 'orders/delivered',
-        loadComponent: () => import('./pages/orders/orders-delivered.component.js').then(m => m.OrdersDeliveredComponent),
+        loadComponent: () => import('./pages/orders/admin-orders-management.component').then(m => m.AdminOrdersManagementComponent),
         canActivate: [PermissionGuard],
         data: { 
           title: 'Commandes Livrées',
           breadcrumb: 'Livrées',
-          permission: 'orders.view'
+          permission: 'orders.view',
+          presetStatus: 'delivered'
         }
       },
       {
@@ -324,32 +328,35 @@ const routes: Routes = [
       },
       {
         path: 'payments/pending',
-        loadComponent: () => import('./pages/payments/payments-pending.component.js').then(m => m.PaymentsPendingComponent),
+        loadComponent: () => import('./pages/payments/admin-payments-management.component.js').then(m => m.AdminPaymentsManagementComponent),
         canActivate: [PermissionGuard],
         data: { 
           title: 'Paiements en Attente',
           breadcrumb: 'En Attente',
-          permission: 'payments.view'
+          permission: 'payments.view',
+          presetStatus: 'pending'
         }
       },
       {
         path: 'payments/completed',
-        loadComponent: () => import('./pages/payments/payments-completed.component.js').then(m => m.PaymentsCompletedComponent),
+        loadComponent: () => import('./pages/payments/admin-payments-management.component.js').then(m => m.AdminPaymentsManagementComponent),
         canActivate: [PermissionGuard],
         data: { 
           title: 'Paiements Complétés',
           breadcrumb: 'Complétés',
-          permission: 'payments.view'
+          permission: 'payments.view',
+          presetStatus: 'completed'
         }
       },
       {
         path: 'payments/failed',
-        loadComponent: () => import('./pages/payments/payments-failed.component.js').then(m => m.PaymentsFailedComponent),
+        loadComponent: () => import('./pages/payments/admin-payments-management.component.js').then(m => m.AdminPaymentsManagementComponent),
         canActivate: [PermissionGuard],
         data: { 
           title: 'Paiements Échoués',
           breadcrumb: 'Échoués',
-          permission: 'payments.view'
+          permission: 'payments.view',
+          presetStatus: 'failed'
         }
       },
       {
@@ -384,7 +391,7 @@ const routes: Routes = [
       },
       {
         path: 'finances/payouts',
-        loadComponent: () => import('./pages/finances/finances-payouts.component.js').then(m => m.FinancesPayoutsComponent),
+        loadComponent: () => import('./pages/finances/commissions/admin-commissions.component.js').then(m => m.AdminCommissionsComponent),
         canActivate: [PermissionGuard],
         data: { 
           title: 'Versements Vendeurs',

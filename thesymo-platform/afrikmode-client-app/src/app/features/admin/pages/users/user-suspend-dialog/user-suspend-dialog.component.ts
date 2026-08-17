@@ -120,23 +120,22 @@ export interface UserSuspendDialogData {
       gap: 16px;
       margin-bottom: 24px;
       padding: 16px;
-      border-radius: 8px;
+      border-radius: 14px;
       position: relative;
 
       &.suspend {
-        background-color: #fff3e0;
-        border-left: 4px solid #ff9800;
+        background: linear-gradient(120deg, #92400e 0%, #d97706 100%);
       }
 
       &.ban {
-        background-color: #ffebee;
-        border-left: 4px solid #f44336;
+        background: linear-gradient(120deg, #7f1d1d 0%, #b91c1c 100%);
       }
 
       .icon-container {
         width: 48px;
         height: 48px;
-        border-radius: 50%;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.18);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -150,14 +149,6 @@ export interface UserSuspendDialogData {
         }
       }
 
-      &.suspend .icon-container {
-        background-color: #ff9800;
-      }
-
-      &.ban .icon-container {
-        background-color: #f44336;
-      }
-
       .header-content {
         flex: 1;
 
@@ -165,13 +156,13 @@ export interface UserSuspendDialogData {
           margin: 0 0 4px 0;
           font-size: 20px;
           font-weight: 600;
-          color: #333;
+          color: #fff;
         }
 
         .user-info {
           margin: 0;
           font-size: 14px;
-          color: #666;
+          color: rgba(255, 255, 255, 0.85);
         }
       }
 
@@ -179,6 +170,7 @@ export interface UserSuspendDialogData {
         position: absolute;
         top: 8px;
         right: 8px;
+        color: rgba(255, 255, 255, 0.9);
       }
     }
 
@@ -226,7 +218,7 @@ export interface UserSuspendDialogData {
     mat-dialog-actions {
       padding: 16px 0 0 0;
       margin: 0;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid #F3E6DD;
 
       button {
         margin-left: 8px;

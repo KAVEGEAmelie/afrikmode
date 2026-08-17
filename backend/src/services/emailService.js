@@ -1047,6 +1047,27 @@ const sendNewsletterEmail = async (email, firstName, subject, content) => {
 };
 
 /**
+ * Envoi générique d'un email (utilisé par la queue des campagnes marketing)
+ */
+const sendEmail = async ({ to, subject, html, text }) => {
+  try {
+    const transporter = createTransporter();
+    await transporter.sendMail({
+      from: `${process.env.MAIL_FROM_NAME || 'AfrikMode'} <${process.env.MAIL_FROM}>`,
+      to,
+      subject,
+      html,
+      text: text || undefined
+    });
+    console.log(`✅ Email envoyé à ${to}`);
+    return true;
+  } catch (error) {
+    console.error(`❌ Erreur envoi email à ${to}:`, error.message);
+    throw error;
+  }
+};
+
+/**
  * Envoyer email de création de ticket
  */
 const sendTicketCreatedNotification = async (user, ticket) => {
@@ -1742,6 +1763,7 @@ const testConnection = async () => {
 };
 
 module.exports = {
+  sendEmail,
   sendVerificationEmail,
   sendPasswordResetEmail,
   sendOrderConfirmationEmail,

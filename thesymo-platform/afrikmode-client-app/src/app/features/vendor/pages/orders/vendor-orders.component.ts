@@ -18,6 +18,7 @@ import { AddTrackingDialogComponent } from '../../components/dialogs/add-trackin
 import { ContactCustomerDialogComponent } from '../../components/dialogs/contact-customer-dialog/contact-customer-dialog.component';
 import { OrderDetailsDialogComponent } from './order-details-dialog.component';
 import { ShippingDialogComponent } from '../../components/shipping-dialog/shipping-dialog.component';
+import { CarrierNotifyDialogComponent, CarrierNotifyData } from '../../components/dialogs/carrier-notify-dialog/carrier-notify-dialog.component';
 
 interface Order {
   id: string;
@@ -61,6 +62,7 @@ interface Order {
     postal_code: string;
     country: string;
     full_address?: string;
+    coordinates?: { lat: number; lng: number } | null;
   };
   billing_address?: {
     address_line_1: string;
@@ -178,7 +180,7 @@ interface Order {
             <mat-icon>local_shipping</mat-icon>
           </div>
           <div class="stat-content">
-            <h3>{{ getOrdersByStatus('shipped').length }}</h3>
+            <h3>{{ getOrdersByStatus('shipped').length + getOrdersByStatus('in_transit').length + getOrdersByStatus('out_for_delivery').length }}</h3>
             <p>Expédiées</p>
             <span class="stat-period">En livraison</span>
           </div>
@@ -227,6 +229,8 @@ interface Order {
             <option value="confirmed">Confirmée</option>
             <option value="processing">En préparation</option>
             <option value="shipped">Expédiée</option>
+            <option value="in_transit">En transit</option>
+            <option value="out_for_delivery">En cours de livraison</option>
             <option value="delivered">Livrée</option>
             <option value="cancelled">Annulée</option>
             <option value="refunded">Remboursée</option>
@@ -605,6 +609,20 @@ interface Order {
                     }
 
                     @if (order.status === 'shipped') {
+                      <button mat-raised-button class="transit-btn" (click)="markAsInTransit(order)">
+                        <mat-icon>route</mat-icon>
+                        Colis en transit
+                      </button>
+                    }
+
+                    @if (order.status === 'in_transit') {
+                      <button mat-raised-button class="transit-btn" (click)="markAsOutForDelivery(order)">
+                        <mat-icon>two_wheeler</mat-icon>
+                        En cours de livraison
+                      </button>
+                    }
+
+                    @if (order.status === 'shipped' || order.status === 'in_transit' || order.status === 'out_for_delivery') {
                       <button mat-raised-button class="deliver-btn" (click)="markAsDelivered(order)">
                         <mat-icon>check_circle</mat-icon>
                         Marquer comme livrée
@@ -1722,9 +1740,9 @@ export class VendorOrdersComponent implements OnInit {
       product_name: item.product_name || '',
       quantity: parseInt(item.quantity) || 1,
       price: parseFloat(item.price) || 0,
-      image: item.product_image?.startsWith('http') 
-        ? item.product_image 
-        : `http://localhost:3001/uploads/${item.product_image || 'default.jpg'}`,
+      image: item.product_image?.startsWith('http')
+        ? item.product_image
+        : `http://localhost:3001/uploads/${(item.product_image || 'default.jpg').replace(/^\/?uploads\//, '').replace(/^\//, '')}`,
       product_id: item.product_id || item.id || '',
       sku: item.sku || '',
       weight: item.weight || 0
@@ -1770,7 +1788,8 @@ export class VendorOrdersComponent implements OnInit {
         state: shippingAddress?.state || shippingAddress?.province || '',
         postal_code: shippingAddress?.postal_code || shippingAddress?.zip || '',
         country: shippingAddress?.country || 'Togo',
-        full_address: shippingAddress?.full_address || `${shippingAddress?.address_line_1 || ''}, ${shippingAddress?.city || ''}`
+        full_address: shippingAddress?.full_address || `${shippingAddress?.address_line_1 || ''}, ${shippingAddress?.city || ''}`,
+        coordinates: this.parseCoordinates(shippingAddress?.coordinates)
       },
       tracking_number: vendorOrder.tracking_number || vendorOrder.trackingNumber || undefined,
       carrier: vendorOrder.carrier || undefined,
@@ -2070,6 +2089,8 @@ export class VendorOrdersComponent implements OnInit {
       'confirmed': 'Confirmée',
       'processing': 'En préparation',
       'shipped': 'Expédiée',
+      'in_transit': 'En transit',
+      'out_for_delivery': 'En cours de livraison',
       'delivered': 'Livrée',
       'cancelled': 'Annulée',
       'refunded': 'Remboursée'
@@ -2084,6 +2105,8 @@ export class VendorOrdersComponent implements OnInit {
       'confirmed': 'check',
       'processing': 'inventory_2',
       'shipped': 'local_shipping',
+      'in_transit': 'route',
+      'out_for_delivery': 'two_wheeler',
       'delivered': 'check_circle',
       'cancelled': 'cancel',
       'refunded': 'money_off'
@@ -2190,8 +2213,8 @@ export class VendorOrdersComponent implements OnInit {
               }
             );
 
-            // Envoyer les infos du client sur le WhatsApp du livreur
-            this.sendCarrierWhatsApp(order, result);
+            // Proposer l'envoi des infos client au livreur (WhatsApp, SMS ou email)
+            this.notifyCarrier(order, result);
             
             this.loadOrders();
           },
@@ -2213,22 +2236,56 @@ export class VendorOrdersComponent implements OnInit {
     });
   }
 
+  markAsInTransit(order: Order): void {
+    this.updateOrderStatus(order, 'in_transit');
+  }
+
+  markAsOutForDelivery(order: Order): void {
+    this.updateOrderStatus(order, 'out_for_delivery');
+  }
+
   markAsDelivered(order: Order): void {
     this.updateOrderStatus(order, 'delivered');
   }
 
   /**
-   * Ouvre WhatsApp avec les infos de livraison du client
-   * pré-remplies pour le livreur sélectionné.
+   * Normalise les coordonnées GPS de l'adresse de livraison
+   * (formats possibles : {lat, lng}, {latitude, longitude}, [lng, lat])
    */
-  private sendCarrierWhatsApp(order: Order, shippingResult: any): void {
+  private parseCoordinates(coords: any): { lat: number; lng: number } | null {
+    if (!coords) return null;
+    if (typeof coords === 'string') {
+      try { coords = JSON.parse(coords); } catch { return null; }
+    }
+    if (Array.isArray(coords) && coords.length >= 2) {
+      return { lat: Number(coords[1]), lng: Number(coords[0]) };
+    }
+    const lat = coords.lat ?? coords.latitude;
+    const lng = coords.lng ?? coords.lon ?? coords.longitude;
+    if (lat != null && lng != null && !isNaN(Number(lat)) && !isNaN(Number(lng))) {
+      return { lat: Number(lat), lng: Number(lng) };
+    }
+    return null;
+  }
+
+  /**
+   * Propose au vendeur d'envoyer les infos de livraison du client
+   * au livreur par WhatsApp, SMS ou email.
+   */
+  private notifyCarrier(order: Order, shippingResult: any): void {
     const carrier = shippingResult.carrierObj;
-    if (!carrier?.whatsapp) return;
+    const phone = carrier?.phone || carrier?.whatsapp;
+    if (!carrier || (!phone && !carrier.email)) return;
 
     const addr = order.shipping_address;
     const addressText = addr
       ? [addr.address_line_1, addr.city, addr.state, addr.country].filter(Boolean).join(', ')
       : 'Adresse non renseignée';
+
+    // Localisation : lien Google Maps (GPS si disponible, sinon recherche par adresse)
+    const mapsLink = addr?.coordinates
+      ? `https://www.google.com/maps?q=${addr.coordinates.lat},${addr.coordinates.lng}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addressText)}`;
 
     const message =
       `🚚 *Nouvelle livraison AfrikMode*\n\n` +
@@ -2236,19 +2293,18 @@ export class VendorOrdersComponent implements OnInit {
       `🔢 N° de suivi : ${shippingResult.trackingNumber}\n\n` +
       `👤 Client : ${order.customer?.name || 'Client'}\n` +
       `📞 Téléphone : ${order.customer?.phone || 'Non renseigné'}\n` +
-      `📍 Adresse : ${addressText}\n\n` +
+      `📍 Adresse : ${addressText}\n` +
+      `🗺️ Localisation : ${mapsLink}\n\n` +
       (shippingResult.notes ? `📝 Notes : ${shippingResult.notes}\n\n` : '') +
       `Merci de confirmer la prise en charge du colis.`;
 
-    const phoneDigits = String(carrier.whatsapp).replace(/[^\d]/g, '');
-    const url = `https://wa.me/${phoneDigits}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
-
-    this.snackBar.open(
-      `📲 Infos client envoyées sur le WhatsApp de ${carrier.name}`,
-      'OK',
-      { duration: 5000, horizontalPosition: 'end', verticalPosition: 'top' }
-    );
+    const data: CarrierNotifyData = {
+      carrierName: carrier.name,
+      phone: phone || null,
+      email: carrier.email || null,
+      message
+    };
+    this.dialog.open(CarrierNotifyDialogComponent, { data, autoFocus: false });
   }
 
   cancelOrder(order: Order): void {
@@ -2293,6 +2349,8 @@ export class VendorOrdersComponent implements OnInit {
       'confirmed': 'Confirmée',
       'processing': 'En préparation',
       'shipped': 'Expédiée',
+      'in_transit': 'En transit',
+      'out_for_delivery': 'En cours de livraison',
       'delivered': 'Livrée',
       'cancelled': 'Annulée'
     };

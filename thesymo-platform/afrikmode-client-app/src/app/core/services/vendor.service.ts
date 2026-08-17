@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
-import { Observable, forkJoin } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Observable, forkJoin, of } from 'rxjs';
+import { map, catchError } from 'rxjs/operators';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { ApiService } from './api.service';
@@ -359,6 +359,18 @@ export class VendorService {
     return this.apiService.post<any>('vendor/finances/payouts/request', data);
   }
 
+  cancelPayout(payoutId: string): Observable<any> {
+    return this.apiService.post<any>(`vendor/finances/payouts/${payoutId}/cancel`, {});
+  }
+
+  getPaymentMethods(): Observable<any> {
+    return this.apiService.get<any>('vendor/finances/payment-methods');
+  }
+
+  addPaymentMethod(data: any): Observable<any> {
+    return this.apiService.post<any>('vendor/finances/payment-methods', data);
+  }
+
   exportFinancialData(params?: any): Observable<Blob> {
     const token = localStorage.getItem('auth_token') || localStorage.getItem('access_token');
     const headers = new HttpHeaders({
@@ -456,8 +468,8 @@ export class VendorService {
   // Livraison
   getShippingMethods(): Observable<any> {
     return forkJoin({
-      carriers: this.apiService.get<any>('vendor/shipping/carriers'),
-      zones: this.apiService.get<any>('vendor/shipping/zones')
+      carriers: this.apiService.get<any>('vendor/shipping/carriers').pipe(catchError(() => of(null))),
+      zones: this.apiService.get<any>('vendor/shipping/zones').pipe(catchError(() => of(null)))
     }).pipe(
       map(({ carriers, zones }: any) => ({
         carriers: carriers?.data?.carriers || carriers?.carriers || [],
@@ -522,6 +534,18 @@ export class VendorService {
 
   createEmailCampaign(campaign: any): Observable<any> {
     return this.apiService.post<any>('vendor/email-marketing/campaigns', campaign);
+  }
+
+  updateEmailCampaign(id: string, campaign: any): Observable<any> {
+    return this.apiService.put<any>(`vendor/email-marketing/campaigns/${id}`, campaign);
+  }
+
+  deleteEmailCampaign(id: string): Observable<any> {
+    return this.apiService.delete<any>(`vendor/email-marketing/campaigns/${id}`);
+  }
+
+  sendEmailCampaign(id: string): Observable<any> {
+    return this.apiService.post<any>(`vendor/email-marketing/campaigns/${id}/send`, {});
   }
 
   getSubscribers(): Observable<any> {

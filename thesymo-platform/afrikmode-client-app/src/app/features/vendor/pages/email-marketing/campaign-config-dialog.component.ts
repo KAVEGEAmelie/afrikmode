@@ -6,12 +6,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
-import { MatStepperModule } from '@angular/material/stepper';
 import { MatRadioModule } from '@angular/material/radio';
 
 interface DialogData {
@@ -29,345 +25,448 @@ interface DialogData {
     MatIconModule,
     MatInputModule,
     MatSelectModule,
-    MatCardModule,
-    MatChipsModule,
-    MatCheckboxModule,
     MatDatepickerModule,
     MatNativeDateModule,
-    MatStepperModule,
     MatRadioModule
   ],
   template: `
-    <div class="campaign-config-dialog">
+    <div class="campaign-dialog">
+      <!-- Header -->
       <div class="dialog-header">
-        <h2 mat-dialog-title>
-          <mat-icon>email</mat-icon>
-          {{ data.campaign ? 'Modifier la campagne' : 'Nouvelle campagne' }}
-        </h2>
-        <button mat-icon-button (click)="onCancel()">
+        <div class="header-icon">
+          <mat-icon>{{ getTypeIcon() }}</mat-icon>
+        </div>
+        <div class="header-text">
+          <h2>{{ data.campaign ? 'Modifier la campagne' : 'Nouvelle campagne' }}</h2>
+          <span class="header-subtitle">{{ getTypeLabel() }} · envoyée à tous vos clients</span>
+        </div>
+        <button mat-icon-button class="close-btn" (click)="onCancel()">
           <mat-icon>close</mat-icon>
         </button>
       </div>
 
-      <mat-dialog-content>
-        <mat-stepper #stepper>
-          <!-- Étape 1: Informations de base -->
-          <mat-step label="Informations de base">
-            <div class="step-content">
-              <mat-form-field appearance="outline" class="name-field">
-                <mat-label>Nom de la campagne</mat-label>
-                <input 
-                  matInput 
-                  [(ngModel)]="campaignName"
-                  placeholder="Ex: Newsletter Janvier 2024">
-              </mat-form-field>
+      <!-- Body -->
+      <div class="dialog-body">
+        <div class="row-2">
+          <mat-form-field appearance="outline">
+            <mat-label>Nom de la campagne</mat-label>
+            <input matInput [(ngModel)]="campaignName" placeholder="Ex: Nouveautés d'août">
+            <mat-hint>Visible uniquement par vous</mat-hint>
+          </mat-form-field>
 
-              <mat-form-field appearance="outline" class="subject-field">
-                <mat-label>Objet de l'email</mat-label>
-                <input 
-                  matInput 
-                  [(ngModel)]="emailSubject"
-                  placeholder="Ex: Découvrez nos nouveautés">
-              </mat-form-field>
-
-              <mat-form-field appearance="outline" class="type-field">
-                <mat-label>Type de campagne</mat-label>
-                <mat-select [(ngModel)]="campaignType">
-                  @for (type of campaignTypes; track type.value) {
-                    <mat-option [value]="type.value">
-                      <mat-icon>{{ type.icon }}</mat-icon>
-                      {{ type.label }}
-                    </mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-
-              <mat-form-field appearance="outline" class="template-field">
-                <mat-label>Template</mat-label>
-                <mat-select [(ngModel)]="selectedTemplate">
-                  @for (template of availableTemplates; track template.id) {
-                    <mat-option [value]="template.id">
-                      {{ template.name }}
-                    </mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-            </div>
-          </mat-step>
-
-          <!-- Étape 2: Contenu -->
-          <mat-step label="Contenu">
-            <div class="step-content">
-              <div class="content-editor">
-                <h4>Contenu de l'email</h4>
-                <mat-form-field appearance="outline" class="content-field">
-                  <mat-label>Contenu HTML</mat-label>
-                  <textarea 
-                    matInput 
-                    [(ngModel)]="emailContent"
-                    placeholder="<html>...</html>"
-                    rows="10">
-                  </textarea>
-                </mat-form-field>
-
-                <div class="content-preview">
-                  <h4>Aperçu</h4>
-                  <div class="preview-container" [innerHTML]="emailContent">
-                  </div>
-                </div>
-              </div>
-            </div>
-          </mat-step>
-
-          <!-- Étape 3: Segmentation -->
-          <mat-step label="Segmentation">
-            <div class="step-content">
-              <h4>Sélection des segments</h4>
-              <div class="segments-list">
-                @for (segment of availableSegments; track segment.id) {
-                  <mat-card class="segment-card">
-                    <mat-card-content>
-                      <div class="segment-info">
-                        <mat-checkbox 
-                          [(ngModel)]="segment.selected"
-                          (change)="updateRecipientCount()">
-                          {{ segment.name }}
-                        </mat-checkbox>
-                        <p>{{ segment.description }}</p>
-                        <span class="member-count">{{ segment.memberCount }} membres</span>
-                      </div>
-                    </mat-card-content>
-                  </mat-card>
-                }
-              </div>
-
-              <div class="recipient-summary">
-                <h4>Résumé des destinataires</h4>
-                <div class="summary-card">
-                  <div class="summary-item">
-                    <span>Total destinataires:</span>
-                    <span class="total-count">{{ totalRecipients }}</span>
-                  </div>
-                  <div class="summary-item">
-                    <span>Segments sélectionnés:</span>
-                    <span>{{ selectedSegmentsCount }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </mat-step>
-
-          <!-- Étape 4: Planification -->
-          <mat-step label="Planification">
-            <div class="step-content">
-              <h4>Options d'envoi</h4>
-              
-              <mat-radio-group [(ngModel)]="sendOption" class="send-options">
-                <mat-radio-button value="now">Envoyer maintenant</mat-radio-button>
-                <mat-radio-button value="scheduled">Programmer l'envoi</mat-radio-button>
-                <mat-radio-button value="draft">Sauvegarder comme brouillon</mat-radio-button>
-              </mat-radio-group>
-
-              @if (sendOption === 'scheduled') {
-                <div class="scheduling-options">
-                  <mat-form-field appearance="outline" class="schedule-date-field">
-                    <mat-label>Date d'envoi</mat-label>
-                    <input 
-                      matInput 
-                      [matDatepicker]="picker"
-                      [(ngModel)]="scheduledDate">
-                    <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-                    <mat-datepicker #picker></mat-datepicker>
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline" class="schedule-time-field">
-                    <mat-label>Heure d'envoi</mat-label>
-                    <input 
-                      matInput 
-                      type="time"
-                      [(ngModel)]="scheduledTime">
-                  </mat-form-field>
-                </div>
+          <mat-form-field appearance="outline">
+            <mat-label>Type de campagne</mat-label>
+            <mat-select [(ngModel)]="campaignType">
+              @for (type of campaignTypes; track type.value) {
+                <mat-option [value]="type.value">{{ type.label }}</mat-option>
               }
+            </mat-select>
+          </mat-form-field>
+        </div>
 
-              <div class="campaign-tags">
-                <h4>Tags</h4>
-                <mat-form-field appearance="outline" class="tags-field">
-                  <mat-label>Ajouter des tags</mat-label>
-                  <mat-chip-grid #chipGrid>
-                    @for (tag of campaignTags; track tag) {
-                      <mat-chip-row (removed)="removeTag(tag)">
-                        {{ tag }}
-                        <button matChipRemove>
-                          <mat-icon>cancel</mat-icon>
-                        </button>
-                      </mat-chip-row>
-                    }
-                  </mat-chip-grid>
-                  <input 
-                    matInput 
-                    [matChipInputFor]="chipGrid"
-                    [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                    (matChipInputTokenEnd)="addTag($event)">
-                </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Objet de l'email</mat-label>
+          <input matInput [(ngModel)]="emailSubject" placeholder="Ex: Découvrez nos nouveautés !">
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Message</mat-label>
+          <textarea matInput [(ngModel)]="emailContent" rows="6"
+            placeholder="Ex: De nouveaux articles viennent d'arriver dans notre boutique..."></textarea>
+        </mat-form-field>
+
+        <div class="personalize-hint">
+          <mat-icon>auto_awesome</mat-icon>
+          <span>Pas besoin d'écrire « Bonjour » : chaque email commence automatiquement par <strong>« Bonjour + le prénom du client »</strong>.</span>
+        </div>
+
+        <!-- Aperçu -->
+        @if (emailContent) {
+          <div class="preview-box">
+            <div class="preview-label">
+              <mat-icon>visibility</mat-icon>
+              Aperçu — exemple avec une cliente nommée Awa
+            </div>
+            <div class="preview-mail">
+              <div class="preview-header">Votre boutique <span>sur AfrikMode</span></div>
+              <div class="preview-subject">{{ getSubjectPreview() }}</div>
+              <div class="preview-content">
+                <p class="preview-greeting">Bonjour Awa,</p>
+                <div [innerHTML]="getPreview(emailContent)"></div>
               </div>
             </div>
-          </mat-step>
-        </mat-stepper>
-      </mat-dialog-content>
+          </div>
+        }
 
-      <mat-dialog-actions>
-        <button mat-button (click)="onCancel()">
-          Annuler
-        </button>
-        <button 
-          mat-raised-button 
-          color="primary" 
-          (click)="onConfirm()"
-          [disabled]="!campaignName || !emailSubject || !emailContent">
-          <mat-icon>send</mat-icon>
+        <!-- Envoi -->
+        <div class="send-section">
+          <span class="section-label">Quand envoyer ?</span>
+          <mat-radio-group [(ngModel)]="sendOption" class="send-options">
+            <mat-radio-button value="draft">
+              <div class="option-text">
+                <strong>Brouillon</strong>
+                <small>Sauvegarder pour plus tard</small>
+              </div>
+            </mat-radio-button>
+            <mat-radio-button value="now">
+              <div class="option-text">
+                <strong>Maintenant</strong>
+                <small>Envoi immédiat à vos clients</small>
+              </div>
+            </mat-radio-button>
+            <mat-radio-button value="scheduled">
+              <div class="option-text">
+                <strong>Programmer</strong>
+                <small>Choisir une date et une heure</small>
+              </div>
+            </mat-radio-button>
+          </mat-radio-group>
+
+          @if (sendOption === 'scheduled') {
+            <div class="row-2 scheduling">
+              <mat-form-field appearance="outline">
+                <mat-label>Date d'envoi</mat-label>
+                <input matInput [matDatepicker]="picker" [min]="today" [(ngModel)]="scheduledDate">
+                <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+                <mat-datepicker #picker></mat-datepicker>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>Heure d'envoi</mat-label>
+                <input matInput type="time" [(ngModel)]="scheduledTime">
+              </mat-form-field>
+            </div>
+          }
+        </div>
+
+        <!-- Récapitulatif -->
+        <div class="recap-box">
+          <div class="recap-row">
+            <span class="recap-label">Type</span>
+            <span class="recap-value">{{ getTypeLabel() }}</span>
+          </div>
+          <div class="recap-row">
+            <span class="recap-label">Destinataires</span>
+            <span class="recap-value">Tous les clients de votre boutique</span>
+          </div>
+          <div class="recap-row">
+            <span class="recap-label">Envoi</span>
+            <span class="recap-value">{{ getSendLabel() }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="dialog-footer">
+        <button mat-button class="cancel-btn" (click)="onCancel()">Annuler</button>
+        <button mat-raised-button class="confirm-btn" (click)="onConfirm()" [disabled]="!isValid()">
+          <mat-icon>{{ sendOption === 'now' ? 'send' : 'save' }}</mat-icon>
           {{ getConfirmButtonText() }}
         </button>
-      </mat-dialog-actions>
+      </div>
     </div>
   `,
   styles: [`
-    .campaign-config-dialog {
-      max-width: 900px;
+    .campaign-dialog {
+      width: 640px;
+      max-width: 100%;
+      display: flex;
+      flex-direction: column;
+      max-height: 90vh;
+      overflow: hidden;
     }
 
+    /* ===== Header ===== */
     .dialog-header {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      margin-bottom: 1rem;
-    }
-
-    .dialog-header h2 {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin: 0;
-      color: #8B2E2E;
-    }
-
-    .step-content {
-      padding: 1rem 0;
-    }
-
-    .name-field,
-    .subject-field,
-    .type-field,
-    .template-field {
-      width: 100%;
-      margin-bottom: 1rem;
-    }
-
-    .content-editor {
-      display: flex;
-      flex-direction: column;
       gap: 1rem;
+      padding: 1.25rem 1.5rem;
+      background: linear-gradient(135deg, #8b2e2e, #6b1f1f);
+      color: #fff;
+      flex-shrink: 0;
     }
 
-    .content-field {
+    .header-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .header-icon mat-icon {
+      color: #fff;
+      font-size: 26px;
+      width: 26px;
+      height: 26px;
+    }
+
+    .header-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .header-text h2 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .header-subtitle {
+      font-size: 0.85rem;
+      opacity: 0.85;
+    }
+
+    .close-btn {
+      color: rgba(255, 255, 255, 0.85) !important;
+      flex-shrink: 0;
+    }
+
+    /* ===== Body ===== */
+    .dialog-body {
+      padding: 1.5rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .full-width {
       width: 100%;
     }
 
-    .content-preview {
-      background: #f9fafb;
-      border-radius: 8px;
-      padding: 1rem;
-    }
-
-    .content-preview h4 {
-      margin: 0 0 0.5rem 0;
-      color: #374151;
-    }
-
-    .preview-container {
-      background: white;
-      border: 1px solid #e5e7eb;
-      border-radius: 4px;
-      padding: 1rem;
-      min-height: 200px;
-    }
-
-    .segments-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .segment-card {
-      border-left: 4px solid #8B2E2E;
-    }
-
-    .segment-info p {
-      margin: 0.25rem 0;
-      color: #6b7280;
-      font-size: 0.9rem;
-    }
-
-    .member-count {
-      color: #8B2E2E;
-      font-weight: 500;
-    }
-
-    .recipient-summary h4 {
-      margin: 1rem 0 0.5rem 0;
-      color: #374151;
-    }
-
-    .summary-card {
-      background: #fef3f2;
-      border-radius: 8px;
-      padding: 1rem;
-      border-left: 4px solid #8B2E2E;
-    }
-
-    .summary-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 0.25rem 0;
-    }
-
-    .total-count {
-      font-weight: 600;
-      color: #8B2E2E;
-    }
-
-    .send-options {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-    }
-
-    .scheduling-options {
+    .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 1rem;
+    }
+
+    mat-form-field {
+      width: 100%;
+      margin-bottom: 0.35rem;
+    }
+
+    /* ===== Astuce personnalisation ===== */
+    .personalize-hint {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 10px;
+      padding: 0.6rem 0.9rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      color: #92400e;
+      flex-wrap: wrap;
+    }
+
+    .personalize-hint mat-icon {
+      color: #d97706;
+      font-size: 20px;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+
+    .personalize-hint code {
+      background: #fef3c7;
+      border-radius: 4px;
+      padding: 0.1rem 0.35rem;
+      font-weight: 600;
+    }
+
+    /* ===== Aperçu ===== */
+    .preview-box {
+      margin-bottom: 1.25rem;
+    }
+
+    .preview-label {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    .preview-label mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+
+    .preview-mail {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #f4f1ec;
+      padding: 0.9rem;
+    }
+
+    .preview-header {
+      background: linear-gradient(135deg, #8b2e2e, #6b1f1f);
+      color: #fff;
+      font-weight: 800;
+      text-align: center;
+      padding: 0.8rem;
+      border-radius: 10px 10px 0 0;
+      font-size: 0.95rem;
+    }
+
+    .preview-header span {
+      display: block;
+      font-weight: 400;
+      font-size: 0.72rem;
+      opacity: 0.85;
+    }
+
+    .preview-subject {
+      background: #fff;
+      padding: 0.7rem 1rem;
+      font-weight: 700;
+      color: #1f2937;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .preview-content {
+      background: #fff;
+      padding: 0.9rem 1rem;
+      color: #374151;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      border-radius: 0 0 10px 10px;
+      min-height: 60px;
+    }
+
+    .preview-greeting {
+      margin: 0 0 0.6rem 0;
+      font-weight: 600;
+    }
+
+    /* ===== Options d'envoi ===== */
+    .send-section {
+      margin-bottom: 1.25rem;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.6rem;
+    }
+
+    .send-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    .send-options mat-radio-button {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 0.6rem 0.5rem;
+      transition: all 0.15s;
+    }
+
+    .send-options mat-radio-button.mat-mdc-radio-checked {
+      border-color: #8b2e2e;
+      background: #fdf2f2;
+    }
+
+    .option-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.3;
+    }
+
+    .option-text strong {
+      font-size: 0.88rem;
+      color: #1f2937;
+    }
+
+    .option-text small {
+      font-size: 0.72rem;
+      color: #6b7280;
+    }
+
+    .scheduling {
       margin-top: 1rem;
     }
 
-    .campaign-tags h4 {
-      margin: 1rem 0 0.5rem 0;
-      color: #374151;
+    /* ===== Récapitulatif ===== */
+    .recap-box {
+      background: #fdf2f2;
+      border: 1px solid #f5c6c6;
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
     }
 
-    .tags-field {
-      width: 100%;
+    .recap-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.35rem 0;
     }
 
-    mat-dialog-actions {
+    .recap-row + .recap-row {
+      border-top: 1px dashed #f0d5d5;
+    }
+
+    .recap-label {
+      color: #6b7280;
+      font-size: 0.85rem;
+    }
+
+    .recap-value {
+      font-weight: 600;
+      color: #8b2e2e;
+      font-size: 0.9rem;
+      text-align: right;
+    }
+
+    /* ===== Footer ===== */
+    .dialog-footer {
+      display: flex;
       justify-content: flex-end;
-      gap: 0.5rem;
+      gap: 0.75rem;
+      padding: 1rem 1.5rem;
+      border-top: 1px solid #f3f4f6;
+      background: #fafafa;
+      flex-shrink: 0;
+    }
+
+    .cancel-btn {
+      color: #6b7280 !important;
+    }
+
+    .confirm-btn {
+      background: #8b2e2e !important;
+      color: #fff !important;
+      padding: 0 1.5rem !important;
+    }
+
+    .confirm-btn:disabled {
+      background: #d1d5db !important;
+      color: #9ca3af !important;
     }
 
     @media (max-width: 768px) {
-      .scheduling-options {
+      .campaign-dialog {
+        width: 100%;
+      }
+
+      .row-2,
+      .send-options {
         grid-template-columns: 1fr;
       }
     }
@@ -377,38 +476,19 @@ export class CampaignConfigDialogComponent {
   campaignName: string = '';
   emailSubject: string = '';
   campaignType: string = 'newsletter';
-  selectedTemplate: string = '';
   emailContent: string = '';
   sendOption: string = 'draft';
   scheduledDate: Date | null = null;
   scheduledTime: string = '09:00';
-  campaignTags: string[] = [];
-  totalRecipients: number = 0;
-  selectedSegmentsCount: number = 0;
+  today = new Date();
 
   campaignTypes = [
     { value: 'newsletter', label: 'Newsletter', icon: 'article' },
-    { value: 'promotional', label: 'Promotionnel', icon: 'local_offer' },
-    { value: 'transactional', label: 'Transactionnel', icon: 'receipt' },
+    { value: 'promotional', label: 'Promotion', icon: 'local_offer' },
     { value: 'welcome', label: 'Bienvenue', icon: 'waving_hand' },
+    { value: 'transactional', label: 'Transactionnel', icon: 'receipt' },
     { value: 'abandoned_cart', label: 'Panier abandonné', icon: 'shopping_cart' }
   ];
-
-  availableTemplates = [
-    { id: '1', name: 'Template Newsletter' },
-    { id: '2', name: 'Template Promotionnel' },
-    { id: '3', name: 'Template Transactionnel' },
-    { id: '4', name: 'Template Bienvenue' }
-  ];
-
-  availableSegments = [
-    { id: '1', name: 'Clients VIP', description: 'Clients avec plus de 10 commandes', memberCount: 150, selected: false },
-    { id: '2', name: 'Nouveaux clients', description: 'Clients inscrits dans les 30 derniers jours', memberCount: 300, selected: false },
-    { id: '3', name: 'Clients inactifs', description: 'Pas d\'achat depuis 3 mois', memberCount: 200, selected: false },
-    { id: '4', name: 'Tous les clients', description: 'Tous les clients actifs', memberCount: 1200, selected: false }
-  ];
-
-  separatorKeysCodes = [13, 188]; // Enter et virgule
 
   constructor(
     public dialogRef: MatDialogRef<CampaignConfigDialogComponent>,
@@ -416,36 +496,56 @@ export class CampaignConfigDialogComponent {
   ) {
     if (data.campaign) {
       this.campaignName = data.campaign.name;
-      this.emailSubject = data.campaign.subject;
-      this.campaignType = data.campaign.type;
-      this.selectedTemplate = data.campaign.template;
-      this.emailContent = data.campaign.content;
-      this.campaignTags = data.campaign.tags || [];
+      this.emailSubject = this.toFriendly(data.campaign.subject || '');
+      this.campaignType = data.campaign.type || 'newsletter';
+      this.emailContent = this.toFriendly((data.campaign.content || '').replace(/<br\s*\/?>/gi, '\n'));
     }
   }
 
-  updateRecipientCount(): void {
-    this.totalRecipients = this.availableSegments
-      .filter(segment => segment.selected)
-      .reduce((total, segment) => total + segment.memberCount, 0);
-    
-    this.selectedSegmentsCount = this.availableSegments
-      .filter(segment => segment.selected).length;
+  /* [Prénom] côté interface ↔ {{first_name}} côté technique */
+  private toFriendly(text: string): string {
+    return text.replace(/{{\s*first_name\s*}}/g, '[Prénom]').replace(/{{\s*last_name\s*}}/g, '[Nom]');
   }
 
-  addTag(event: any): void {
-    const value = event.value.trim();
-    if (value && !this.campaignTags.includes(value)) {
-      this.campaignTags.push(value);
-    }
-    event.chipInput.clear();
+  private toTechnical(text: string): string {
+    return text.replace(/\[Prénom\]/gi, '{{first_name}}').replace(/\[Nom\]/gi, '{{last_name}}');
   }
 
-  removeTag(tag: string): void {
-    const index = this.campaignTags.indexOf(tag);
-    if (index >= 0) {
-      this.campaignTags.splice(index, 1);
+  getTypeIcon(): string {
+    return this.campaignTypes.find(t => t.value === this.campaignType)?.icon || 'email';
+  }
+
+  getTypeLabel(): string {
+    return this.campaignTypes.find(t => t.value === this.campaignType)?.label || 'Campagne';
+  }
+
+  getPreview(text: string): string {
+    return (text || '')
+      .replace(/\[Prénom\]/gi, 'Awa')
+      .replace(/\[Nom\]/gi, 'Diallo')
+      .replace(/{{\s*first_name\s*}}/g, 'Awa')
+      .replace(/{{\s*last_name\s*}}/g, 'Diallo')
+      .replace(/\n/g, '<br>');
+  }
+
+  getSubjectPreview(): string {
+    return this.getPreview(this.emailSubject) || "(Objet de l'email)";
+  }
+
+  getSendLabel(): string {
+    if (this.sendOption === 'now') return 'Immédiat';
+    if (this.sendOption === 'scheduled') {
+      if (!this.scheduledDate) return 'Programmé — choisir une date';
+      const d = new Date(this.scheduledDate).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+      return `Programmé le ${d} à ${this.scheduledTime}`;
     }
+    return 'Brouillon';
+  }
+
+  isValid(): boolean {
+    if (!this.campaignName || !this.emailSubject || !this.emailContent) return false;
+    if (this.sendOption === 'scheduled' && !this.scheduledDate) return false;
+    return true;
   }
 
   getConfirmButtonText(): string {
@@ -462,18 +562,15 @@ export class CampaignConfigDialogComponent {
   }
 
   onConfirm(): void {
-    if (this.campaignName && this.emailSubject && this.emailContent) {
+    if (this.isValid()) {
       this.dialogRef.close({
         name: this.campaignName,
-        subject: this.emailSubject,
+        subject: this.toTechnical(this.emailSubject),
         type: this.campaignType,
-        template: this.selectedTemplate,
-        content: this.emailContent,
+        content: this.toTechnical(this.emailContent).replace(/\n/g, '<br>'),
         sendOption: this.sendOption,
         scheduledDate: this.scheduledDate,
-        scheduledTime: this.scheduledTime,
-        tags: this.campaignTags,
-        segments: this.availableSegments.filter(s => s.selected).map(s => s.id)
+        scheduledTime: this.scheduledTime
       });
     }
   }

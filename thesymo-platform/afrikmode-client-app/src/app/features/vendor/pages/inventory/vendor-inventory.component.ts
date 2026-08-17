@@ -318,10 +318,12 @@ interface InventoryItem {
                             <mat-icon>edit</mat-icon>
                             Ajuster
                           </button>
+                          <!-- Réapprovisionner désactivé : commande fournisseur non fonctionnelle
                           <button mat-raised-button (click)="reorderProduct(item)">
                             <mat-icon>add_shopping_cart</mat-icon>
                             Réapprovisionner
                           </button>
+                          -->
                           <button mat-icon-button [matMenuTriggerFor]="itemMenu">
                             <mat-icon>more_vert</mat-icon>
                           </button>
@@ -438,10 +440,12 @@ interface InventoryItem {
                           <p>{{ getAlertMessage(alert) }}</p>
                         </div>
                         <div class="alert-actions">
+                          <!-- Commander désactivé : commande fournisseur non fonctionnelle
                           <button mat-raised-button color="primary" (click)="reorderProduct(alert)">
                             <mat-icon>add_shopping_cart</mat-icon>
                             Commander {{ alert.suggestedOrder }}
                           </button>
+                          -->
                           <button mat-icon-button (click)="dismissAlert(alert)">
                             <mat-icon>close</mat-icon>
                           </button>

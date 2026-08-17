@@ -177,15 +177,17 @@ export interface UserDetailsData {
       align-items: center;
       gap: 16px;
       margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid #e0e0e0;
+      padding: 20px;
+      border-radius: 14px;
+      background: linear-gradient(120deg, #8B2E2E 0%, #A63A2B 60%, #D9744F 100%);
       position: relative;
 
       .user-avatar {
         width: 64px;
         height: 64px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #1976d2, #42a5f5);
+        background: rgba(255, 255, 255, 0.18);
+        border: 2px solid rgba(255, 255, 255, 0.35);
         color: white;
         display: flex;
         align-items: center;
@@ -201,20 +203,21 @@ export interface UserDetailsData {
           margin: 0 0 4px 0;
           font-size: 24px;
           font-weight: 600;
-          color: #333;
+          color: #fff;
         }
 
         .user-email {
           margin: 0;
-          color: #666;
+          color: rgba(255, 255, 255, 0.85);
           font-size: 16px;
         }
       }
 
       .close-btn {
         position: absolute;
-        top: 0;
-        right: 0;
+        top: 8px;
+        right: 8px;
+        color: rgba(255, 255, 255, 0.9);
       }
     }
 
@@ -241,12 +244,13 @@ export interface UserDetailsData {
           gap: 8px;
           font-size: 18px;
           font-weight: 600;
-          color: #1976d2;
+          color: #8B2E2E;
 
           mat-icon {
             font-size: 20px;
             width: 20px;
             height: 20px;
+            color: #D9744F;
           }
         }
       }
@@ -281,7 +285,7 @@ export interface UserDetailsData {
 
         &.stat-value {
           font-weight: 600;
-          color: #1976d2;
+          color: #8B2E2E;
         }
       }
     }
@@ -289,7 +293,7 @@ export interface UserDetailsData {
     mat-dialog-actions {
       padding: 16px 0 0 0;
       margin: 0;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid #F3E6DD;
 
       button {
         margin-left: 8px;

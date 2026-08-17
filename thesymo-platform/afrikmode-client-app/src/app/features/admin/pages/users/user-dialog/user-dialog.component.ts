@@ -32,104 +32,150 @@ export interface UserDialogData {
   ],
   template: `
     <div class="user-dialog">
-      <h2 mat-dialog-title>
-        <mat-icon>{{ dialogIcon }}</mat-icon>
-        {{ dialogTitle }}
-      </h2>
+      <div class="dialog-hero">
+        <div class="hero-icon">
+          <mat-icon>{{ dialogIcon }}</mat-icon>
+        </div>
+        <div class="hero-text">
+          <h2 mat-dialog-title>{{ dialogTitle }}</h2>
+          <p class="hero-subtitle">{{ dialogSubtitle }}</p>
+        </div>
+        <button mat-icon-button type="button" class="hero-close" (click)="onCancel()" aria-label="Fermer">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
 
       <form [formGroup]="userForm" (ngSubmit)="onSubmit()">
         <mat-dialog-content class="dialog-content">
-          <div class="form-row">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Prénom</mat-label>
-              <input matInput formControlName="firstName" [readonly]="isViewMode">
-              <mat-error *ngIf="userForm.get('firstName')?.hasError('required')">
-                Le prénom est requis
-              </mat-error>
-            </mat-form-field>
 
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Nom</mat-label>
-              <input matInput formControlName="lastName" [readonly]="isViewMode">
-              <mat-error *ngIf="userForm.get('lastName')?.hasError('required')">
-                Le nom est requis
-              </mat-error>
-            </mat-form-field>
+          <div class="form-section">
+            <div class="section-header">
+              <mat-icon>badge</mat-icon>
+              <span>Identité</span>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Prénom</mat-label>
+                <input matInput formControlName="firstName" [readonly]="isViewMode">
+                <mat-error *ngIf="userForm.get('firstName')?.hasError('required')">
+                  Le prénom est requis
+                </mat-error>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Nom</mat-label>
+                <input matInput formControlName="lastName" [readonly]="isViewMode">
+                <mat-error *ngIf="userForm.get('lastName')?.hasError('required')">
+                  Le nom est requis
+                </mat-error>
+              </mat-form-field>
+            </div>
+
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Email</mat-label>
+                <input matInput type="email" formControlName="email" [readonly]="isViewMode">
+                <mat-icon matSuffix>alternate_email</mat-icon>
+                <mat-error *ngIf="userForm.get('email')?.hasError('required')">
+                  L'email est requis
+                </mat-error>
+                <mat-error *ngIf="userForm.get('email')?.hasError('email')">
+                  Format d'email invalide
+                </mat-error>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Téléphone</mat-label>
+                <input matInput formControlName="phone" [readonly]="isViewMode" placeholder="+228 90 00 00 00">
+                <mat-icon matSuffix>call</mat-icon>
+              </mat-form-field>
+            </div>
           </div>
 
-          <div class="form-row">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Email</mat-label>
-              <input matInput type="email" formControlName="email" [readonly]="isViewMode">
-              <mat-error *ngIf="userForm.get('email')?.hasError('required')">
-                L'email est requis
-              </mat-error>
-              <mat-error *ngIf="userForm.get('email')?.hasError('email')">
-                Format d'email invalide
-              </mat-error>
-            </mat-form-field>
+          <div class="form-section">
+            <div class="section-header">
+              <mat-icon>admin_panel_settings</mat-icon>
+              <span>Accès et rôle</span>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Rôle</mat-label>
+                <mat-select formControlName="role">
+                  <mat-option value="customer">Client</mat-option>
+                  <mat-option value="vendor">Vendeur</mat-option>
+                  <mat-option value="admin">Admin</mat-option>
+                </mat-select>
+              </mat-form-field>
 
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Téléphone</mat-label>
-              <input matInput formControlName="phone" [readonly]="isViewMode">
-            </mat-form-field>
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Statut</mat-label>
+                <mat-select formControlName="status">
+                  <mat-option value="active">Actif</mat-option>
+                  <mat-option value="inactive">Inactif</mat-option>
+                  <mat-option value="suspended">Suspendu</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
           </div>
 
-          <div class="form-row">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Rôle</mat-label>
-              <mat-select formControlName="role">
-                <mat-option value="customer">Client</mat-option>
-                <mat-option value="vendor">Vendeur</mat-option>
-                <mat-option value="admin">Admin</mat-option>
-              </mat-select>
-            </mat-form-field>
+          <div class="form-section" *ngIf="!isViewMode">
+            <div class="section-header">
+              <mat-icon>lock</mat-icon>
+              <span>Sécurité</span>
+              <span class="section-hint" *ngIf="isEditMode">Laissez vide pour conserver le mot de passe actuel</span>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Mot de passe</mat-label>
+                <input matInput [type]="hidePassword ? 'password' : 'text'" formControlName="password">
+                <button mat-icon-button matSuffix type="button" (click)="hidePassword = !hidePassword" tabindex="-1">
+                  <mat-icon>{{ hidePassword ? 'visibility_off' : 'visibility' }}</mat-icon>
+                </button>
+                <mat-error *ngIf="userForm.get('password')?.hasError('minlength')">
+                  Le mot de passe doit contenir au moins 6 caractères
+                </mat-error>
+              </mat-form-field>
 
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Statut</mat-label>
-              <mat-select formControlName="status">
-                <mat-option value="active">Actif</mat-option>
-                <mat-option value="inactive">Inactif</mat-option>
-                <mat-option value="suspended">Suspendu</mat-option>
-              </mat-select>
-            </mat-form-field>
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Confirmer le mot de passe</mat-label>
+                <input matInput [type]="hidePassword ? 'password' : 'text'" formControlName="confirmPassword">
+                <mat-error *ngIf="userForm.get('confirmPassword')?.hasError('mismatch')">
+                  Les mots de passe ne correspondent pas
+                </mat-error>
+              </mat-form-field>
+            </div>
           </div>
 
-          <div class="form-row" *ngIf="!isViewMode">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Mot de passe</mat-label>
-              <input matInput type="password" formControlName="password" [placeholder]="isEditMode ? 'Laisser vide pour ne pas changer' : ''">
-              <mat-error *ngIf="userForm.get('password')?.hasError('minlength')">
-                Le mot de passe doit contenir au moins 6 caractères
-              </mat-error>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Confirmer le mot de passe</mat-label>
-              <input matInput type="password" formControlName="confirmPassword">
-              <mat-error *ngIf="userForm.get('confirmPassword')?.hasError('mismatch')">
-                Les mots de passe ne correspondent pas
-              </mat-error>
-            </mat-form-field>
+          <div class="form-section">
+            <div class="section-header">
+              <mat-icon>home</mat-icon>
+              <span>Adresse</span>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Adresse</mat-label>
+                <textarea matInput formControlName="address" rows="2" [readonly]="isViewMode"
+                          placeholder="Rue, ville, pays"></textarea>
+              </mat-form-field>
+            </div>
           </div>
 
-          <div class="form-row">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Adresse</mat-label>
-              <textarea matInput formControlName="address" rows="3" [readonly]="isViewMode"></textarea>
-            </mat-form-field>
-          </div>
+          <div class="form-section" *ngIf="isViewMode">
+            <div class="section-header">
+              <mat-icon>history</mat-icon>
+              <span>Activité</span>
+            </div>
+            <div class="form-row">
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Date d'inscription</mat-label>
+                <input matInput [value]="userForm.get('createdAt')?.value | date:'dd/MM/yyyy'" readonly>
+              </mat-form-field>
 
-          <div class="form-row" *ngIf="isViewMode">
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Date d'inscription</mat-label>
-              <input matInput [value]="userForm.get('createdAt')?.value | date:'dd/MM/yyyy'" readonly>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="form-field">
-              <mat-label>Dernière connexion</mat-label>
-              <input matInput [value]="userForm.get('lastLogin')?.value | date:'dd/MM/yyyy HH:mm'" readonly>
-            </mat-form-field>
+              <mat-form-field appearance="outline" class="form-field">
+                <mat-label>Dernière connexion</mat-label>
+                <input matInput [value]="userForm.get('lastLogin')?.value | date:'dd/MM/yyyy HH:mm'" readonly>
+              </mat-form-field>
+            </div>
           </div>
         </mat-dialog-content>
 
@@ -137,11 +183,11 @@ export interface UserDialogData {
           <button mat-button type="button" (click)="onCancel()">
             {{ isViewMode ? 'Fermer' : 'Annuler' }}
           </button>
-          <button mat-raised-button color="primary" type="submit" 
-                  [disabled]="!userForm.valid || isViewMode" 
+          <button mat-raised-button color="primary" type="submit"
+                  [disabled]="!userForm.valid || isViewMode"
                   *ngIf="!isViewMode">
             <mat-icon>{{ isEditMode ? 'save' : 'person_add' }}</mat-icon>
-            {{ isEditMode ? 'Modifier' : 'Ajouter' }}
+            {{ isEditMode ? 'Enregistrer les modifications' : "Créer l'utilisateur" }}
           </button>
         </mat-dialog-actions>
       </form>
@@ -149,36 +195,115 @@ export interface UserDialogData {
   `,
   styles: [`
     .user-dialog {
-      min-width: 600px;
-      max-width: 800px;
+      min-width: 640px;
+      max-width: 820px;
     }
 
-    h2[mat-dialog-title] {
+    .dialog-hero {
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin: 0 0 24px 0;
-      font-size: 24px;
-      font-weight: 600;
-      color: #1976d2;
+      gap: 16px;
+      padding: 24px 28px;
+      margin: -24px -24px 0;
+      background: linear-gradient(120deg, #8B2E2E 0%, #A63A2B 60%, #D9744F 100%);
+      color: #fff;
 
-      mat-icon {
-        font-size: 28px;
-        width: 28px;
-        height: 28px;
+      .hero-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.18);
+        flex-shrink: 0;
+
+        mat-icon {
+          font-size: 28px;
+          width: 28px;
+          height: 28px;
+          color: #fff;
+        }
+      }
+
+      .hero-text {
+        flex: 1;
+        min-width: 0;
+
+        h2 {
+          margin: 0;
+          padding: 0;
+          font-size: 21px;
+          font-weight: 700;
+          color: #fff;
+          letter-spacing: 0.2px;
+
+          &::before { display: none; }
+        }
+
+        .hero-subtitle {
+          margin: 4px 0 0;
+          font-size: 13.5px;
+          color: rgba(255, 255, 255, 0.85);
+        }
+      }
+
+      .hero-close {
+        color: rgba(255, 255, 255, 0.9);
+        flex-shrink: 0;
       }
     }
 
     .dialog-content {
-      max-height: 70vh;
+      max-height: 65vh;
       overflow-y: auto;
-      padding: 0 24px;
+      padding: 28px 28px 8px !important;
+    }
+
+    .form-section {
+      margin-bottom: 26px;
+
+      &:last-child { margin-bottom: 8px; }
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #F3E6DD;
+
+      mat-icon {
+        font-size: 20px;
+        width: 20px;
+        height: 20px;
+        color: #D9744F;
+      }
+
+      span:first-of-type {
+        font-size: 14px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.8px;
+        color: #8B2E2E;
+      }
+
+      .section-hint {
+        margin-left: auto;
+        font-size: 12.5px;
+        font-weight: 400;
+        text-transform: none;
+        letter-spacing: 0;
+        color: #9a8a80;
+        font-style: italic;
+      }
     }
 
     .form-row {
       display: flex;
       gap: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 4px;
 
       .form-field {
         flex: 1;
@@ -190,22 +315,20 @@ export interface UserDialogData {
     }
 
     mat-dialog-actions {
-      padding: 16px 24px;
+      padding: 16px 28px 20px;
       margin: 0;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid #F3E6DD;
+      background: #FDFAF7;
 
       button {
-        margin-left: 8px;
+        margin-left: 10px;
+        min-width: 120px;
       }
-    }
-
-    .mat-mdc-form-field {
-      width: 100%;
     }
 
     textarea {
       resize: vertical;
-      min-height: 60px;
+      min-height: 48px;
     }
 
     @media (max-width: 768px) {
@@ -214,13 +337,17 @@ export interface UserDialogData {
         max-width: 95vw;
       }
 
+      .dialog-hero {
+        padding: 18px 20px;
+      }
+
       .form-row {
         flex-direction: column;
         gap: 8px;
       }
 
       .dialog-content {
-        padding: 0 16px;
+        padding: 20px 16px 8px !important;
       }
 
       mat-dialog-actions {
@@ -240,6 +367,7 @@ export class UserDialogComponent implements OnInit {
   userForm: FormGroup;
   isEditMode = false;
   isViewMode = false;
+  hidePassword = true;
 
   constructor(
     private fb: FormBuilder,
@@ -294,6 +422,15 @@ export class UserDialogComponent implements OnInit {
       case 'edit': return 'edit';
       case 'view': return 'visibility';
       default: return 'person';
+    }
+  }
+
+  get dialogSubtitle(): string {
+    switch (this.data.mode) {
+      case 'add': return 'Créez un compte et attribuez-lui un rôle';
+      case 'edit': return 'Modifiez les informations et les accès de ce compte';
+      case 'view': return 'Consultation des informations du compte';
+      default: return '';
     }
   }
 

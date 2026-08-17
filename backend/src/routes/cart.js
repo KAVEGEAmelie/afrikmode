@@ -55,6 +55,125 @@ router.get('/', requireAuth, async (req, res) => {
   }
 });
 
+// Récupère les articles du panier avec leurs prix
+const getCartWithTotals = async (userId) => {
+  const cartItems = await db('cart_items')
+    .select([
+      'cart_items.*',
+      'products.name as product_name',
+      'products.price',
+      'products.primary_image as image_url',
+      'products.slug'
+    ])
+    .leftJoin('products', 'cart_items.product_id', 'products.id')
+    .where('cart_items.user_id', userId)
+    .whereNull('cart_items.deleted_at');
+
+  let total = 0;
+  let totalItems = 0;
+  cartItems.forEach(item => {
+    total += item.price * item.quantity;
+    totalItems += item.quantity;
+  });
+
+  return { cartItems, total, totalItems };
+};
+
+/**
+ * @route POST /api/cart/coupon
+ * @desc Appliquer un code promo au panier
+ * @access Private
+ */
+router.post('/coupon', requireAuth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { code } = req.body;
+
+    if (!code || !code.trim()) {
+      return res.status(400).json({ success: false, message: 'Code promo requis' });
+    }
+
+    const { cartItems, total, totalItems } = await getCartWithTotals(userId);
+    if (cartItems.length === 0) {
+      return res.status(400).json({ success: false, message: 'Votre panier est vide' });
+    }
+
+    const Coupon = require('../models/Coupon');
+    const orderData = {
+      subtotal: total,
+      total: total,
+      shipping_cost: 0,
+      items: cartItems.map(i => ({ product_id: i.product_id, quantity: i.quantity, price: i.price }))
+    };
+
+    const validationResult = await Coupon.validateCoupon(code, userId, orderData, req.user.tenant_id);
+    if (!validationResult.isValid) {
+      return res.status(400).json({
+        success: false,
+        message: validationResult.error,
+        errorCode: validationResult.errorCode
+      });
+    }
+
+    const applicationResult = await Coupon.applyCoupon(
+      validationResult.coupon,
+      orderData,
+      validationResult.applicableItems
+    );
+
+    res.json({
+      success: true,
+      message: 'Code promo appliqué',
+      data: {
+        items: cartItems,
+        total_items: totalItems,
+        subtotal: total,
+        discount_amount: applicationResult.discountAmount,
+        total_amount: Math.max(0, total - applicationResult.discountAmount),
+        total: Math.max(0, total - applicationResult.discountAmount),
+        coupon_code: validationResult.coupon.code,
+        currency: 'FCFA'
+      }
+    });
+  } catch (error) {
+    console.error('Erreur application coupon panier:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors de l\'application du code promo',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
+/**
+ * @route DELETE /api/cart/coupon
+ * @desc Retirer le code promo du panier
+ * @access Private
+ */
+router.delete('/coupon', requireAuth, async (req, res) => {
+  try {
+    const { cartItems, total, totalItems } = await getCartWithTotals(req.user.id);
+    res.json({
+      success: true,
+      message: 'Code promo retiré',
+      data: {
+        items: cartItems,
+        total_items: totalItems,
+        total_amount: total,
+        total: total,
+        currency: 'FCFA'
+      }
+    });
+  } catch (error) {
+    console.error('Erreur retrait coupon panier:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Erreur lors du retrait du code promo',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+});
+
 /**
  * @route POST /api/cart/items
  * @desc Ajouter un produit au panier (alias pour /api/cart)

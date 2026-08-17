@@ -58,9 +58,9 @@ export class OrderService {
         const mappedItems = (order.items || []).map((item: any) => {
           let imageUrl = 'assets/images/products/default.jpg';
           if (item.imageUrl) {
-            imageUrl = item.imageUrl.startsWith('http') 
-              ? item.imageUrl 
-              : `http://localhost:3001/uploads/${item.imageUrl}`;
+            imageUrl = item.imageUrl.startsWith('http')
+              ? item.imageUrl
+              : `http://localhost:3001/uploads/${item.imageUrl.replace(/^\/?uploads\//, '').replace(/^\//, '')}`;
           }
           
           return {
@@ -101,6 +101,13 @@ export class OrderService {
           payment_method: order.paymentMethod || order.payment_method,
           payment_provider: order.paymentProvider || order.payment_provider,
           tracking_info: order.trackingInfo || order.tracking_info,
+          carrier: order.carrier || null,
+          tracking_number: order.trackingNumber || order.tracking_number || null,
+          tracking_url: order.trackingUrl || order.tracking_url || null,
+          estimated_delivery_date: order.estimatedDeliveryDate || order.estimated_delivery_date || null,
+          custom_carrier_name: order.customCarrierName || order.custom_carrier_name || null,
+          custom_carrier_phone: order.customCarrierPhone || order.custom_carrier_phone || null,
+          custom_carrier_email: order.customCarrierEmail || order.custom_carrier_email || null,
           notes: order.customerNotes || order.customer_notes || order.notes,
           created_at: this.ensureDateString(order.createdAt || order.created_at),
           updated_at: this.ensureDateString(order.updatedAt || order.updated_at),
@@ -120,8 +127,8 @@ export class OrderService {
     });
   }
 
-  cancelOrder(id: string, reason?: string): Observable<Order> {
-    return this.http.put<Order>(`${this.baseUrl}/orders/${id}/cancel`, { reason }, {
+  cancelOrder(id: string, reason?: string): Observable<any> {
+    return this.http.post<any>(`${this.baseUrl}/orders/${id}/cancel`, { reason }, {
       headers: this.getHeaders()
     });
   }
@@ -145,9 +152,27 @@ export class OrderService {
   }
 
   getTrackingInfo(id: string): Observable<TrackingInfo> {
-    return this.http.get<TrackingInfo>(`${this.baseUrl}/orders/${id}/tracking`, {
+    return this.http.get<any>(`${this.baseUrl}/orders/${id}/tracking`, {
       headers: this.getHeaders()
-    });
+    }).pipe(
+      map(response => {
+        const data = response?.data || response || {};
+        const tracking: TrackingInfo = {
+          carrier: data.carrier || '',
+          tracking_number: data.trackingNumber || data.tracking_number || '',
+          tracking_url: data.trackingUrl || data.tracking_url || undefined,
+          status: data.currentStatus || data.status || '',
+          estimated_delivery: data.estimatedDelivery || data.estimatedDeliveryDate || data.estimated_delivery || undefined,
+          updates: (data.updates || data.statusHistory || []).map((u: any) => ({
+            date: u.date,
+            status: u.status,
+            description: u.notes || u.description || '',
+            location: u.location || null
+          }))
+        };
+        return tracking;
+      })
+    );
   }
 
   downloadInvoice(id: string): Observable<Blob> {

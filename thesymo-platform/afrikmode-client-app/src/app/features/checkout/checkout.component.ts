@@ -405,7 +405,7 @@ export class CheckoutComponent implements OnInit {
       phoneNumber: this.shippingAddress.phone,
       customerNotes: '',
       deliveryMethod: this.shippingMethod,
-      couponCode: this.cart.coupon_code || undefined
+      couponCode: this.appliedCoupon?.code || this.cart.coupon_code || undefined
     };
 
     // Créer la commande via l'API

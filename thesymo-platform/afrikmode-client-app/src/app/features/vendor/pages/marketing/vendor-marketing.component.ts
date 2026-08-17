@@ -133,14 +133,18 @@ interface Promotion extends PromotionData {
             <mat-tab label="Actives">
               <div class="tab-content">
                 <div class="promotions-list">
-                  @for (promo of getPromotionsByStatus('active'); track promo.id) {
+                  @for (promo of getVisibleActivePromotions(); track promo.id) {
                     <div class="promo-card">
                       <div class="promo-header">
                         <div class="promo-type">
                           <mat-icon>{{ getPromoTypeIcon(promo.type) }}</mat-icon>
                           <span>{{ getPromoTypeLabel(promo.type) }}</span>
                         </div>
-                        <mat-chip class="status-active">Actif</mat-chip>
+                        @if (promo.status === 'paused') {
+                          <mat-chip class="status-paused">En pause</mat-chip>
+                        } @else {
+                          <mat-chip class="status-active">Actif</mat-chip>
+                        }
                       </div>
 
                       <div class="promo-content">
@@ -190,10 +194,17 @@ interface Promotion extends PromotionData {
                           <mat-icon>edit</mat-icon>
                           Modifier
                         </button>
-                        <button mat-button (click)="pausePromo(promo)">
-                          <mat-icon>pause</mat-icon>
-                          Pause
-                        </button>
+                        @if (promo.status === 'paused') {
+                          <button mat-button (click)="resumePromo(promo)">
+                            <mat-icon>play_arrow</mat-icon>
+                            Reprendre
+                          </button>
+                        } @else {
+                          <button mat-button (click)="pausePromo(promo)">
+                            <mat-icon>pause</mat-icon>
+                            Pause
+                          </button>
+                        }
                         <button mat-icon-button [matMenuTriggerFor]="promoMenu">
                           <mat-icon>more_vert</mat-icon>
                         </button>
@@ -217,7 +228,7 @@ interface Promotion extends PromotionData {
                   }
                 </div>
 
-                @if (getPromotionsByStatus('active').length === 0) {
+                @if (getVisibleActivePromotions().length === 0) {
                   <div class="empty-state">
                     <mat-icon>local_offer</mat-icon>
                     <h3>Aucune promotion active</h3>
@@ -520,6 +531,11 @@ interface Promotion extends PromotionData {
       color: #1e40af;
     }
 
+    mat-chip.status-paused {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
     mat-chip.status-expired {
       background: #f3f4f6;
       color: #374151;
@@ -655,6 +671,10 @@ export class VendorMarketingComponent implements OnInit {
 
   getPromotionsByStatus(status: string): Promotion[] {
     return this.promotions.filter(p => p.status === status);
+  }
+
+  getVisibleActivePromotions(): Promotion[] {
+    return this.promotions.filter(p => p.status === 'active' || p.status === 'paused');
   }
 
   getPromoTypeIcon(type: string): string {
@@ -894,6 +914,28 @@ export class VendorMarketingComponent implements OnInit {
           this.loadPromotions(); // Recharger la liste
         },
         error: (error: any) => {          this.snackBar.open('Erreur lors de la mise en pause', 'Fermer', {
+            duration: 3000,
+            horizontalPosition: 'end',
+            verticalPosition: 'top'
+          });
+        }
+      });
+    }
+  }
+
+  resumePromo(promo: Promotion): void {
+    if (promo.status === 'paused' && promo.id) {
+      this.vendorService.updateMarketingCampaign(promo.id, { status: 'active' }).subscribe({
+        next: () => {
+          this.snackBar.open(`Promotion "${promo.name}" réactivée`, 'Fermer', {
+            duration: 3000,
+            horizontalPosition: 'end',
+            verticalPosition: 'top'
+          });
+          this.loadPromotions();
+        },
+        error: (_error: any) => {
+          this.snackBar.open('Erreur lors de la réactivation', 'Fermer', {
             duration: 3000,
             horizontalPosition: 'end',
             verticalPosition: 'top'

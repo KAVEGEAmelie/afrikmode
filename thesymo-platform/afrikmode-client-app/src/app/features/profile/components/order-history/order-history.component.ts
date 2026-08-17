@@ -75,9 +75,9 @@ export class OrderHistoryComponent implements OnInit {
             // Construire l'URL complète de l'image
             let imageUrl = 'assets/images/products/default.jpg';
             if (item.imageUrl) {
-              imageUrl = item.imageUrl.startsWith('http') 
-                ? item.imageUrl 
-                : `http://localhost:3001/uploads/${item.imageUrl}`;
+              imageUrl = item.imageUrl.startsWith('http')
+                ? item.imageUrl
+                : `http://localhost:3001/uploads/${item.imageUrl.replace(/^\/?uploads\//, '').replace(/^\//, '')}`;
             }
             
             return {

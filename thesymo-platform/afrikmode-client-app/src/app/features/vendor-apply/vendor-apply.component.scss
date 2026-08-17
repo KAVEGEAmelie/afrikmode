@@ -161,6 +161,47 @@
   }
 
   // ======================
+  // Rules Screen (avant candidature)
+  // ======================
+  .rules-card {
+    animation: fadeSlideIn 0.4s ease-out;
+
+    .rules-intro {
+      font-size: 16px;
+      line-height: 1.7;
+      color: #4A4A4A;
+      margin: 0 0 28px;
+    }
+
+    .rules-section {
+      margin-bottom: 24px;
+
+      h3 {
+        font-size: 18px;
+        font-weight: 700;
+        color: #8B2E2E;
+        margin: 0 0 12px;
+      }
+
+      ul {
+        margin: 0;
+        padding-left: 22px;
+
+        li {
+          font-size: 15px;
+          line-height: 1.7;
+          color: #4A4A4A;
+          margin-bottom: 8px;
+        }
+      }
+    }
+
+    .form-actions {
+      justify-content: flex-end;
+    }
+  }
+
+  // ======================
   // Form Steps
   // ======================
   .form-step {

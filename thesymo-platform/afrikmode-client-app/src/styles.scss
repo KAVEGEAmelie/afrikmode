@@ -93,7 +93,7 @@ img {
 // Position des overlays
 .cdk-overlay-connected-position-bounding-box {
   position: absolute !important;
-  z-index: 10000 !important;
+  z-index: 10030 !important; /* Au-dessus des dialogs (10020) : selects/menus ouverts depuis un dialog */
 }
 
 // ============= BACKDROPS (FONDS SOMBRES) =============
@@ -110,7 +110,7 @@ img {
 
   // Backdrop transparent (pour les menus normaux)
   &.cdk-overlay-transparent-backdrop {
-    z-index: 10000 !important;
+    z-index: 10025 !important; /* Au-dessus des dialogs (10020) pour fermer les selects/menus au clic */
     background-color: transparent !important;
   }
 
@@ -454,5 +454,58 @@ select:not([multiple]):not(.mat-mdc-select) {
   option {
     color: #2C2C2C;
     background: #fff;
+  }
+}
+// =====================================================
+// Dialogues Material — habillage AfrikMode global
+// S'applique à tous les formulaires ouverts en dialogue
+// (admin et ailleurs), sans retoucher chaque composant.
+// =====================================================
+.mat-mdc-dialog-container {
+  .mat-mdc-dialog-surface {
+    border-radius: 18px !important;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(44, 24, 16, 0.28) !important;
+  }
+
+  // Champs de formulaire : focus aux couleurs de la marque
+  --mdc-outlined-text-field-focus-outline-color: #8B2E2E;
+  --mdc-outlined-text-field-focus-label-text-color: #8B2E2E;
+  --mdc-outlined-text-field-caret-color: #8B2E2E;
+  --mdc-outlined-text-field-container-shape: 10px;
+  --mat-select-focused-arrow-color: #8B2E2E;
+  --mdc-checkbox-selected-icon-color: #8B2E2E;
+  --mdc-checkbox-selected-focus-icon-color: #8B2E2E;
+  --mdc-checkbox-selected-hover-icon-color: #6E2222;
+  --mdc-checkbox-selected-pressed-icon-color: #6E2222;
+
+  // Boutons principaux
+  .mat-mdc-raised-button.mat-primary,
+  .mat-mdc-unelevated-button.mat-primary {
+    --mdc-protected-button-container-color: #8B2E2E;
+    --mdc-filled-button-container-color: #8B2E2E;
+    --mdc-protected-button-label-text-color: #fff;
+    --mdc-filled-button-label-text-color: #fff;
+    border-radius: 10px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+
+    &:hover:not(:disabled) {
+      --mdc-protected-button-container-color: #6E2222;
+      --mdc-filled-button-container-color: #6E2222;
+    }
+  }
+
+  .mat-mdc-button:not(.mat-primary) {
+    --mdc-text-button-label-text-color: #6b5b52;
+    border-radius: 10px;
+  }
+}
+
+// Sélection dans les listes déroulantes des dialogues
+.mat-mdc-select-panel .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) {
+  .mdc-list-item__primary-text {
+    color: #8B2E2E;
+    font-weight: 600;
   }
 }

@@ -148,7 +148,7 @@ interface ReturnRequest {
             <mat-icon>local_shipping</mat-icon>
             Gestion Livraison Avancée
           </h1>
-          <p>Gérez vos expéditions, transporteurs et zones de livraison</p>
+          <p>Gérez vos expéditions, livreurs et zones de livraison</p>
         </div>
         <div class="header-actions">
           <button mat-raised-button color="primary" (click)="createShippingLabel()">
@@ -231,36 +231,37 @@ interface ReturnRequest {
 
       <!-- Contenu principal -->
       <div class="shipping-content">
-        <mat-tab-group>
+        <mat-tab-group [mat-stretch-tabs]="false" class="shipping-tabs">
           <!-- Onglet Commandes à Expédier -->
-          <mat-tab label="À Expédier">
+          <mat-tab label="À Expédier ({{ filteredOrders.length }})">
             <div class="tab-content">
               <!-- Filtres -->
-              <div class="shipping-filters">
+              <div class="filters-bar">
                 <mat-form-field appearance="outline" class="search-field">
                   <mat-label>Rechercher une commande</mat-label>
-                  <input matInput [(ngModel)]="searchQuery" (input)="filterOrders()">
-                  <mat-icon matSuffix>search</mat-icon>
+                  <input matInput [(ngModel)]="searchQuery" (input)="filterOrders()" placeholder="N° de commande ou client...">
+                  <mat-icon matPrefix>search</mat-icon>
                 </mat-form-field>
 
-                <mat-select [(ngModel)]="selectedStatus" (selectionChange)="filterOrders()" placeholder="Statut">
-                  <mat-option value="all">Tous les statuts</mat-option>
-                  <mat-option value="pending">En attente</mat-option>
-                  <mat-option value="preparing">En préparation</mat-option>
-                  <mat-option value="shipped">Expédiée</mat-option>
-                </mat-select>
+                <mat-form-field appearance="outline" class="filter-field">
+                  <mat-label>Statut</mat-label>
+                  <mat-select [(ngModel)]="selectedStatus" (selectionChange)="filterOrders()">
+                    <mat-option value="all">Tous les statuts</mat-option>
+                    <mat-option value="pending">En attente</mat-option>
+                    <mat-option value="preparing">En préparation</mat-option>
+                    <mat-option value="shipped">Expédiée</mat-option>
+                  </mat-select>
+                </mat-form-field>
 
-                <mat-select [(ngModel)]="selectedCarrier" (selectionChange)="filterOrders()" placeholder="Transporteur">
-                  <mat-option value="all">Tous les transporteurs</mat-option>
-                  @for (carrier of carriers; track carrier.id) {
-                    <mat-option [value]="carrier.id">{{ carrier.name }}</mat-option>
-                  }
-                </mat-select>
-
-                <button mat-raised-button (click)="bulkShip()">
-                  <mat-icon>local_shipping</mat-icon>
-                  Expédier en Lot
-                </button>
+                <mat-form-field appearance="outline" class="filter-field">
+                  <mat-label>Livreur</mat-label>
+                  <mat-select [(ngModel)]="selectedCarrier" (selectionChange)="filterOrders()">
+                    <mat-option value="all">Tous les livreurs</mat-option>
+                    @for (carrier of carriers; track carrier.id) {
+                      <mat-option [value]="carrier.id">{{ carrier.name }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
               </div>
 
               <!-- Liste des commandes -->
@@ -358,25 +359,37 @@ interface ReturnRequest {
                     </mat-card-content>
                   </mat-card>
                 }
+                @empty {
+                  <div class="empty-state">
+                    <div class="empty-icon"><mat-icon>inventory_2</mat-icon></div>
+                    <h3>Aucune commande à expédier</h3>
+                    <p>Les commandes payées par vos clients apparaîtront ici, prêtes à être expédiées.</p>
+                  </div>
+                }
               </div>
             </div>
           </mat-tab>
 
-          <!-- Onglet Transporteurs -->
-          <mat-tab label="Transporteurs">
+          <!-- Onglet Livreurs -->
+          <mat-tab label="Livreurs ({{ carriers.length }})">
             <div class="tab-content">
               <div class="carriers-header">
                 <button mat-raised-button color="primary" (click)="addCarrier()">
                   <mat-icon>add</mat-icon>
-                  Nouveau Transporteur
+                  Nouveau Livreur
                 </button>
               </div>
 
               <div class="carriers-list">
                 @if (carriers.length === 0) {
-                  <div class="empty-carriers">
-                    <mat-icon>local_shipping</mat-icon>
-                    <p>Aucun transporteur enregistré. Ajoutez votre livreur personnel ou une entreprise de livraison.</p>
+                  <div class="empty-state">
+                    <div class="empty-icon"><mat-icon>local_shipping</mat-icon></div>
+                    <h3>Aucun livreur enregistré</h3>
+                    <p>Ajoutez votre livreur personnel ou une entreprise de livraison pour expédier vos commandes.</p>
+                    <button mat-raised-button class="empty-cta" (click)="addCarrier()">
+                      <mat-icon>add</mat-icon>
+                      Ajouter un livreur
+                    </button>
                   </div>
                 }
                 @for (carrier of carriers; track carrier.id) {
@@ -430,7 +443,7 @@ interface ReturnRequest {
                             <span>{{ carrier.phone }}</span>
                           </div>
                         }
-                        @if (carrier.whatsapp) {
+                        @if (carrier.whatsapp && carrier.whatsapp !== carrier.phone) {
                           <div class="contact-item whatsapp">
                             <mat-icon>chat</mat-icon>
                             <span>WhatsApp : {{ carrier.whatsapp }}</span>
@@ -463,7 +476,7 @@ interface ReturnRequest {
           </mat-tab>
 
           <!-- Onglet Zones de Livraison -->
-          <mat-tab label="Zones de Livraison">
+          <mat-tab label="Zones de Livraison ({{ deliveryZones.length }})">
             <div class="tab-content">
               <div class="zones-header">
                 <button mat-raised-button color="primary" (click)="addDeliveryZone()">
@@ -473,8 +486,7 @@ interface ReturnRequest {
               </div>
 
               <div class="zones-list">
-                @for (zone of deliveryZones; track zone.id) {
-                  <mat-card class="zone-card">
+                @for (zone of deliveryZones; track zone.id) {                  <mat-card class="zone-card">
                     <mat-card-content>
                       <div class="zone-header">
                         <div class="zone-info">
@@ -521,12 +533,23 @@ interface ReturnRequest {
                     </mat-card-content>
                   </mat-card>
                 }
+                @empty {
+                  <div class="empty-state">
+                    <div class="empty-icon"><mat-icon>map</mat-icon></div>
+                    <h3>Aucune zone de livraison</h3>
+                    <p>Définissez vos zones (ville, région...) avec leurs tarifs et délais de livraison.</p>
+                    <button mat-raised-button class="empty-cta" (click)="addDeliveryZone()">
+                      <mat-icon>add</mat-icon>
+                      Créer une zone
+                    </button>
+                  </div>
+                }
               </div>
             </div>
           </mat-tab>
 
           <!-- Onglet Retours -->
-          <mat-tab label="Retours">
+          <mat-tab label="Retours ({{ returnRequests.length }})">
             <div class="tab-content">
               <div class="returns-list">
                 @for (returnRequest of returnRequests; track returnRequest.id) {
@@ -588,6 +611,13 @@ interface ReturnRequest {
                       </div>
                     </mat-card-content>
                   </mat-card>
+                }
+                @empty {
+                  <div class="empty-state">
+                    <div class="empty-icon"><mat-icon>assignment_return</mat-icon></div>
+                    <h3>Aucune demande de retour</h3>
+                    <p>Bonne nouvelle : aucun client n'a demandé de retour pour le moment.</p>
+                  </div>
                 }
               </div>
             </div>
@@ -709,6 +739,93 @@ interface ReturnRequest {
 
     .tab-content {
       padding: 1.5rem 0;
+    }
+
+    .shipping-tabs ::ng-deep .mat-mdc-tab {
+      min-width: 160px;
+      font-weight: 600;
+    }
+
+    .shipping-tabs ::ng-deep .mdc-tab--active .mdc-tab__text-label {
+      color: #8b2e2e !important;
+    }
+
+    .shipping-tabs ::ng-deep .mdc-tab-indicator__content--underline {
+      border-color: #8b2e2e !important;
+    }
+
+    .filters-bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 1rem 1.25rem 0.4rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .filters-bar .search-field {
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .filters-bar .search-field mat-icon[matPrefix] {
+      color: #8b2e2e;
+      margin-right: 0.4rem;
+    }
+
+    .filters-bar .filter-field {
+      width: 220px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: #fff;
+      border-radius: 16px;
+      border: 2px dashed #e5e7eb;
+    }
+
+    .empty-state .empty-icon {
+      width: 80px;
+      height: 80px;
+      margin: 0 auto 1.25rem;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fdf2f2, #fae8e8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .empty-state .empty-icon mat-icon {
+      font-size: 2.2rem;
+      width: 2.2rem;
+      height: 2.2rem;
+      color: #8B2E2E;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 0.5rem 0;
+      color: #1f2937;
+      font-size: 1.25rem;
+    }
+
+    .empty-state p {
+      margin: 0 0 1.5rem 0;
+      color: #6b7280;
+      line-height: 1.6;
+    }
+
+    .empty-state p:last-child {
+      margin-bottom: 0;
+    }
+
+    .empty-state .empty-cta {
+      background: #8B2E2E !important;
+      color: #fff !important;
     }
 
     .shipping-filters {
@@ -1200,26 +1317,7 @@ export class VendorShippingComponent implements OnInit {
 
   carriers: Carrier[] = [];
 
-  deliveryZones: DeliveryZone[] = [
-    {
-      id: '1',
-      name: 'Lomé et environs',
-      regions: ['Lomé', 'Aneho', 'Tsevie'],
-      deliveryTime: 1,
-      cost: 2000,
-      freeShippingThreshold: 50000,
-      isActive: true
-    },
-    {
-      id: '2',
-      name: 'Région de Kara',
-      regions: ['Kara', 'Sokodé', 'Bassar'],
-      deliveryTime: 2,
-      cost: 3000,
-      freeShippingThreshold: 75000,
-      isActive: true
-    }
-  ];
+  deliveryZones: DeliveryZone[] = [];
 
   returnRequests: ReturnRequest[] = [];
 
@@ -1231,8 +1329,66 @@ export class VendorShippingComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    this.filteredOrders = this.shippingOrders;
+    this.loadShippingOrders();
     this.loadShippingMethods();
+  }
+
+  loadShippingOrders(): void {
+    this.vendorService.getOrders({ limit: 100 }).subscribe({
+      next: ({ orders }) => {
+        const shippable = (orders as any[]).filter(o =>
+          o.payment_status === 'paid' &&
+          !['delivered', 'cancelled'].includes(o.status)
+        );
+        this.shippingOrders = shippable.map(o => this.mapShippingOrder(o));
+        this.filterOrders();
+      },
+      error: () => {
+        this.snackBar.open('Erreur lors du chargement des commandes', 'Fermer', { duration: 3000 });
+      }
+    });
+  }
+
+  private mapShippingOrder(o: any): ShippingOrder {
+    // Statuts backend -> statuts d'expédition
+    const statusMap: { [key: string]: ShippingOrder['status'] } = {
+      pending: 'pending', paid: 'pending', confirmed: 'pending',
+      processing: 'preparing',
+      shipped: 'shipped', in_transit: 'in_transit', out_for_delivery: 'in_transit'
+    };
+    const addr = o.shipping_address || o.delivery_address || {};
+    const items = (o.items || []).map((it: any) => ({
+      name: it.product_name,
+      quantity: it.quantity,
+      weight: parseFloat(it.weight) || 0,
+      value: parseFloat(it.price) || 0
+    }));
+    return {
+      id: o.id,
+      orderNumber: o.order_number,
+      customer: {
+        name: o.customer_name || `${o.customer?.first_name || ''} ${o.customer?.last_name || ''}`.trim(),
+        email: o.customer_email || o.customer?.email || '',
+        phone: o.customer_phone || o.customer?.phone || ''
+      },
+      address: {
+        address_line_1: addr.address_line_1 || addr.address || '',
+        city: addr.city || '',
+        state: addr.state || '',
+        postal_code: addr.postal_code || '',
+        country: addr.country || ''
+      },
+      items,
+      carrier: {
+        name: o.carrier || '—',
+        service: '',
+        trackingNumber: o.tracking_number || undefined
+      },
+      status: statusMap[o.status] || 'pending',
+      totalWeight: items.reduce((s: number, it: any) => s + it.weight * it.quantity, 0),
+      totalValue: parseFloat(o.total_amount) || 0,
+      shippingCost: 0
+    };
   }
 
   loadShippingMethods(): void {
@@ -1340,14 +1496,30 @@ export class VendorShippingComponent implements OnInit {
   }
 
   prepareOrder(order: ShippingOrder): void {
-    order.status = 'preparing';
-    this.snackBar.open('Commande en préparation', 'Fermer', { duration: 3000 });
+    this.vendorService.updateOrderStatus(order.id, 'processing').subscribe({
+      next: () => {
+        order.status = 'preparing';
+        this.filterOrders();
+        this.snackBar.open(`Commande #${order.orderNumber} en préparation`, 'Fermer', { duration: 3000 });
+      },
+      error: () => {
+        this.snackBar.open('Erreur lors de la mise à jour de la commande', 'Fermer', { duration: 3000 });
+      }
+    });
   }
 
   shipOrder(order: ShippingOrder): void {
-    order.status = 'shipped';
-    order.shippingDate = new Date();
-    this.snackBar.open('Commande expédiée', 'Fermer', { duration: 3000 });
+    this.vendorService.updateOrderStatus(order.id, 'shipped').subscribe({
+      next: () => {
+        order.status = 'shipped';
+        order.shippingDate = new Date();
+        this.filterOrders();
+        this.snackBar.open(`Commande #${order.orderNumber} expédiée — le client est notifié par email`, 'Fermer', { duration: 4000 });
+      },
+      error: () => {
+        this.snackBar.open('Erreur lors de l\'expédition de la commande', 'Fermer', { duration: 3000 });
+      }
+    });
   }
 
   generateLabel(order: ShippingOrder): void {    const dialogRef = this.dialog.open(LabelGeneratorDialogComponent, {
@@ -1407,7 +1579,7 @@ export class VendorShippingComponent implements OnInit {
       if (result) {
         this.api.post('vendor/shipping/carriers', result).subscribe({
           next: () => {
-            this.snackBar.open('✅ Transporteur enregistré', 'Fermer', { duration: 3000 });
+            this.snackBar.open('✅ Livreur enregistré', 'Fermer', { duration: 3000 });
             this.loadShippingMethods();
           },
           error: (err: any) => {
@@ -1444,7 +1616,7 @@ export class VendorShippingComponent implements OnInit {
       if (result) {
         this.api.put(`vendor/shipping/carriers/${carrier.id}`, result).subscribe({
           next: () => {
-            this.snackBar.open('✅ Transporteur mis à jour', 'Fermer', { duration: 3000 });
+            this.snackBar.open('✅ Livreur mis à jour', 'Fermer', { duration: 3000 });
             this.loadShippingMethods();
           },
           error: (err: any) => {
@@ -1456,10 +1628,10 @@ export class VendorShippingComponent implements OnInit {
   }
 
   deleteCarrier(carrier: Carrier): void {
-    if (!confirm(`Supprimer le transporteur « ${carrier.name} » ?`)) return;
+    if (!confirm(`Supprimer le livreur « ${carrier.name} » ?`)) return;
     this.api.delete(`vendor/shipping/carriers/${carrier.id}`).subscribe({
       next: () => {
-        this.snackBar.open('Transporteur supprimé', 'Fermer', { duration: 3000 });
+        this.snackBar.open('Livreur supprimé', 'Fermer', { duration: 3000 });
         this.loadShippingMethods();
       },
       error: (err: any) => {
@@ -1476,7 +1648,7 @@ export class VendorShippingComponent implements OnInit {
     this.api.put(`vendor/shipping/carriers/${carrier.id}`, { is_active: newState }).subscribe({
       next: () => {
         carrier.isActive = newState;
-        this.snackBar.open(`Transporteur ${newState ? 'activé' : 'désactivé'}`, 'Fermer', { duration: 3000 });
+        this.snackBar.open(`Livreur ${newState ? 'activé' : 'désactivé'}`, 'Fermer', { duration: 3000 });
       },
       error: (err: any) => {
         this.snackBar.open(err.error?.message || 'Erreur lors du changement de statut', 'Fermer', { duration: 4000 });
@@ -1492,27 +1664,45 @@ export class VendorShippingComponent implements OnInit {
 
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
-        const zone: DeliveryZone = {
-          id: Date.now().toString(),
-          name: result.name,
-          regions: result.regions,
-          deliveryTime: result.deliveryTime,
-          cost: result.cost,
-          freeShippingThreshold: result.freeShippingThreshold,
-          isActive: true
-        };
-
-        this.deliveryZones.unshift(zone);
-        this.snackBar.open('Zone de livraison créée', 'Fermer', { duration: 3000 });
+        this.api.post('vendor/shipping/zones', result).subscribe({
+          next: (res: any) => {
+            const zone = res.data?.zone || res.zone;
+            if (zone) this.deliveryZones.unshift(zone);
+            this.snackBar.open('Zone de livraison créée', 'Fermer', { duration: 3000 });
+          },
+          error: (err: any) => {
+            this.snackBar.open(err.error?.message || 'Erreur lors de la création de la zone', 'Fermer', { duration: 4000 });
+          }
+        });
       }
     });
   }
 
-  editZone(zone: DeliveryZone): void {    this.snackBar.open(`Modification de la zone ${zone.name} - Fonctionnalité en développement`, 'Fermer', { duration: 3000 });
+  editZone(zone: DeliveryZone): void {
+    const dialogRef = this.dialog.open(ZoneConfigDialogComponent, {
+      width: '800px',
+      data: { zone }
+    });
+
+    dialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.api.put(`vendor/shipping/zones/${zone.id}`, result).subscribe({
+          next: (res: any) => {
+            const updated = res.data?.zone || res.zone;
+            const idx = this.deliveryZones.findIndex(z => z.id === zone.id);
+            if (updated && idx !== -1) this.deliveryZones[idx] = updated;
+            this.snackBar.open('Zone mise à jour', 'Fermer', { duration: 3000 });
+          },
+          error: (err: any) => {
+            this.snackBar.open(err.error?.message || 'Erreur lors de la mise à jour de la zone', 'Fermer', { duration: 4000 });
+          }
+        });
+      }
+    });
   }
 
-  duplicateZone(zone: DeliveryZone): void {    const newZone: DeliveryZone = {
-      id: Date.now().toString(),
+  duplicateZone(zone: DeliveryZone): void {
+    const payload = {
       name: `${zone.name} (Copie)`,
       regions: [...zone.regions],
       deliveryTime: zone.deliveryTime,
@@ -1520,21 +1710,44 @@ export class VendorShippingComponent implements OnInit {
       freeShippingThreshold: zone.freeShippingThreshold,
       isActive: false
     };
-
-    this.deliveryZones.unshift(newZone);
-    this.snackBar.open('Zone dupliquée avec succès', 'Fermer', { duration: 3000 });
+    this.api.post('vendor/shipping/zones', payload).subscribe({
+      next: (res: any) => {
+        const created = res.data?.zone || res.zone;
+        if (created) this.deliveryZones.unshift(created);
+        this.snackBar.open('Zone dupliquée (inactive par défaut)', 'Fermer', { duration: 3000 });
+      },
+      error: (err: any) => {
+        this.snackBar.open(err.error?.message || 'Erreur lors de la duplication', 'Fermer', { duration: 4000 });
+      }
+    });
   }
 
   toggleZone(zone: DeliveryZone): void {
-    zone.isActive = !zone.isActive;
-    this.snackBar.open(
-      `Zone ${zone.isActive ? 'activée' : 'désactivée'}`,
-      'Fermer',
-      { duration: 3000 }
-    );
+    const newState = !zone.isActive;
+    this.api.put(`vendor/shipping/zones/${zone.id}`, { isActive: newState }).subscribe({
+      next: () => {
+        zone.isActive = newState;
+        this.snackBar.open(`Zone ${newState ? 'activée' : 'désactivée'}`, 'Fermer', { duration: 3000 });
+      },
+      error: (err: any) => {
+        this.snackBar.open(err.error?.message || 'Erreur lors du changement de statut', 'Fermer', { duration: 4000 });
+      }
+    });
   }
 
-  deleteZone(zone: DeliveryZone): void {    // Logique pour supprimer la zone
+  deleteZone(zone: DeliveryZone): void {
+    const ref = this.snackBar.open(`Supprimer la zone « ${zone.name} » ?`, 'Supprimer', { duration: 5000 });
+    ref.onAction().subscribe(() => {
+      this.api.delete(`vendor/shipping/zones/${zone.id}`).subscribe({
+        next: () => {
+          this.deliveryZones = this.deliveryZones.filter(z => z.id !== zone.id);
+          this.snackBar.open('Zone supprimée', 'Fermer', { duration: 3000 });
+        },
+        error: (err: any) => {
+          this.snackBar.open(err.error?.message || 'Erreur lors de la suppression', 'Fermer', { duration: 4000 });
+        }
+      });
+    });
   }
 
   approveReturn(returnRequest: ReturnRequest): void {

@@ -33,8 +33,8 @@ export interface StoreReasonDialogData {
   ],
   template: `
     <div class="reason-dialog">
-      <div class="dialog-header">
-        <div class="icon-container" [ngClass]="iconClass">
+      <div class="dialog-header" [ngClass]="iconClass">
+        <div class="icon-container">
           <mat-icon>{{ dialogIcon }}</mat-icon>
         </div>
         <h2 mat-dialog-title>{{ data.title }}</h2>
@@ -79,42 +79,41 @@ export interface StoreReasonDialogData {
       align-items: center;
       gap: 16px;
       margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid #e0e0e0;
+      padding: 16px;
+      border-radius: 14px;
+      background: linear-gradient(120deg, #8B2E2E 0%, #A63A2B 60%, #D9744F 100%);
 
       h2 {
         margin: 0;
         font-size: 20px;
         font-weight: 600;
-        color: #333;
+        color: #fff;
+      }
+
+      &.warning {
+        background: linear-gradient(120deg, #92400e 0%, #d97706 100%);
+      }
+
+      &.danger {
+        background: linear-gradient(120deg, #7f1d1d 0%, #b91c1c 100%);
       }
     }
 
     .icon-container {
       width: 48px;
       height: 48px;
-      border-radius: 50%;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.18);
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-shrink: 0;
 
       mat-icon {
         font-size: 24px;
         width: 24px;
         height: 24px;
         color: white;
-      }
-
-      &.warning {
-        background-color: #ff9800;
-      }
-
-      &.danger {
-        background-color: #f44336;
-      }
-
-      &.info {
-        background-color: #2196f3;
       }
     }
 
@@ -136,7 +135,7 @@ export interface StoreReasonDialogData {
     mat-dialog-actions {
       padding: 16px 0 0 0;
       margin: 0;
-      border-top: 1px solid #e0e0e0;
+      border-top: 1px solid #F3E6DD;
 
       button {
         margin-left: 8px;

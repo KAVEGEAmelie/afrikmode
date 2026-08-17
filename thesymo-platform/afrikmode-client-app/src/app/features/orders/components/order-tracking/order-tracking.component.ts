@@ -28,6 +28,7 @@ export class OrderTrackingComponent implements OnInit {
   trackingInfo: TrackingInfo | null = null;
   isLoading = true;
   isConfirming = false;
+  showConfirmReceptionModal = false;
   error: string | null = null;
   
   // Tracking steps for visual timeline
@@ -143,16 +144,19 @@ export class OrderTrackingComponent implements OnInit {
     const status = this.order.status;
     const statusMap: { [key: string]: number } = {
       'pending': 0,
+      'confirmed': 1,
       'processing': 2,
       'shipped': 3,
+      'in_transit': 4,
+      'out_for_delivery': 5,
       'delivered': 6,
       'cancelled': -1
     };
 
-    const currentStepIndex = statusMap[status] || 0;
+    const currentStepIndex = statusMap[status] ?? 0;
 
     this.trackingSteps = this.trackingSteps.map((step, index) => {
-      if (index < currentStepIndex) {
+      if (index < currentStepIndex || status === 'delivered') {
         return { ...step, status: 'completed' as const };
       } else if (index === currentStepIndex) {
         return { ...step, status: 'active' as const };
@@ -177,7 +181,7 @@ export class OrderTrackingComponent implements OnInit {
 
   startAutoRefresh(orderId: string): void {
     // Refresh every 2 minutes if order is in transit
-    if (this.order && (this.order.status === 'shipped' || this.order.status === 'processing')) {
+    if (this.order && ['shipped', 'in_transit', 'out_for_delivery', 'processing'].includes(this.order.status)) {
       this.refreshInterval = setInterval(() => {
         this.loadTrackingInfo(orderId);
       }, 120000); // 2 minutes
@@ -219,11 +223,19 @@ export class OrderTrackingComponent implements OnInit {
     if (!this.order || this.isConfirming) {
       return;
     }
+    this.showConfirmReceptionModal = true;
+  }
 
-    if (!confirm('Confirmez-vous avoir bien reçu votre commande ?')) {
+  closeConfirmReceptionModal(): void {
+    this.showConfirmReceptionModal = false;
+  }
+
+  submitConfirmReception(): void {
+    if (!this.order || this.isConfirming) {
       return;
     }
 
+    this.showConfirmReceptionModal = false;
     this.isConfirming = true;
 
     this.orderService.confirmDelivery(this.order.id).subscribe({
@@ -239,11 +251,13 @@ export class OrderTrackingComponent implements OnInit {
 
         // Notification de succès
         this.toastService.success(
-          '✅ Réception confirmée ! Merci d\'avoir confirmé la réception de votre commande. Le paiement a été transféré au vendeur.'
+          '✅ Réception confirmée ! Merci d\'avoir confirmé la réception de votre commande.'
         );
-        
-        // Recharger les données
-        this.loadOrderTracking(this.order.id);
+
+        // Rediriger vers le panier après confirmation
+        setTimeout(() => {
+          this.router.navigate(['/cart']);
+        }, 1500);
       },
       error: (error) => {
         console.error('❌ Erreur confirmation:', error);
@@ -257,11 +271,19 @@ export class OrderTrackingComponent implements OnInit {
     });
   }
 
+  canConfirmReception(): boolean {
+    if (!this.order || this.order.confirmed_at) return false;
+    return ['shipped', 'in_transit', 'out_for_delivery'].includes(this.order.status);
+  }
+
   getStatusLabel(status: string): string {
     const labels: any = {
       'pending': 'En attente',
+      'confirmed': 'Commande confirmée',
       'processing': 'En préparation',
       'shipped': 'Expédiée',
+      'in_transit': 'En transit',
+      'out_for_delivery': 'En cours de livraison',
       'delivered': 'Livrée',
       'cancelled': 'Annulée'
     };
@@ -273,6 +295,8 @@ export class OrderTrackingComponent implements OnInit {
       'pending': '#ffc107',
       'processing': '#17a2b8',
       'shipped': '#007bff',
+      'in_transit': '#6f42c1',
+      'out_for_delivery': '#fd7e14',
       'delivered': '#28a745',
       'cancelled': '#dc3545'
     };

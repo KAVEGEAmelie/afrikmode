@@ -1,14 +1,14 @@
 // src/app/features/admin/pages/clients/clients.component.ts
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatTableModule } from '@angular/material/table';
+import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { MatPaginatorModule } from '@angular/material/paginator';
+import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { MatSortModule } from '@angular/material/sort';
 import { MatCardModule } from '@angular/material/card';
 import { MatMenuModule } from '@angular/material/menu';
@@ -57,11 +57,13 @@ interface Client {
   templateUrl: './clients.component.html',
   styleUrls: ['./clients.component.scss']
 })
-export class ClientsComponent implements OnInit {
+export class ClientsComponent implements OnInit, AfterViewInit {
   displayedColumns: string[] = ['avatar', 'name', 'email', 'phone', 'orders', 'totalSpent', 'status', 'registeredAt', 'actions'];
   
   clients: Client[] = [];
   filteredClients: Client[] = [];
+  dataSource = new MatTableDataSource<Client>([]);
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
   searchQuery: string = '';
   filterStatus: string = 'all';
   isLoading = false;
@@ -101,6 +103,10 @@ export class ClientsComponent implements OnInit {
     this.loadClients();
   }
 
+  ngAfterViewInit(): void {
+    this.dataSource.paginator = this.paginator;
+  }
+
   loadClients(): void {
     this.isLoading = true;
     
@@ -131,8 +137,8 @@ export class ClientsComponent implements OnInit {
             email: user.email || '',
             phone: user.phone || '',
             status: user.status === 'active' ? 'active' : user.status === 'suspended' ? 'suspended' : 'inactive',
-            orders: user.stats?.total_orders || 0,
-            totalSpent: Number(user.stats?.total_spent || 0),
+            orders: parseInt(user.total_orders ?? user.stats?.total_orders ?? 0),
+            totalSpent: Number(user.total_spent ?? user.stats?.total_spent ?? 0),
             registeredAt: registeredAt,
             avatar: user.avatar_url || user.profile_picture
           };
@@ -144,7 +150,9 @@ export class ClientsComponent implements OnInit {
         this.stats.inactive = this.clients.filter(c => c.status === 'inactive').length;
         this.stats.suspended = this.clients.filter(c => c.status === 'suspended').length;
 
-        this.applyFilters();
+        // Le serveur a déjà filtré (role/status/search)
+        this.filteredClients = [...this.clients];
+        this.dataSource.data = this.filteredClients;
         this.isLoading = false;
       },
       error: (error) => {
@@ -160,6 +168,7 @@ export class ClientsComponent implements OnInit {
       this.loadClients();
     } else {
       this.filteredClients = [...this.clients];
+      this.dataSource.data = this.filteredClients;
     }
   }
 
@@ -304,6 +313,7 @@ export class ClientsComponent implements OnInit {
       const haystack = `${client.name} ${client.email} ${client.phone || ''}`.toLowerCase();
       return haystack.includes(query);
     });
+    this.dataSource.data = this.filteredClients;
   }
 
   private computeStats(): void {
