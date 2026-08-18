@@ -104,7 +104,7 @@ public
 .vscode-test
 
 # Uploads and media files
-uploads/
+# uploads/ (inclus pour synchroniser les images)
 temp/
 *.tmp
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8B2E2E"/>
+      <stop offset="100%" stop-color="#D4A017"/>
+    </linearGradient>
+    <pattern id="wax" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="20" r="3" fill="#F5E6CA" opacity="0.18"/>
+      <circle cx="0" cy="0" r="3" fill="#F5E6CA" opacity="0.12"/>
+      <circle cx="40" cy="40" r="3" fill="#F5E6CA" opacity="0.12"/>
+    </pattern>
+  </defs>
+  <rect width="400" height="400" rx="48" fill="url(#g)"/>
+  <rect width="400" height="400" rx="48" fill="url(#wax)"/>
+  <circle cx="200" cy="200" r="120" fill="none" stroke="#F5E6CA" stroke-width="6" opacity="0.85"/>
+  <text x="200" y="238" font-family="Georgia, serif" font-size="110" font-weight="bold"
+        text-anchor="middle" fill="#F5E6CA">AF</text>
+</svg>

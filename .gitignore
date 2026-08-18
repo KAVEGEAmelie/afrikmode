@@ -18,7 +18,7 @@ dist/
 build/
 
 # ===== Uploads & fichiers générés =====
-backend/uploads/
+# backend/uploads/ (inclus pour synchroniser les images entre ordinateurs)
 backend/logs/
 *.log
 logs/
