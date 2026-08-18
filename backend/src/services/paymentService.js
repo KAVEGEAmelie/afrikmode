@@ -80,7 +80,7 @@ const fedapayService = {
 
   configureSdk: () => {
     FedaPay.setApiKey(PAYMENT_PROVIDERS.FEDAPAY.secretKey);
-    FedaPay.setEnvironment('live');
+    FedaPay.setEnvironment(process.env.FEDAPAY_ENVIRONMENT || 'live');
   },
 
   buildCustomerName: async (paymentData) => {
