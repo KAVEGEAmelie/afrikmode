@@ -88,6 +88,7 @@ router.use('/i18n', i18nRoutes); // Internationalization routes are public
 router.use('/currencies', currencyRoutes); // Currency routes are public
 router.use('/2fa', twoFactorRoutes); // 2FA routes mix public and private
 router.use('/appearance', appearanceRoutes); // Public appearance settings
+router.use('/knowledge-base', require('./knowledgeBase')); // Base de connaissances publique
 router.use('/vendor-requests', vendorRequestRoutes); // Public vendor request submission (needs auth)
 router.use('/vendor-application', vendorApplicationRoutes); // NEW: Vendor application routes
 

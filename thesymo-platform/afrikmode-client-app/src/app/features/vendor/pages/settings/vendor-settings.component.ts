@@ -12,6 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { VendorService } from '../../../../core/services/vendor.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { ApiService } from '../../../../core/services/api.service';
+import { ImageService } from '../../../../core/services/image.service';
 
 @Component({
   selector: 'app-vendor-settings',
@@ -114,22 +115,32 @@ import { ApiService } from '../../../../core/services/api.service';
                     <div class="upload-item">
                       <div class="upload-label">Logo de la boutique</div>
                       <div class="upload-preview">
-                        <mat-icon>store</mat-icon>
+                        @if (logoUrl) {
+                          <img [src]="logoUrl" alt="Logo de la boutique">
+                        } @else {
+                          <mat-icon>store</mat-icon>
+                        }
                       </div>
-                      <button mat-raised-button (click)="uploadLogo()">
-                        <mat-icon>upload</mat-icon>
-                        Télécharger
+                      <input type="file" accept="image/*" #logoInput hidden (change)="onImageSelected($event, 'logo')">
+                      <button mat-raised-button (click)="logoInput.click()" [disabled]="isUploadingLogo">
+                        <mat-icon>{{ isUploadingLogo ? 'hourglass_empty' : 'upload' }}</mat-icon>
+                        {{ isUploadingLogo ? 'Envoi en cours...' : 'Télécharger' }}
                       </button>
                     </div>
 
                     <div class="upload-item">
                       <div class="upload-label">Bannière de la boutique</div>
                       <div class="upload-preview banner">
-                        <mat-icon>image</mat-icon>
+                        @if (bannerUrl) {
+                          <img [src]="bannerUrl" alt="Bannière de la boutique">
+                        } @else {
+                          <mat-icon>image</mat-icon>
+                        }
                       </div>
-                      <button mat-raised-button (click)="uploadBanner()">
-                        <mat-icon>upload</mat-icon>
-                        Télécharger
+                      <input type="file" accept="image/*" #bannerInput hidden (change)="onImageSelected($event, 'banner')">
+                      <button mat-raised-button (click)="bannerInput.click()" [disabled]="isUploadingBanner">
+                        <mat-icon>{{ isUploadingBanner ? 'hourglass_empty' : 'upload' }}</mat-icon>
+                        {{ isUploadingBanner ? 'Envoi en cours...' : 'Télécharger' }}
                       </button>
                     </div>
                   </div>
@@ -639,6 +650,14 @@ import { ApiService } from '../../../../core/services/api.service';
       align-items: center;
       justify-content: center;
       background: #f9fafb;
+      overflow: hidden;
+    }
+
+    .upload-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
     }
 
     .upload-preview.banner {
@@ -677,6 +696,12 @@ import { ApiService } from '../../../../core/services/api.service';
 export class VendorSettingsComponent implements OnInit {
   isLoading = false;
   isSaving = false;
+
+  storeId: string | null = null;
+  logoUrl: string | null = null;
+  bannerUrl: string | null = null;
+  isUploadingLogo = false;
+  isUploadingBanner = false;
 
   storeInfo = {
     name: '',
@@ -732,12 +757,14 @@ export class VendorSettingsComponent implements OnInit {
   constructor(
     private vendorService: VendorService,
     private toastService: ToastService,
-    private api: ApiService
+    private api: ApiService,
+    private imageService: ImageService
   ) {}
 
   ngOnInit(): void {
     this.loadSettings();
     this.loadPaymentMethods();
+    this.loadStoreImages();
   }
 
   loadSettings(): void {
@@ -785,11 +812,73 @@ export class VendorSettingsComponent implements OnInit {
     });
   }
 
-  uploadLogo(): void {
-    this.toastService.info('Fonctionnalité d\'upload à venir !');
+  /**
+   * Charge la boutique du vendeur et ses images actuelles
+   */
+  loadStoreImages(): void {
+    this.api.get<any>('stores/my/status').subscribe({
+      next: (res: any) => {
+        const store = res?.data?.stores?.find((s: any) => s.status === 'active') || res?.data?.stores?.[0];
+        if (!store?.id) return;
+        this.storeId = store.id;
+        this.api.get<any>(`stores/${store.id}`).subscribe({
+          next: (detail: any) => {
+            const d = detail?.data || {};
+            const logo = d.logo || d.logo_url || d.logoUrl;
+            const banner = d.banner || d.banner_url || d.bannerUrl;
+            this.logoUrl = logo ? this.imageService.getImageUrl(logo, 'store') : null;
+            this.bannerUrl = banner ? this.imageService.getImageUrl(banner, 'store') : null;
+          },
+          error: () => {}
+        });
+      },
+      error: () => {}
+    });
   }
 
-  uploadBanner(): void {    alert('Fonctionnalité d\'upload à venir !');
+  /**
+   * Upload du logo ou de la bannière vers le backend
+   */
+  onImageSelected(event: Event, field: 'logo' | 'banner'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (!this.storeId) {
+      this.toastService.error('Boutique introuvable. Rechargez la page.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.toastService.error('Image trop lourde (5 Mo maximum)');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append(field, file);
+
+    if (field === 'logo') { this.isUploadingLogo = true; } else { this.isUploadingBanner = true; }
+
+    this.api.postForm<any>(`stores/${this.storeId}/images`, formData).subscribe({
+      next: (res: any) => {
+        const uploaded = res?.data?.[field]?.url;
+        const displayUrl = uploaded ? this.imageService.getImageUrl(uploaded, 'store') : URL.createObjectURL(file);
+        if (field === 'logo') {
+          this.logoUrl = displayUrl;
+          this.isUploadingLogo = false;
+        } else {
+          this.bannerUrl = displayUrl;
+          this.isUploadingBanner = false;
+        }
+        this.toastService.success(field === 'logo' ? 'Logo mis à jour !' : 'Bannière mise à jour !');
+      },
+      error: (error: any) => {
+        if (field === 'logo') { this.isUploadingLogo = false; } else { this.isUploadingBanner = false; }
+        this.toastService.error(error?.error?.message || 'Erreur lors de l\'envoi de l\'image');
+      }
+    });
+
+    input.value = '';
   }
 
   saveNotifications(): void {    alert('Préférences de notifications enregistrées !');

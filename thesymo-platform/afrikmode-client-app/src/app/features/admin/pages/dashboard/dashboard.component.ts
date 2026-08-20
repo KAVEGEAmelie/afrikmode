@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
+import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import { ChartConfiguration, ChartData } from 'chart.js';
 import { environment } from '../../../../../environments/environment';
 import { AdminService } from '../../../../core/services/admin.service';
 
@@ -59,8 +61,10 @@ interface Activity {
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule
+    FormsModule,
+    BaseChartDirective
   ],
+  providers: [provideCharts(withDefaultRegisterables())],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],
   encapsulation: ViewEncapsulation.None
@@ -93,6 +97,25 @@ export class DashboardComponent implements OnInit, OnDestroy {
   recentOrders: RecentOrder[] = [];
   recentActivities: Activity[] = [];
   salesChartData: any = null;
+
+  // Graphiques (données réelles chargées depuis /admin/dashboard/charts)
+  lineChartData: ChartData<'line'> | null = null;
+  lineChartOptions: ChartConfiguration<'line'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    interaction: { mode: 'index', intersect: false },
+    plugins: { legend: { position: 'bottom' } },
+    scales: {
+      y: { beginAtZero: true, title: { display: true, text: 'Revenus (FCFA)' } },
+      y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Commandes' } }
+    }
+  };
+  doughnutChartData: ChartData<'doughnut'> | null = null;
+  doughnutChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } }
+  };
 
   // Périodes disponibles
   periods: Period[] = [
@@ -134,7 +157,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.loadStats(),
         this.loadTopProducts(),
         this.loadRecentOrders(),
-        this.loadRecentActivities()
+        this.loadRecentActivities(),
+        this.loadCharts()
       ]);
 
       this.isLoading = false;
@@ -476,6 +500,81 @@ export class DashboardComponent implements OnInit, OnDestroy {
             console.error('Erreur lors du chargement des activités récentes:', error);
             this.recentActivities = [];
             resolve(); // Ne pas rejeter pour ne pas bloquer le chargement
+          }
+        });
+    });
+  }
+
+  /**
+   * Charge les données réelles des graphiques (revenus/commandes par mois + ventes par catégorie)
+   */
+  private async loadCharts(): Promise<void> {
+    return new Promise((resolve) => {
+      this.http.get(`${this.apiUrl}/dashboard/charts`)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (response: any) => {
+            if (response.success && response.data) {
+              const data = response.data;
+
+              // --- Graphique linéaire : revenus + commandes par mois ---
+              const months = Array.from(new Set([
+                ...(data.revenueByMonth || []).map((r: any) => r.month),
+                ...(data.ordersByMonth || []).map((o: any) => o.month)
+              ])).sort() as string[];
+
+              const monthLabels = months.map(m => {
+                const [year, month] = m.split('-');
+                const names = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+                return `${names[parseInt(month, 10) - 1]} ${year}`;
+              });
+
+              const revenueMap = new Map((data.revenueByMonth || []).map((r: any) => [r.month, parseFloat(r.revenue || 0)]));
+              const ordersMap = new Map((data.ordersByMonth || []).map((o: any) => [o.month, parseInt(o.count || 0, 10)]));
+
+              this.lineChartData = {
+                labels: monthLabels,
+                datasets: [
+                  {
+                    label: 'Revenus (FCFA)',
+                    data: months.map(m => Number(revenueMap.get(m) ?? 0)),
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.15)',
+                    fill: true,
+                    tension: 0.35,
+                    yAxisID: 'y'
+                  },
+                  {
+                    label: 'Commandes',
+                    data: months.map(m => Number(ordersMap.get(m) ?? 0)),
+                    borderColor: '#f59e0b',
+                    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                    fill: true,
+                    tension: 0.35,
+                    yAxisID: 'y1'
+                  }
+                ]
+              };
+
+              // --- Donut : répartition des ventes par catégorie ---
+              const categories = data.salesByCategory || [];
+              if (categories.length > 0) {
+                const palette = ['#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6', '#ec4899'];
+                this.doughnutChartData = {
+                  labels: categories.map((c: any) => c.category),
+                  datasets: [{
+                    data: categories.map((c: any) => parseFloat(c.revenue || 0)),
+                    backgroundColor: palette.slice(0, categories.length),
+                    borderWidth: 2
+                  }]
+                };
+              }
+            }
+            resolve();
+          },
+          error: (error) => {
+            console.error('Erreur lors du chargement des graphiques:', error);
+            resolve(); // Ne pas bloquer le dashboard
           }
         });
     });

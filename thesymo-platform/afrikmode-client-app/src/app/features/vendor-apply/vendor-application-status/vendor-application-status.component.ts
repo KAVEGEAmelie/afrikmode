@@ -116,12 +116,12 @@ export class VendorApplicationStatusComponent implements OnInit, OnDestroy {
     this.stopAutoRefresh();
   }
 
-  loadApplicationStatus(): void {
+  loadApplicationStatus(overrideNumber?: string): void {
     this.isLoading = true;
     this.error = '';
 
     const applicationId = this.route.snapshot.queryParams['id'];
-    const applicationNumber = this.route.snapshot.queryParams['number'] || this.route.snapshot.queryParams['applicationNumber'];
+    const applicationNumber = overrideNumber || this.route.snapshot.queryParams['number'] || this.route.snapshot.queryParams['applicationNumber'];
 
     console.log('🔍 Chargement candidature avec params:', { applicationId, applicationNumber });
 
@@ -240,6 +240,34 @@ export class VendorApplicationStatusComponent implements OnInit, OnDestroy {
           } else {
             this.error = error.error?.message || error.message || 'Erreur lors du chargement du statut. Veuillez réessayer.';
           }
+        }
+      });
+      return;
+    }
+
+    // Sans numéro ni id : retrouver la dernière boutique de l'utilisateur connecté
+    if (!applicationId) {
+      console.log('📥 Aucun paramètre - recherche de la dernière boutique de l\'utilisateur');
+      this.storeService.getMyStoresStatus().subscribe({
+        next: (response: any) => {
+          const number = response?.data?.latestStore?.applicationNumber
+            || response?.data?.latestStore?.application_number;
+          if (response?.success && number) {
+            // Met à jour l'URL puis recharge avec le numéro retrouvé
+            this.router.navigate([], {
+              relativeTo: this.route,
+              queryParams: { number },
+              replaceUrl: true
+            });
+            this.loadApplicationStatus(number);
+          } else {
+            this.isLoading = false;
+            this.error = 'Aucune candidature trouvée pour votre compte.';
+          }
+        },
+        error: () => {
+          this.isLoading = false;
+          this.error = 'Candidature non trouvée. Vérifiez le numéro de candidature.';
         }
       });
       return;

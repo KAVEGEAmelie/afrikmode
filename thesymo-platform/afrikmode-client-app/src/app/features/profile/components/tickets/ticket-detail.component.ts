@@ -833,8 +833,20 @@ export class TicketDetailComponent implements OnInit {
     this.loading = true;
     this.ticketService.getTicket(this.ticketId).subscribe({
       next: (response: any) => {
-        this.ticket = response.data;
-        this.messages = this.ticket.messages || [];
+        const data = response.data || response;
+        // L'API renvoie du camelCase (ticketNumber, createdAt, author) : normaliser
+        this.ticket = {
+          ...data,
+          ticket_number: data.ticket_number || data.ticketNumber,
+          created_at: data.created_at || data.createdAt,
+          user_id: data.user_id || data.customer?.id
+        };
+        this.messages = (data.messages || []).map((m: any) => ({
+          ...m,
+          created_at: m.created_at || m.createdAt,
+          user_id: m.user_id || m.author?.id,
+          user: m.user || { first_name: (m.author?.name || 'Agent').split(' ')[0] }
+        }));
         this.loading = false;
       },
       error: (error) => {
@@ -865,7 +877,12 @@ export class TicketDetailComponent implements OnInit {
 
     this.ticketService.addMessage(this.ticketId, data).subscribe({
       next: (response: any) => {
-        this.messages.push(response.data);
+        const m = response.data || {};
+        this.messages.push({
+          ...m,
+          created_at: m.created_at || m.createdAt || new Date().toISOString(),
+          user_id: m.user_id || m.author?.id || this.ticket?.user_id
+        });
         this.newMessage = '';
         this.messageAttachments = [];
         this.sendingMessage = false;

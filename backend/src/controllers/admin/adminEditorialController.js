@@ -22,7 +22,9 @@ exports.getBlogPosts = async (req, res, next) => {
 
     if (status) query = query.where('bp.status', status);
 
-    const [{ count: total }] = await query.clone().count('bp.id as count');
+    let countQuery = db('blog_posts as bp');
+    if (status) countQuery = countQuery.where('bp.status', status);
+    const [{ count: total }] = await countQuery.count('bp.id as count');
     const posts = await query
       .orderBy('bp.created_at', 'desc')
       .limit(limit)
@@ -46,20 +48,28 @@ exports.createBlogPost = async (req, res, next) => {
   try {
     const { title, slug, content, excerpt, featured_image, category, tags, status } = req.body;
 
-    const [postId] = await db('blog_posts').insert({
-      title,
-      slug,
-      content,
-      excerpt,
-      featured_image,
-      category,
-      tags: JSON.stringify(tags || []),
-      status: status || 'draft',
-      author_id: req.user.id,
-      created_at: db.fn.now()
-    });
+    const finalSlug = (slug || title || '')
+      .toString().toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+      .substring(0, 250) || `article-${Date.now()}`;
 
-    const post = await db('blog_posts').where('id', postId).first();
+    const [post] = await db('blog_posts')
+      .insert({
+        title,
+        slug: finalSlug,
+        content,
+        excerpt: excerpt || (content || '').substring(0, 200),
+        featured_image,
+        category,
+        tags: JSON.stringify(tags || []),
+        status: status || 'draft',
+        published_at: status === 'published' ? db.fn.now() : null,
+        author_id: req.user.id,
+        created_at: db.fn.now()
+      })
+      .returning('*');
+
     successResponse(res, { post }, 'Blog post created successfully', 201);
   } catch (error) {
     next(error);

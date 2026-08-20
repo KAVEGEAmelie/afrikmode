@@ -595,11 +595,26 @@ export class AdminSupportManagementComponent implements OnInit {
     this.adminTicketService.getTickets(params).subscribe({
       next: (response: any) => {
         if (response.success) {
-          this.tickets = response.data || [];
+          // Normaliser la réponse API (snake_case) vers le format du template
+          this.tickets = (response.data || []).map((t: any) => ({
+            ...t,
+            ticketNumber: t.ticketNumber || t.ticket_number,
+            createdAt: t.createdAt || t.created_at,
+            customerName: t.customerName || `${t.first_name || ''} ${t.last_name || ''}`.trim(),
+            customer: t.customer || {
+              name: t.customerName || `${t.first_name || ''} ${t.last_name || ''}`.trim() || 'Client',
+              email: t.email || '',
+              phone: t.phone || ''
+            },
+            assignedTo: t.assignedTo || null,
+            messages: t.messages || new Array(parseInt(t.messageCount ?? t.message_count ?? 0, 10)).fill(null).map(() => ({ createdAt: t.updated_at || t.created_at }))
+          }));
           this.filteredTickets = [...this.tickets];
           
           if (response.pagination) {
             this.totalTickets = response.pagination.total;
+          } else {
+            this.totalTickets = this.tickets.length;
           }
           
           this.loading = false;

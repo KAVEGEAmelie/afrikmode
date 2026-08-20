@@ -319,8 +319,12 @@ class Ticket {
     // Marquer la première réponse si c'est un agent
     if (messageType === 'agent_response') {
       const ticket = await this.findById(ticketId);
-      if (!ticket.first_response_at) {
-        const responseTime = Math.floor((Date.now() - new Date(ticket.created_at).getTime()) / (1000 * 60));
+      if (!ticket.first_response_at && !ticket.firstResponseAt) {
+        // formatTicket renvoie createdAt en camelCase
+        const createdAt = new Date(ticket.created_at || ticket.createdAt);
+        const responseTime = isNaN(createdAt.getTime())
+          ? null
+          : Math.floor((Date.now() - createdAt.getTime()) / (1000 * 60));
         await db('tickets')
           .where({ id: ticketId })
           .update({ 

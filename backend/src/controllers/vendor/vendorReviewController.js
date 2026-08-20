@@ -18,20 +18,27 @@ exports.getVendorReviews = async (req, res, next) => {
       .join('stores as s', 'p.store_id', 's.id')
       .join('users as u', 'r.customer_id', 'u.id')
       .where('s.owner_id', vendorId)
+      .whereNull('r.deleted_at')
       .select(
         'r.id',
         'r.product_id',
         'r.customer_id as user_id',
         'r.rating',
+        'r.title',
         'r.comment',
         'r.status',
+        'r.verified_purchase',
+        'r.helpful_count',
+        'r.media_urls',
         'r.created_at',
         'r.seller_response as vendor_response',
         'r.seller_response_date as responded_at',
         'p.name as product_name',
         'p.images as product_images',
         'u.first_name',
-        'u.last_name'
+        'u.last_name',
+        'u.email as customer_email',
+        'u.avatar_url as customer_avatar'
       );
 
     if (rating) query = query.where('r.rating', rating);
@@ -41,6 +48,7 @@ exports.getVendorReviews = async (req, res, next) => {
       .join('products as p', 'r.product_id', 'p.id')
       .join('stores as s', 'p.store_id', 's.id')
       .where('s.owner_id', vendorId)
+      .whereNull('r.deleted_at')
       .where(builder => {
         if (rating) builder.where('r.rating', rating);
         if (status) builder.where('r.status', status);
@@ -59,15 +67,65 @@ exports.getVendorReviews = async (req, res, next) => {
         const images = typeof review.product_images === 'string' ? JSON.parse(review.product_images) : review.product_images;
         productImage = Array.isArray(images) && images.length > 0 ? images[0] : null;
       }
+      let reviewImages = [];
+      if (review.media_urls) {
+        const media = typeof review.media_urls === 'string' ? JSON.parse(review.media_urls) : review.media_urls;
+        reviewImages = Array.isArray(media) ? media : [];
+      }
       return {
         ...review,
+        customer_name: `${review.first_name || ''} ${review.last_name || ''}`.trim() || 'Client',
         product_image: productImage,
-        product_images: undefined // Supprimer le champ original
+        images: reviewImages,
+        vendor_reply: review.vendor_response ? {
+          content: review.vendor_response,
+          created_at: review.responded_at
+        } : null,
+        product_images: undefined, // Supprimer le champ original
+        media_urls: undefined
       };
     });
 
+    // Statistiques globales des avis de la boutique
+    const stats = await db('product_reviews as r')
+      .join('products as p', 'r.product_id', 'p.id')
+      .join('stores as s', 'p.store_id', 's.id')
+      .where('s.owner_id', vendorId)
+      .whereNull('r.deleted_at')
+      .select([
+        db.raw('AVG(r.rating) as average_rating'),
+        db.raw('COUNT(*) as total_reviews'),
+        db.raw('COUNT(CASE WHEN r.rating = 5 THEN 1 END) as five_star'),
+        db.raw('COUNT(CASE WHEN r.rating = 4 THEN 1 END) as four_star'),
+        db.raw('COUNT(CASE WHEN r.rating = 3 THEN 1 END) as three_star'),
+        db.raw('COUNT(CASE WHEN r.rating = 2 THEN 1 END) as two_star'),
+        db.raw('COUNT(CASE WHEN r.rating = 1 THEN 1 END) as one_star'),
+        db.raw("COUNT(CASE WHEN r.status = 'pending' THEN 1 END) as pending_reviews"),
+        db.raw('COUNT(CASE WHEN r.report_count > 0 THEN 1 END) as reported_reviews'),
+        db.raw("COUNT(CASE WHEN r.created_at >= NOW() - INTERVAL '30 days' THEN 1 END) as recent_reviews")
+      ])
+      .first();
+
+    const totalReviews = parseInt(stats.total_reviews) || 0;
+    const pct = (n) => totalReviews > 0 ? parseFloat(((n / totalReviews) * 100).toFixed(1)) : 0;
+    const ratingDistribution = [
+      { rating: 5, count: parseInt(stats.five_star) || 0, percentage: pct(parseInt(stats.five_star) || 0) },
+      { rating: 4, count: parseInt(stats.four_star) || 0, percentage: pct(parseInt(stats.four_star) || 0) },
+      { rating: 3, count: parseInt(stats.three_star) || 0, percentage: pct(parseInt(stats.three_star) || 0) },
+      { rating: 2, count: parseInt(stats.two_star) || 0, percentage: pct(parseInt(stats.two_star) || 0) },
+      { rating: 1, count: parseInt(stats.one_star) || 0, percentage: pct(parseInt(stats.one_star) || 0) }
+    ];
+
     successResponse(res, {
       reviews: mappedReviews,
+      stats: {
+        average_rating: parseFloat(stats.average_rating) || 0,
+        total_reviews: totalReviews,
+        rating_distribution: ratingDistribution,
+        recent_reviews: parseInt(stats.recent_reviews) || 0,
+        pending_reviews: parseInt(stats.pending_reviews) || 0,
+        reported_reviews: parseInt(stats.reported_reviews) || 0
+      },
       pagination: { page: parseInt(page), limit: parseInt(limit), total: parseInt(total), pages: Math.ceil(total / limit) }
     }, 'Reviews retrieved successfully');
   } catch (error) {

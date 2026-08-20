@@ -65,7 +65,7 @@ const getAllProducts = asyncHandler(async (req, res) => {
 
   // Appliquer les filtres
   if (category) {
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(category);
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(category);
     const whereClause = isUuid ? { id: category } : { slug: category };
 
     const requestedCategory = await db('categories')
@@ -280,7 +280,7 @@ const getProductById = asyncHandler(async (req, res) => {
   }
 
   // Construire la requête
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   const whereClause = isUuid ? { 'products.id': id } : { 'products.slug': id };
 
   const product = await db('products')

@@ -76,52 +76,29 @@
         <!-- Line Chart -->
         <div class="chart-card chart-card--large">
           <h3 class="chart-title">Évolution des Ventes (Annuel)</h3>
-          <div class="chart-placeholder">
-            <div class="chart-legend">
-              <div class="legend-item">
-                <div class="legend-color" style="background: #10b981;"></div>
-                <span>Revenus</span>
-              </div>
-              <div class="legend-item">
-                <div class="legend-color" style="background: #ef4444;"></div>
-                <span>Commandes</span>
-              </div>
-              <div class="legend-item">
-                <div class="legend-color" style="background: #f59e0b;"></div>
-                <span>Utilisateurs</span>
-              </div>
+          @if (lineChartData) {
+            <div class="chart-canvas-container">
+              <canvas baseChart type="line" [data]="lineChartData" [options]="lineChartOptions"></canvas>
             </div>
-            <div class="chart-mock">
-              <p>Graphique linéaire des ventes</p>
-              <div class="mock-chart-line"></div>
+          } @else {
+            <div class="chart-placeholder">
+              <div class="chart-mock"><p>Aucune donnée de vente disponible</p></div>
             </div>
-          </div>
+          }
         </div>
 
         <!-- Donut Chart -->
         <div class="chart-card">
           <h3 class="chart-title">Répartition des Ventes par Catégorie</h3>
-          <div class="chart-placeholder">
-            <div class="donut-chart-mock">
-              <div class="donut-segment donut-segment--green">30%</div>
-              <div class="donut-segment donut-segment--orange">25%</div>
-              <div class="donut-segment donut-segment--red">45%</div>
+          @if (doughnutChartData) {
+            <div class="chart-canvas-container">
+              <canvas baseChart type="doughnut" [data]="doughnutChartData" [options]="doughnutChartOptions"></canvas>
             </div>
-            <div class="donut-legend">
-              <div class="legend-item">
-                <div class="legend-color" style="background: #10b981;"></div>
-                <span>Textiles Traditionnels (30%)</span>
-              </div>
-              <div class="legend-item">
-                <div class="legend-color" style="background: #f59e0b;"></div>
-                <span>Accessoires (25%)</span>
-              </div>
-              <div class="legend-item">
-                <div class="legend-color" style="background: #ef4444;"></div>
-                <span>Chaussures (45%)</span>
-              </div>
+          } @else {
+            <div class="chart-placeholder">
+              <div class="chart-mock"><p>Aucune donnée de catégorie disponible</p></div>
             </div>
-          </div>
+          }
         </div>
 
       </div>

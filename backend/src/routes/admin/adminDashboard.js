@@ -207,7 +207,7 @@ router.get('/charts',
     }
 
     // Récupérer les données pour les graphiques
-    const [salesByDay, ordersByStatus, usersByRole, storesByStatus, ordersByMonth, revenueByMonth, topProducts] = await Promise.all([
+    const [salesByDay, ordersByStatus, usersByRole, storesByStatus, ordersByMonth, revenueByMonth, topProducts, salesByCategory] = await Promise.all([
       // Ventes par jour
       db('orders')
         .select([
@@ -284,7 +284,19 @@ router.get('/charts',
         .whereNull('products.deleted_at')
         .groupBy('products.id', 'products.name')
         .orderByRaw('SUM(order_items.total_price) DESC')
-        .limit(10)
+        .limit(10),
+
+      // Ventes par catégorie (revenus)
+      db('order_items')
+        .leftJoin('products', 'order_items.product_id', 'products.id')
+        .leftJoin('categories', 'products.category_id', 'categories.id')
+        .select([
+          db.raw("COALESCE(categories.name, 'Autres') as category"),
+          db.raw('SUM(order_items.total_price) as revenue')
+        ])
+        .groupByRaw("COALESCE(categories.name, 'Autres')")
+        .orderByRaw('SUM(order_items.total_price) DESC')
+        .limit(6)
     ]);
 
     res.json({
@@ -296,7 +308,8 @@ router.get('/charts',
         storesByStatus,
         ordersByMonth,
         revenueByMonth,
-        topProducts
+        topProducts,
+        salesByCategory
       }
     });
   })

@@ -159,7 +159,8 @@ const getTicketById = asyncHandler(async (req, res) => {
   }
 
   let messages = [];
-  if (includeMessages === 'true') {
+  // includeMessages vaut true (booléen, défaut) ou 'true' (query string)
+  if (includeMessages === true || includeMessages === 'true') {
     const includeInternal = isAgent || isAssignedAgent;
     messages = await Ticket.getMessages(id, { includeInternal });
   }

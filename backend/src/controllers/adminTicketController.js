@@ -93,13 +93,14 @@ const getTicketDetails = asyncHandler(async (req, res) => {
   const messages = await db('ticket_messages')
     .select([
       'ticket_messages.*',
+      'ticket_messages.user_id as sender_id',
       'users.first_name',
       'users.last_name',
       'users.role'
     ])
-    .leftJoin('users', 'ticket_messages.sender_id', 'users.id')
+    .leftJoin('users', 'ticket_messages.user_id', 'users.id')
     .where('ticket_id', id)
-    .orderBy('created_at', 'asc');
+    .orderBy('ticket_messages.created_at', 'asc');
 
   res.json({
     success: true,
@@ -225,20 +226,30 @@ const replyToTicket = asyncHandler(async (req, res) => {
   const [reply] = await db('ticket_messages')
     .insert({
       ticket_id: id,
-      sender_id: req.user.id,
+      user_id: req.user.id,
       message: message.trim(),
-      attachments: attachments ? JSON.stringify(attachments) : null,
-      is_internal: false
+      message_type: 'agent_response',
+      attachments: attachments ? JSON.stringify(attachments) : JSON.stringify([]),
+      is_internal: false,
+      is_public: true
     })
     .returning('*');
 
-  // Mettre à jour le ticket
+  // Mettre à jour le ticket (et marquer la première réponse)
+  const updateData = {
+    status: ticket.status === 'open' ? 'in_progress' : ticket.status,
+    updated_at: db.fn.now()
+  };
+  if (!ticket.first_response_at) {
+    updateData.first_response_at = db.fn.now();
+    const createdAt = new Date(ticket.created_at);
+    if (!isNaN(createdAt.getTime())) {
+      updateData.first_response_time = Math.floor((Date.now() - createdAt.getTime()) / (1000 * 60));
+    }
+  }
   await db('tickets')
     .where({ id })
-    .update({
-      status: ticket.status === 'open' ? 'in_progress' : ticket.status,
-      updated_at: db.fn.now()
-    });
+    .update(updateData);
 
   res.status(201).json({
     success: true,
@@ -266,8 +277,7 @@ const getTicketStats = asyncHandler(async (req, res) => {
     db('tickets').where({ status: 'resolved' }).count('* as count').first(),
     db('tickets')
       .whereNotNull('resolved_at')
-      
-      .avg(db.raw('EXTRACT(EPOCH FROM (resolved_at - created_at))/3600 as hours'))
+      .select(db.raw('AVG(EXTRACT(EPOCH FROM (resolved_at - created_at))/3600) as hours'))
       .first()
   ]);
 

@@ -17,6 +17,7 @@ import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { VendorService } from '../../../../core/services/vendor.service';
+import { ImageService } from '../../../../core/services/image.service';
 import { ReplyDialogComponent } from './reply-dialog.component';
 import { ImageDialogComponent } from './image-dialog.component';
 import { ReviewSettingsDialogComponent, ReviewSettings } from './review-settings-dialog.component';
@@ -182,7 +183,7 @@ interface ReviewStats {
           <mat-card-content>
             <div class="filters-container">
               <div class="search-section">
-                <mat-form-field appearance="outline" class="search-field">
+                <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
                   <mat-label>Rechercher dans les avis</mat-label>
                   <input matInput [(ngModel)]="searchQuery" (input)="filterReviews()" placeholder="Nom, produit, contenu...">
                   <mat-icon matSuffix>search</mat-icon>
@@ -191,7 +192,7 @@ interface ReviewStats {
               
               <div class="filters-section">
                 <div class="filter-group">
-                  <mat-form-field appearance="outline" class="filter-field">
+                  <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
                     <mat-label>Statut</mat-label>
                     <mat-select [(ngModel)]="selectedStatus" (selectionChange)="filterReviews()">
                       <mat-option value="all">Tous les statuts</mat-option>
@@ -204,7 +205,7 @@ interface ReviewStats {
                 </div>
 
                 <div class="filter-group">
-                  <mat-form-field appearance="outline" class="filter-field">
+                  <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
                     <mat-label>Note</mat-label>
                     <mat-select [(ngModel)]="selectedRating" (selectionChange)="filterReviews()">
                       <mat-option value="all">Toutes les notes</mat-option>
@@ -218,7 +219,7 @@ interface ReviewStats {
                 </div>
 
                 <div class="filter-group">
-                  <mat-form-field appearance="outline" class="filter-field">
+                  <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
                     <mat-label>Trier par</mat-label>
                     <mat-select [(ngModel)]="sortBy" (selectionChange)="sortReviews()">
                       <mat-option value="newest">Plus récents</mat-option>
@@ -661,26 +662,25 @@ interface ReviewStats {
 
     .filters-container {
       display: flex;
-      flex-direction: column;
-      gap: 1.5rem;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
     }
 
     .search-section {
-      display: flex;
-      justify-content: center;
+      flex: 1 1 300px;
+      min-width: 260px;
     }
 
     .search-field {
       width: 100%;
-      max-width: 500px;
     }
 
     .filters-section {
       display: flex;
-      gap: 1rem;
+      gap: 0.75rem;
       align-items: center;
       flex-wrap: wrap;
-      justify-content: center;
     }
 
     .filter-group {
@@ -690,13 +690,12 @@ interface ReviewStats {
 
     .filter-field {
       min-width: 150px;
-      width: 180px;
+      width: 170px;
     }
 
     .filter-actions {
       display: flex;
       align-items: center;
-      margin-left: auto;
     }
 
     .clear-filters-btn {
@@ -717,6 +716,26 @@ interface ReviewStats {
 
     .reviews-content {
       padding: 0 2rem 2rem 2rem;
+    }
+
+    .reviews-content ::ng-deep .mat-mdc-tab-group {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    .reviews-content ::ng-deep .mat-mdc-tab-header {
+      border-bottom: 1px solid #e5e7eb;
+      background: #fafafa;
+    }
+
+    .reviews-content ::ng-deep .mat-mdc-tab .mdc-tab__text-label {
+      font-weight: 600;
+    }
+
+    .reviews-content ::ng-deep .mat-mdc-tab-body-content {
+      padding: 1.5rem;
     }
 
     .reviews-list {
@@ -989,6 +1008,8 @@ interface ReviewStats {
       }
 
       .filters-container {
+        flex-direction: column;
+        align-items: stretch;
         gap: 1rem;
       }
 
@@ -1004,12 +1025,11 @@ interface ReviewStats {
       }
 
       .filter-actions {
-        margin-left: 0;
         justify-content: center;
       }
 
-      .search-field {
-        max-width: none;
+      .search-section {
+        min-width: auto;
       }
 
       .review-header {
@@ -1063,7 +1083,8 @@ export class VendorReviewsComponent implements OnInit {
   constructor(
     private dialog: MatDialog,
     private snackBar: MatSnackBar,
-    private vendorService: VendorService
+    private vendorService: VendorService,
+    private imageService: ImageService
   ) {}
 
   ngOnInit(): void {
@@ -1081,19 +1102,21 @@ export class VendorReviewsComponent implements OnInit {
           this.reviews = data.reviews.map((review: any) => ({
             id: review.id,
             customer: {
-              name: review.customer_name || review.customer?.name || 'Client',
-              avatar: review.customer_avatar || review.customer?.avatar,
+              name: review.customer_name || review.customer?.name || `${review.first_name || ''} ${review.last_name || ''}`.trim() || 'Client',
+              avatar: (review.customer_avatar || review.customer?.avatar)
+                ? this.imageService.getImageUrl(review.customer_avatar || review.customer?.avatar, 'avatar')
+                : undefined,
               email: review.customer_email || review.customer?.email || ''
             },
             product: {
               id: review.product_id || review.product?.id || '',
               name: review.product_name || review.product?.name || 'Produit',
-              image: review.product_image || review.product?.image || ''
+              image: this.imageService.getImageUrl(review.product_image || review.product?.image, 'product')
             },
             rating: review.rating || 0,
             title: review.title || '',
             content: review.content || review.comment || '',
-            images: review.images || [],
+            images: (review.images || []).map((img: string) => this.imageService.getImageUrl(img, 'product')),
             timestamp: new Date(review.created_at || review.timestamp),
             status: review.status || 'pending',
             vendorReply: review.vendor_reply ? {

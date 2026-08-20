@@ -275,7 +275,7 @@ const getCategoryById = asyncHandler(async (req, res) => {
   }
 
   // Déterminer si c'est un UUID ou un slug
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   const whereClause = isUuid ? { 'categories.id': id } : { 'categories.slug': id };
 
   const category = await db('categories')
@@ -434,7 +434,7 @@ const getCategoryProducts = asyncHandler(async (req, res) => {
   } = req.query;
 
   // Vérifier que la catégorie existe
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
   const whereClause = isUuid ? { 'categories.id': id } : { 'categories.slug': id };
 
   const category = await db('categories')

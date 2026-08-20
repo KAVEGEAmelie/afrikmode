@@ -13,10 +13,10 @@ exports.getFlaggedProducts = async (req, res, next) => {
     const offset = (page - 1) * limit;
 
     let query = db('content_flags as cf')
-      .join('products as p', 'cf.flaggable_id', 'p.id')
+      .join('products as p', 'cf.content_id', 'p.id')
       .join('users as reporter', 'cf.reported_by', 'reporter.id')
       .leftJoin('vendors as v', 'p.vendor_id', 'v.id')
-      .where('cf.flaggable_type', 'product')
+      .where('cf.content_type', 'product')
       .select(
         'cf.id as flag_id',
         'cf.reason',
@@ -61,11 +61,11 @@ exports.getFlaggedReviews = async (req, res, next) => {
     const offset = (page - 1) * limit;
 
     let query = db('content_flags as cf')
-      .join('reviews as r', 'cf.flaggable_id', 'r.id')
-      .join('users as author', 'r.user_id', 'author.id')
+      .join('product_reviews as r', 'cf.content_id', 'r.id')
+      .join('users as author', 'r.customer_id', 'author.id')
       .join('products as p', 'r.product_id', 'p.id')
       .join('users as reporter', 'cf.reported_by', 'reporter.id')
-      .where('cf.flaggable_type', 'review')
+      .where('cf.content_type', 'review')
       .select(
         'cf.id as flag_id',
         'cf.reason',
@@ -85,7 +85,11 @@ exports.getFlaggedReviews = async (req, res, next) => {
 
     if (status) query = query.where('cf.status', status);
 
-    const [{ count: total }] = await query.clone().count('cf.id as count');
+    let countQuery = db('content_flags as cf')
+      .join('product_reviews as r', 'cf.content_id', 'r.id')
+      .where('cf.content_type', 'review');
+    if (status) countQuery = countQuery.where('cf.status', status);
+    const [{ count: total }] = await countQuery.count('cf.id as count');
     const flaggedReviews = await query
       .orderBy('cf.created_at', 'desc')
       .limit(limit)
@@ -111,7 +115,7 @@ exports.approveProduct = async (req, res, next) => {
 
     const flag = await db('content_flags')
       .where('id', id)
-      .where('flaggable_type', 'product')
+      .where('content_type', 'product')
       .first();
 
     if (!flag) throw new AppError('Flagged product not found', 404);
@@ -119,7 +123,8 @@ exports.approveProduct = async (req, res, next) => {
     await db('content_flags')
       .where('id', id)
       .update({
-        status: 'approved',
+        status: 'dismissed',
+        resolution_action: 'no_action',
         reviewed_by: req.user.id,
         reviewed_at: db.fn.now()
       });
@@ -142,7 +147,7 @@ exports.removeProduct = async (req, res, next) => {
 
     const flag = await db('content_flags')
       .where('id', id)
-      .where('flaggable_type', 'product')
+      .where('content_type', 'product')
       .first();
 
     if (!flag) throw new AppError('Flagged product not found', 404);
@@ -150,17 +155,18 @@ exports.removeProduct = async (req, res, next) => {
     await db.transaction(async (trx) => {
       // Deactivate product
       await trx('products')
-        .where('id', flag.flaggable_id)
+        .where('id', flag.content_id)
         .update({ status: 'inactive', updated_at: db.fn.now() });
 
       // Update flag status
       await trx('content_flags')
         .where('id', id)
         .update({
-          status: 'removed',
+          status: 'resolved',
+          resolution_action: 'content_removed',
           reviewed_by: req.user.id,
           reviewed_at: db.fn.now(),
-          admin_notes: reason
+          review_notes: reason
         });
     });
 
@@ -181,7 +187,7 @@ exports.approveReview = async (req, res, next) => {
 
     const flag = await db('content_flags')
       .where('id', id)
-      .where('flaggable_type', 'review')
+      .where('content_type', 'review')
       .first();
 
     if (!flag) throw new AppError('Flagged review not found', 404);
@@ -189,7 +195,8 @@ exports.approveReview = async (req, res, next) => {
     await db('content_flags')
       .where('id', id)
       .update({
-        status: 'approved',
+        status: 'dismissed',
+        resolution_action: 'no_action',
         reviewed_by: req.user.id,
         reviewed_at: db.fn.now()
       });
@@ -212,25 +219,26 @@ exports.removeReview = async (req, res, next) => {
 
     const flag = await db('content_flags')
       .where('id', id)
-      .where('flaggable_type', 'review')
+      .where('content_type', 'review')
       .first();
 
     if (!flag) throw new AppError('Flagged review not found', 404);
 
     await db.transaction(async (trx) => {
-      // Delete or deactivate review
-      await trx('reviews')
-        .where('id', flag.flaggable_id)
-        .update({ status: 'removed', updated_at: db.fn.now() });
+      // Retirer l'avis signalé (soft delete)
+      await trx('product_reviews')
+        .where('id', flag.content_id)
+        .update({ status: 'rejected', deleted_at: db.fn.now(), updated_at: db.fn.now() });
 
       // Update flag status
       await trx('content_flags')
         .where('id', id)
         .update({
-          status: 'removed',
+          status: 'resolved',
+          resolution_action: 'content_removed',
           reviewed_by: req.user.id,
           reviewed_at: db.fn.now(),
-          admin_notes: reason
+          review_notes: reason
         });
     });
 
@@ -251,9 +259,9 @@ exports.getModerationStats = async (req, res, next) => {
     const [{ pending_flags }] = await db('content_flags').where('status', 'pending').count('* as pending_flags');
 
     const flagsByType = await db('content_flags')
-      .select('flaggable_type')
+      .select('content_type as flaggable_type')
       .count('* as count')
-      .groupBy('flaggable_type');
+      .groupBy('content_type');
 
     const flagsByReason = await db('content_flags')
       .select('reason')

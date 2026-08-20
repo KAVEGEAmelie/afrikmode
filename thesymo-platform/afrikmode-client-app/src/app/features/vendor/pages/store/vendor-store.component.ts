@@ -13,6 +13,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { MatSelectModule } from '@angular/material/select';
 import { StoreService } from '../../../../core/services/store.service';
 import { AuthService } from '../../../../core/services/auth.service';
+import { ApiService } from '../../../../core/services/api.service';
 import { SafeImagePipe } from '../../../../core/pipes/safe-image.pipe';
 
 interface StoreInfo {
@@ -198,9 +199,10 @@ interface StoreInfo {
                     <div class="upload-info">
                       <h4>Logo de la boutique</h4>
                       <p>Format recommandé : 200x200px (PNG, JPG)</p>
-                      <button mat-raised-button color="primary">
+                      <input type="file" accept="image/*" #storeLogoInput hidden (change)="onImageSelected($event, 'logo')">
+                      <button mat-raised-button color="primary" (click)="storeLogoInput.click()" [disabled]="isUploadingLogo">
                         <i class="fas fa-upload"></i>
-                        Télécharger le logo
+                        {{ isUploadingLogo ? 'Envoi en cours...' : 'Télécharger le logo' }}
                       </button>
                     </div>
                   </div>
@@ -216,9 +218,10 @@ interface StoreInfo {
                     <div class="upload-info">
                       <h4>Bannière de la boutique</h4>
                       <p>Format recommandé : 1200x400px (PNG, JPG)</p>
-                      <button mat-raised-button color="primary">
+                      <input type="file" accept="image/*" #storeBannerInput hidden (change)="onImageSelected($event, 'banner')">
+                      <button mat-raised-button color="primary" (click)="storeBannerInput.click()" [disabled]="isUploadingBanner">
                         <i class="fas fa-upload"></i>
-                        Télécharger la bannière
+                        {{ isUploadingBanner ? 'Envoi en cours...' : 'Télécharger la bannière' }}
                       </button>
                     </div>
                   </div>
@@ -698,6 +701,9 @@ export class VendorStoreComponent implements OnInit {
   policiesForm: FormGroup;
   saving = false;
   loading = false;
+  storeId: string | null = null;
+  isUploadingLogo = false;
+  isUploadingBanner = false;
   
   storeStats = {
     views: 0,
@@ -709,7 +715,8 @@ export class VendorStoreComponent implements OnInit {
     private fb: FormBuilder,
     private snackBar: MatSnackBar,
     private storeService: StoreService,
-    private authService: AuthService
+    private authService: AuthService,
+    private api: ApiService
   ) {
     this.storeInfoForm = this.fb.group({
       name: [this.storeInfo.name, [Validators.required]],
@@ -744,6 +751,9 @@ export class VendorStoreComponent implements OnInit {
     this.storeService.getMyStore().subscribe({
       next: (store: any) => {
         if (store) {          // Mettre à jour storeInfo avec les vraies données
+          this.storeId = store.id || null;
+          this.storeInfo.logo = store.logo || store.logo_url || this.storeInfo.logo;
+          this.storeInfo.banner = store.banner || store.banner_url || this.storeInfo.banner;
           this.storeInfo.name = store.name || this.storeInfo.name;
           this.storeInfo.description = store.description || this.storeInfo.description;
           this.storeInfo.phone = store.phone || this.storeInfo.phone;
@@ -858,5 +868,53 @@ export class VendorStoreComponent implements OnInit {
       horizontalPosition: 'end',
       verticalPosition: 'top'
     });
+  }
+
+  /**
+   * Upload du logo ou de la bannière de la boutique
+   */
+  onImageSelected(event: Event, field: 'logo' | 'banner'): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (!this.storeId) {
+      this.snackBar.open('Boutique introuvable. Rechargez la page.', 'Fermer', { duration: 4000 });
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.snackBar.open('Image trop lourde (5 Mo maximum)', 'Fermer', { duration: 4000 });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append(field, file);
+
+    if (field === 'logo') { this.isUploadingLogo = true; } else { this.isUploadingBanner = true; }
+
+    this.api.postForm<any>(`stores/${this.storeId}/images`, formData).subscribe({
+      next: (res: any) => {
+        const uploadedUrl = res?.data?.[field]?.url || URL.createObjectURL(file);
+        if (field === 'logo') {
+          this.storeInfo.logo = uploadedUrl;
+          this.isUploadingLogo = false;
+        } else {
+          this.storeInfo.banner = uploadedUrl;
+          this.isUploadingBanner = false;
+        }
+        this.snackBar.open(field === 'logo' ? 'Logo mis à jour !' : 'Bannière mise à jour !', 'Fermer', {
+          duration: 3000,
+          horizontalPosition: 'end',
+          verticalPosition: 'top'
+        });
+      },
+      error: (error: any) => {
+        if (field === 'logo') { this.isUploadingLogo = false; } else { this.isUploadingBanner = false; }
+        this.snackBar.open(error?.error?.message || 'Erreur lors de l\'envoi de l\'image', 'Fermer', { duration: 4000 });
+      }
+    });
+
+    input.value = '';
   }
 }

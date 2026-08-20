@@ -65,17 +65,21 @@ interface VendorCarrier {
             Suivi du colis
           </div>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Numéro de suivi</mat-label>
+            <mat-label>Numéro de suivi *</mat-label>
             <input matInput 
                    formControlName="trackingNumber" 
+                   required
                    placeholder="Ex: DHL123456789">
             <mat-icon matPrefix>qr_code</mat-icon>
             <mat-hint>Généré automatiquement (modifiable)</mat-hint>
+            @if (shippingForm.get('trackingNumber')?.hasError('required') && shippingForm.get('trackingNumber')?.touched) {
+              <mat-error>Le numéro de suivi est obligatoire</mat-error>
+            }
           </mat-form-field>
 
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Transporteur / Livreur</mat-label>
-            <mat-select formControlName="carrierId">
+            <mat-label>Transporteur / Livreur *</mat-label>
+            <mat-select formControlName="carrierId" required>
               <mat-select-trigger>{{ selectedCarrierLabel }}</mat-select-trigger>
               @for (c of carriersList; track c.id) {
                 <mat-option [value]="c.id">
@@ -95,11 +99,15 @@ interface VendorCarrier {
 
           @if (shippingForm.get('carrierId')?.value === '__other__') {
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Nom du transporteur</mat-label>
+              <mat-label>Nom du transporteur *</mat-label>
               <input matInput
                      formControlName="carrierCustom"
+                     required
                      placeholder="Ex: DHL, Coursier Lomé, etc.">
               <mat-icon matPrefix>edit</mat-icon>
+              @if (shippingForm.get('carrierCustom')?.hasError('required') && shippingForm.get('carrierCustom')?.touched) {
+                <mat-error>Le nom du transporteur est obligatoire</mat-error>
+              }
             </mat-form-field>
           }
 
@@ -119,44 +127,31 @@ interface VendorCarrier {
 
           <div class="form-row">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Date d'expédition</mat-label>
+              <mat-label>Date d'expédition *</mat-label>
               <input matInput 
                      [matDatepicker]="picker"
-                     formControlName="shippingDate">
+                     formControlName="shippingDate"
+                     required>
               <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
               <mat-datepicker #picker></mat-datepicker>
+              @if (shippingForm.get('shippingDate')?.hasError('required') && shippingForm.get('shippingDate')?.touched) {
+                <mat-error>La date d'expédition est obligatoire</mat-error>
+              }
             </mat-form-field>
 
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
-              <mat-label>Livraison estimée</mat-label>
+              <mat-label>Livraison estimée *</mat-label>
               <input matInput 
                      [matDatepicker]="deliveryPicker"
-                     formControlName="estimatedDelivery">
+                     formControlName="estimatedDelivery"
+                     required>
               <mat-datepicker-toggle matIconSuffix [for]="deliveryPicker"></mat-datepicker-toggle>
               <mat-datepicker #deliveryPicker></mat-datepicker>
+              @if (shippingForm.get('estimatedDelivery')?.hasError('required') && shippingForm.get('estimatedDelivery')?.touched) {
+                <mat-error>La date de livraison estimée est obligatoire</mat-error>
+              }
             </mat-form-field>
           </div>
-
-          <div class="form-section-label">
-            <mat-icon>tune</mat-icon>
-            Options
-          </div>
-
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>URL de suivi (optionnel)</mat-label>
-            <input matInput 
-                   formControlName="trackingUrl" 
-                   placeholder="https://...">
-            <mat-icon matPrefix>link</mat-icon>
-          </mat-form-field>
-
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Notes (optionnel)</mat-label>
-            <textarea matInput 
-                      formControlName="notes"
-                      rows="2"
-                      placeholder="Instructions spéciales, informations supplémentaires..."></textarea>
-          </mat-form-field>
         </form>
       </mat-dialog-content>
 
@@ -164,7 +159,7 @@ interface VendorCarrier {
         <button mat-button class="cancel-btn" (click)="onCancel()">
           Annuler
         </button>
-        <button class="confirm-btn" (click)="onSubmit()" type="button">
+        <button class="confirm-btn" (click)="onSubmit()" [class.disabled]="shippingForm.invalid" type="button">
           <mat-icon>local_shipping</mat-icon>
           Confirmer l'expédition
         </button>
@@ -430,12 +425,12 @@ export class ShippingDialogComponent implements OnInit {
     const autoTracking = this.generateTogoTrackingNumber();
     
     this.shippingForm = this.fb.group({
-      trackingNumber: [autoTracking],
-      carrierId: [''],
+      trackingNumber: [autoTracking, Validators.required],
+      carrierId: ['', Validators.required],
       carrierCustom: [''],
-      shippingDate: [new Date()],
+      shippingDate: [new Date(), Validators.required],
       trackingUrl: [''],
-      estimatedDelivery: [''],
+      estimatedDelivery: ['', Validators.required],
       notes: ['']
     });
   }
@@ -447,6 +442,14 @@ export class ShippingDialogComponent implements OnInit {
       if (this.selectedCarrier?.tracking_url) {
         this.shippingForm.patchValue({ trackingUrl: this.selectedCarrier.tracking_url }, { emitEvent: false });
       }
+      // Nom libre obligatoire uniquement en saisie manuelle
+      const customCtrl = this.shippingForm.get('carrierCustom');
+      if (id === '__other__') {
+        customCtrl?.setValidators(Validators.required);
+      } else {
+        customCtrl?.clearValidators();
+      }
+      customCtrl?.updateValueAndValidity({ emitEvent: false });
     });
 
     this.api.get<any>('vendor/shipping/carriers').subscribe({
@@ -490,18 +493,22 @@ export class ShippingDialogComponent implements OnInit {
   }
 
   onSubmit(): void {
-    // Valeurs par défaut si champs laissés vides (facilite la démo)
+    if (this.shippingForm.invalid) {
+      this.shippingForm.markAllAsTouched();
+      return;
+    }
+
     const raw = this.shippingForm.value;
     const carrierName = this.selectedCarrier
       ? this.selectedCarrier.name
-      : (raw.carrierCustom || 'Transporteur local');
+      : raw.carrierCustom;
 
     const value: any = {
-      trackingNumber: raw.trackingNumber || this.generateTogoTrackingNumber(),
+      trackingNumber: raw.trackingNumber,
       carrier: carrierName,
-      shippingDate: raw.shippingDate || new Date(),
+      shippingDate: raw.shippingDate,
       trackingUrl: raw.trackingUrl || '',
-      estimatedDelivery: raw.estimatedDelivery || '',
+      estimatedDelivery: raw.estimatedDelivery,
       notes: raw.notes || '',
       carrierObj: this.selectedCarrier
     };

@@ -1,5 +1,5 @@
 // src/app/features/admin/pages/profile/admin-profile.component.ts
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
@@ -11,6 +11,8 @@ import { MatTabsModule } from '@angular/material/tabs';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSelectModule } from '@angular/material/select';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { ApiService } from '../../../../core/services/api.service';
 
 @Component({
   selector: 'app-admin-profile',
@@ -26,7 +28,8 @@ import { MatChipsModule } from '@angular/material/chips';
     MatTabsModule,
     MatSlideToggleModule,
     MatSelectModule,
-    MatChipsModule
+    MatChipsModule,
+    MatSnackBarModule
   ],
   template: `
     <div class="admin-page">
@@ -38,9 +41,9 @@ import { MatChipsModule } from '@angular/material/chips';
           </h1>
           <p class="page-subtitle">Gérez vos informations personnelles et préférences</p>
         </div>
-        <button mat-raised-button color="primary" class="save-button">
+        <button mat-raised-button color="primary" class="save-button" (click)="saveProfile()" [disabled]="saving">
           <mat-icon>save</mat-icon>
-          Enregistrer les modifications
+          {{ saving ? 'Enregistrement...' : 'Enregistrer les modifications' }}
         </button>
       </div>
 
@@ -50,32 +53,37 @@ import { MatChipsModule } from '@angular/material/chips';
           <div class="profile-avatar-section">
             <div class="avatar-wrapper">
               <div class="avatar-circle">
-                <mat-icon>person</mat-icon>
+                @if (profile.avatarUrl) {
+                  <img [src]="profile.avatarUrl" alt="Avatar" class="avatar-img">
+                } @else {
+                  <mat-icon>person</mat-icon>
+                }
               </div>
-              <button mat-mini-fab color="primary" class="avatar-edit-button">
-                <mat-icon>photo_camera</mat-icon>
+              <input type="file" accept="image/*" #avatarInput hidden (change)="onAvatarSelected($event)">
+              <button mat-mini-fab color="primary" class="avatar-edit-button" (click)="avatarInput.click()" [disabled]="uploadingAvatar">
+                <mat-icon>{{ uploadingAvatar ? 'hourglass_empty' : 'photo_camera' }}</mat-icon>
               </button>
             </div>
-            <h2 class="profile-name">Super Admin</h2>
-            <p class="profile-email">admin@afrikmode.com</p>
+            <h2 class="profile-name">{{ profile.firstName }} {{ profile.lastName }}</h2>
+            <p class="profile-email">{{ profile.email }}</p>
             <div class="profile-badge">
               <mat-icon>verified</mat-icon>
-              Administrateur Système
+              Administrateur
             </div>
           </div>
 
           <div class="profile-stats">
             <div class="stat-item">
-              <div class="stat-value">2 ans</div>
+              <div class="stat-value">{{ memberSince }}</div>
               <div class="stat-label">Membre depuis</div>
             </div>
             <div class="stat-item">
-              <div class="stat-value">4,582</div>
-              <div class="stat-label">Actions</div>
+              <div class="stat-value">{{ profile.status === 'active' ? 'Actif' : profile.status }}</div>
+              <div class="stat-label">Statut</div>
             </div>
             <div class="stat-item">
-              <div class="stat-value">98%</div>
-              <div class="stat-label">Disponibilité</div>
+              <div class="stat-value">{{ lastLogin }}</div>
+              <div class="stat-label">Dernière connexion</div>
             </div>
           </div>
 
@@ -107,42 +115,33 @@ import { MatChipsModule } from '@angular/material/chips';
                   <div class="form-grid">
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>Prénom</mat-label>
-                      <input matInput value="Super" placeholder="Votre prénom">
+                      <input matInput [(ngModel)]="profile.firstName" placeholder="Votre prénom">
                       <mat-icon matPrefix>person</mat-icon>
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>Nom</mat-label>
-                      <input matInput value="Admin" placeholder="Votre nom">
+                      <input matInput [(ngModel)]="profile.lastName" placeholder="Votre nom">
                       <mat-icon matPrefix>badge</mat-icon>
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>Email</mat-label>
-                      <input matInput type="email" value="admin@afrikmode.com">
+                      <input matInput type="email" [ngModel]="profile.email" readonly>
                       <mat-icon matPrefix>email</mat-icon>
+                      <mat-hint>L'email de connexion ne peut pas être modifié ici</mat-hint>
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" class="full-width">
                       <mat-label>Téléphone</mat-label>
-                      <input matInput value="+33 6 12 34 56 78">
+                      <input matInput [(ngModel)]="profile.phone" placeholder="+228 90 00 00 00">
                       <mat-icon matPrefix>phone</mat-icon>
                     </mat-form-field>
 
-                    <mat-form-field appearance="outline" class="full-width">
-                      <mat-label>Poste</mat-label>
-                      <input matInput value="Administrateur Système">
-                      <mat-icon matPrefix>work</mat-icon>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" class="full-width">
-                      <mat-label>Département</mat-label>
-                      <mat-select value="tech">
-                        <mat-option value="tech">Technique</mat-option>
-                        <mat-option value="management">Management</mat-option>
-                        <mat-option value="support">Support</mat-option>
-                      </mat-select>
-                      <mat-icon matPrefix>business</mat-icon>
+                    <mat-form-field appearance="outline" class="span-2">
+                      <mat-label>Bio</mat-label>
+                      <textarea matInput rows="2" [(ngModel)]="profile.bio" placeholder="Quelques mots sur vous..."></textarea>
+                      <mat-icon matPrefix>info</mat-icon>
                     </mat-form-field>
                   </div>
 
@@ -151,27 +150,23 @@ import { MatChipsModule } from '@angular/material/chips';
                   <div class="form-grid">
                     <mat-form-field appearance="outline" class="span-2">
                       <mat-label>Adresse complète</mat-label>
-                      <input matInput placeholder="123 Rue de la Paix">
+                      <input matInput [(ngModel)]="profile.address" placeholder="Ex: Quartier Tokoin, Rue 45">
                       <mat-icon matPrefix>location_on</mat-icon>
                     </mat-form-field>
 
                     <mat-form-field appearance="outline">
                       <mat-label>Ville</mat-label>
-                      <input matInput placeholder="Paris">
+                      <input matInput [(ngModel)]="profile.city" placeholder="Lomé">
                     </mat-form-field>
 
                     <mat-form-field appearance="outline">
                       <mat-label>Code postal</mat-label>
-                      <input matInput placeholder="75001">
+                      <input matInput [(ngModel)]="profile.postalCode" placeholder="BP 1234">
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" class="span-2">
                       <mat-label>Pays</mat-label>
-                      <mat-select value="fr">
-                        <mat-option value="fr">France</mat-option>
-                        <mat-option value="be">Belgique</mat-option>
-                        <mat-option value="ch">Suisse</mat-option>
-                      </mat-select>
+                      <input matInput [(ngModel)]="profile.country" placeholder="Togo">
                     </mat-form-field>
                   </div>
                 </mat-card>
@@ -191,19 +186,19 @@ import { MatChipsModule } from '@angular/material/chips';
                   <div class="form-grid">
                     <mat-form-field appearance="outline" class="span-2">
                       <mat-label>Mot de passe actuel</mat-label>
-                      <input matInput type="password" placeholder="Entrez votre mot de passe actuel">
+                      <input matInput type="password" [(ngModel)]="password.current" placeholder="Entrez votre mot de passe actuel">
                       <mat-icon matPrefix>lock_outline</mat-icon>
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" class="span-2">
                       <mat-label>Nouveau mot de passe</mat-label>
-                      <input matInput type="password" placeholder="Minimum 8 caractères">
+                      <input matInput type="password" [(ngModel)]="password.new" placeholder="Minimum 8 caractères">
                       <mat-icon matPrefix>vpn_key</mat-icon>
                     </mat-form-field>
 
                     <mat-form-field appearance="outline" class="span-2">
                       <mat-label>Confirmer le nouveau mot de passe</mat-label>
-                      <input matInput type="password" placeholder="Re-entrez le mot de passe">
+                      <input matInput type="password" [(ngModel)]="password.confirm" placeholder="Re-entrez le mot de passe">
                       <mat-icon matPrefix>check_circle</mat-icon>
                     </mat-form-field>
                   </div>
@@ -218,9 +213,9 @@ import { MatChipsModule } from '@angular/material/chips';
                     </ul>
                   </div>
 
-                  <button mat-raised-button color="primary">
+                  <button mat-raised-button color="primary" (click)="changePassword()" [disabled]="changingPassword">
                     <mat-icon>security</mat-icon>
-                    Changer le mot de passe
+                    {{ changingPassword ? 'Modification...' : 'Changer le mot de passe' }}
                   </button>
                 </mat-card>
 
@@ -247,28 +242,13 @@ import { MatChipsModule } from '@angular/material/chips';
                     <div class="session-item">
                       <mat-icon class="session-icon">computer</mat-icon>
                       <div class="session-details">
-                        <h4>Windows 11 - Chrome</h4>
-                        <p>Paris, France • Session actuelle</p>
-                        <span class="session-date">Aujourd'hui à 10:30</span>
+                        <h4>{{ currentDevice }}</h4>
+                        <p>Session actuelle</p>
+                        <span class="session-date">Connecté maintenant</span>
                       </div>
                       <mat-chip class="active-chip">Actif</mat-chip>
                     </div>
-
-                    <div class="session-item">
-                      <mat-icon class="session-icon">phone_iphone</mat-icon>
-                      <div class="session-details">
-                        <h4>iPhone 13 Pro - Safari</h4>
-                        <p>Paris, France</p>
-                        <span class="session-date">Hier à 18:45</span>
-                      </div>
-                      <button mat-button color="warn">Déconnecter</button>
-                    </div>
                   </div>
-
-                  <button mat-stroked-button color="warn" class="full-width-button">
-                    <mat-icon>logout</mat-icon>
-                    Déconnecter tous les autres appareils
-                  </button>
                 </mat-card>
               </div>
             </mat-tab>
@@ -446,6 +426,13 @@ import { MatChipsModule } from '@angular/material/chips';
             align-items: center;
             justify-content: center;
             border: 4px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+            
+            .avatar-img {
+              width: 100%;
+              height: 100%;
+              object-fit: cover;
+            }
             
             mat-icon {
               font-size: 64px;
@@ -805,4 +792,139 @@ import { MatChipsModule } from '@angular/material/chips';
     }
   `]
 })
-export class AdminProfileComponent {}
+export class AdminProfileComponent implements OnInit {
+  profile: any = {
+    firstName: '', lastName: '', email: '', phone: '', bio: '',
+    address: '', city: '', postalCode: '', country: '', avatarUrl: null, status: ''
+  };
+  memberSince = '—';
+  lastLogin = '—';
+  currentDevice = 'Navigateur';
+  saving = false;
+  uploadingAvatar = false;
+  changingPassword = false;
+  password = { current: '', new: '', confirm: '' };
+
+  constructor(private api: ApiService, private snackBar: MatSnackBar) {}
+
+  ngOnInit(): void {
+    this.currentDevice = this.detectDevice();
+    this.loadProfile();
+  }
+
+  loadProfile(): void {
+    this.api.get<any>('users/profile').subscribe({
+      next: (res: any) => {
+        const d = res?.data || res || {};
+        this.profile = {
+          firstName: d.firstName || d.first_name || '',
+          lastName: d.lastName || d.last_name || '',
+          email: d.email || '',
+          phone: d.phone || '',
+          bio: d.bio || '',
+          address: d.address?.address || '',
+          city: d.address?.city || '',
+          postalCode: d.address?.postalCode || d.address?.postal_code || '',
+          country: d.address?.country || '',
+          avatarUrl: d.avatarUrl || d.avatar_url || null,
+          status: d.status || 'active'
+        };
+        const created = d.createdAt || d.created_at;
+        if (created) {
+          this.memberSince = new Date(created).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' });
+        }
+        const login = d.security?.lastLogin || d.lastLogin || d.last_login;
+        this.lastLogin = login ? new Date(login).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'Aujourd\'hui';
+      },
+      error: () => {
+        this.snackBar.open('Impossible de charger le profil', 'Fermer', { duration: 4000 });
+      }
+    });
+  }
+
+  saveProfile(): void {
+    this.saving = true;
+    this.api.put<any>('users/profile', {
+      firstName: this.profile.firstName,
+      lastName: this.profile.lastName,
+      phone: this.profile.phone,
+      bio: this.profile.bio,
+      address: this.profile.address,
+      city: this.profile.city,
+      postalCode: this.profile.postalCode,
+      country: this.profile.country
+    }).subscribe({
+      next: () => {
+        this.saving = false;
+        this.snackBar.open('Profil mis à jour avec succès !', 'Fermer', { duration: 3000 });
+      },
+      error: (e: any) => {
+        this.saving = false;
+        this.snackBar.open(e?.error?.message || 'Erreur lors de la mise à jour', 'Fermer', { duration: 4000 });
+      }
+    });
+  }
+
+  onAvatarSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.snackBar.open('Image trop lourde (5 Mo maximum)', 'Fermer', { duration: 4000 });
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('avatar', file);
+    this.uploadingAvatar = true;
+
+    this.api.postForm<any>('users/avatar', formData).subscribe({
+      next: (res: any) => {
+        this.uploadingAvatar = false;
+        this.profile.avatarUrl = res?.data?.avatarUrl || res?.data?.avatar_url || res?.data?.url || URL.createObjectURL(file);
+        this.snackBar.open('Photo de profil mise à jour !', 'Fermer', { duration: 3000 });
+      },
+      error: (e: any) => {
+        this.uploadingAvatar = false;
+        this.snackBar.open(e?.error?.message || 'Erreur lors de l\'envoi de la photo', 'Fermer', { duration: 4000 });
+      }
+    });
+
+    input.value = '';
+  }
+
+  changePassword(): void {
+    if (!this.password.current || !this.password.new || !this.password.confirm) {
+      this.snackBar.open('Remplissez les trois champs de mot de passe', 'Fermer', { duration: 4000 });
+      return;
+    }
+    if (this.password.new !== this.password.confirm) {
+      this.snackBar.open('Les nouveaux mots de passe ne correspondent pas', 'Fermer', { duration: 4000 });
+      return;
+    }
+    this.changingPassword = true;
+    this.api.put<any>('users/change-password', {
+      currentPassword: this.password.current,
+      newPassword: this.password.new,
+      confirmPassword: this.password.confirm
+    }).subscribe({
+      next: () => {
+        this.changingPassword = false;
+        this.password = { current: '', new: '', confirm: '' };
+        this.snackBar.open('Mot de passe modifié avec succès !', 'Fermer', { duration: 3000 });
+      },
+      error: (e: any) => {
+        this.changingPassword = false;
+        this.snackBar.open(e?.error?.message || 'Erreur lors du changement de mot de passe', 'Fermer', { duration: 4000 });
+      }
+    });
+  }
+
+  private detectDevice(): string {
+    const ua = navigator.userAgent;
+    const os = ua.includes('Windows') ? 'Windows' : ua.includes('Mac') ? 'macOS' : ua.includes('Linux') ? 'Linux' : 'Appareil';
+    const browser = ua.includes('Edg') ? 'Edge' : ua.includes('Chrome') ? 'Chrome' : ua.includes('Firefox') ? 'Firefox' : 'Navigateur';
+    return os + ' - ' + browser;
+  }
+}

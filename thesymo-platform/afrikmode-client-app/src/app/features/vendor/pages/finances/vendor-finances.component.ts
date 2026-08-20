@@ -9,6 +9,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatTableModule } from '@angular/material/table';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { BaseChartDirective, provideCharts, withDefaultRegisterables } from 'ng2-charts';
+import { ChartConfiguration, ChartData } from 'chart.js';
 import { VendorService } from '../../../../core/services/vendor.service';
 import { ToastService } from '../../../../core/services/toast.service';
 import { PayoutRequestDialogComponent } from './payout-request-dialog.component';
@@ -48,8 +50,10 @@ interface PayoutRequest {
     MatTooltipModule,
     MatTabsModule,
     MatTableModule,
-    MatDialogModule
+    MatDialogModule,
+    BaseChartDirective
   ],
+  providers: [provideCharts(withDefaultRegisterables())],
   template: `
     <div class="vendor-finances">
       <!-- Header avec gradient -->
@@ -165,11 +169,16 @@ interface PayoutRequest {
           </mat-card-header>
           <mat-card-content>
             <div class="chart-container">
-              <div class="chart-placeholder">
-                <mat-icon>insights</mat-icon>
-                <p>Graphique des revenus mensuels</p>
-                <small>Revenus, Commissions, Retraits</small>
-              </div>
+              @if (revenueChartData) {
+                <div class="chart-canvas-wrap">
+                  <canvas baseChart type="bar" [data]="revenueChartData" [options]="revenueChartOptions"></canvas>
+                </div>
+              } @else {
+                <div class="chart-placeholder">
+                  <mat-icon>insights</mat-icon>
+                  <p>Aucune donnée de revenus sur les 6 derniers mois</p>
+                </div>
+              }
             </div>
           </mat-card-content>
         </mat-card>
@@ -518,12 +527,27 @@ interface PayoutRequest {
 
     .chart-container {
       height: 300px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: block;
+      position: relative;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 300px;
+    }
+
+    .chart-canvas-wrap canvas {
+      width: 100% !important;
+      height: 100% !important;
     }
 
     .chart-placeholder {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
       color: #9ca3af;
     }
@@ -853,6 +877,15 @@ export class VendorFinancesComponent implements OnInit {
   payoutRequests: PayoutRequest[] = [];
   errorMessage: string | null = null;
 
+  // Graphique évolution des revenus (6 mois)
+  revenueChartData: ChartData<'bar'> | null = null;
+  revenueChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: { legend: { position: 'bottom' } },
+    scales: { y: { beginAtZero: true, title: { display: true, text: 'FCFA' } } }
+  };
+
   constructor(
     private vendorService: VendorService,
     private dialog: MatDialog,
@@ -894,6 +927,7 @@ export class VendorFinancesComponent implements OnInit {
             this.totalRevenue = parseFloat(d.total_revenue ?? 0) || 0;
             this.netRevenue = parseFloat(d.net_revenue ?? 0) || 0;
             this.pendingAmount = this.pendingBalance;
+            this.buildRevenueChart(d.monthly_revenue_trend || [], d.monthly_payouts || []);
             this.isLoading = false;
           },
           error: (error: any) => {            this.isLoading = false;
@@ -907,6 +941,58 @@ export class VendorFinancesComponent implements OnInit {
   }
 
   // Supprimé loadMockFinances() - utiliser uniquement l'API
+
+  /**
+   * Construit le graphique 6 mois : revenus bruts, commissions, retraits
+   */
+  private buildRevenueChart(monthlyRevenue: any[], monthlyPayouts: any[]): void {
+    const months = Array.from(new Set([
+      ...monthlyRevenue.map((m: any) => m.month),
+      ...monthlyPayouts.map((m: any) => m.month)
+    ])).sort() as string[];
+
+    if (months.length === 0) {
+      this.revenueChartData = null;
+      return;
+    }
+
+    const names = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+    const labels = months.map(m => {
+      const [y, mo] = m.split('-');
+      return `${names[parseInt(mo, 10) - 1]} ${y}`;
+    });
+
+    const revMap = new Map(monthlyRevenue.map((m: any) => [m.month, parseFloat(m.revenue || 0)]));
+    const payMap = new Map(monthlyPayouts.map((m: any) => [m.month, parseFloat(m.total || 0)]));
+    const rate = this.commissionRate / 100;
+
+    this.revenueChartData = {
+      labels,
+      datasets: [
+        {
+          label: 'Revenus (brut)',
+          data: months.map(m => Number(revMap.get(m) ?? 0)),
+          backgroundColor: 'rgba(16, 185, 129, 0.75)',
+          borderRadius: 6,
+          maxBarThickness: 70
+        },
+        {
+          label: 'Commissions',
+          data: months.map(m => Math.round(Number(revMap.get(m) ?? 0) * rate)),
+          backgroundColor: 'rgba(245, 158, 11, 0.75)',
+          borderRadius: 6,
+          maxBarThickness: 70
+        },
+        {
+          label: 'Retraits',
+          data: months.map(m => Number(payMap.get(m) ?? 0)),
+          backgroundColor: 'rgba(139, 46, 46, 0.75)',
+          borderRadius: 6,
+          maxBarThickness: 70
+        }
+      ]
+    };
+  }
 
   loadTransactions(): void {
     this.vendorService.getTransactions().subscribe({

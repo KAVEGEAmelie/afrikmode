@@ -111,25 +111,10 @@ interface DialogData {
               <mat-icon matPrefix>place</mat-icon>
             </mat-form-field>
 
-            @if (carrierType === 'company') {
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-field">
-                <mat-label>URL de suivi (optionnel)</mat-label>
-                <input matInput [(ngModel)]="carrierTrackingUrl" name="carrierTrackingUrl" placeholder="https://www.dhl.com/tracking">
-                <mat-icon matPrefix>link</mat-icon>
-              </mat-form-field>
-            }
-
           <div class="form-section-label">
             <mat-icon>tune</mat-icon>
             Options
           </div>
-
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="full-field">
-              <mat-label>Notes (optionnel)</mat-label>
-              <textarea matInput rows="2" [(ngModel)]="carrierNotes" name="carrierNotes"
-                        placeholder="Zones couvertes, horaires, tarifs habituels..."></textarea>
-              <mat-icon matPrefix>sticky_note_2</mat-icon>
-            </mat-form-field>
 
             <mat-checkbox [(ngModel)]="isActive" name="isActive" class="active-check">
               Livreur actif (proposé lors des expéditions)

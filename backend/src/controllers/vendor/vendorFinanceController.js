@@ -166,6 +166,28 @@ exports.getRevenueSummary = async (req, res, next) => {
       .groupBy(db.raw('DATE(o.created_at)'))
       .orderBy('date', 'asc');
 
+    // Tendance mensuelle (6 derniers mois) pour le graphique d'évolution
+    const monthlyRevenueTrend = await db('orders as o')
+      .join('order_items as oi', 'o.id', 'oi.order_id')
+      .join('products as p', 'oi.product_id', 'p.id')
+      .join('stores as s', 'p.store_id', 's.id')
+      .where('s.owner_id', vendorId)
+      .where('o.payment_status', 'paid')
+      .whereRaw("o.created_at >= NOW() - INTERVAL '6 months'")
+      .select(db.raw("TO_CHAR(o.created_at, 'YYYY-MM') as month"))
+      .sum('oi.total_price as revenue')
+      .groupBy(db.raw("TO_CHAR(o.created_at, 'YYYY-MM')"))
+      .orderBy('month', 'asc');
+
+    const monthlyPayouts = await db('vendor_payouts')
+      .where('vendor_id', vendor.id)
+      .whereIn('status', ['completed', 'approved'])
+      .whereRaw("created_at >= NOW() - INTERVAL '6 months'")
+      .select(db.raw("TO_CHAR(created_at, 'YYYY-MM') as month"))
+      .sum('net_amount as total')
+      .groupBy(db.raw("TO_CHAR(created_at, 'YYYY-MM')"))
+      .orderBy('month', 'asc');
+
     successResponse(res, {
       total_revenue: parseFloat(total_revenue) || 0,
       total_commission: parseFloat(total_commission.toFixed(2)) || 0,
@@ -176,7 +198,9 @@ exports.getRevenueSummary = async (req, res, next) => {
       pending_balance: parseFloat(pending_balance) || 0,
       available_balance: parseFloat(available_balance) || 0,
       total_withdrawn: parseFloat(total_withdrawn) || 0,
-      revenue_trend: revenueTrend
+      revenue_trend: revenueTrend,
+      monthly_revenue_trend: monthlyRevenueTrend,
+      monthly_payouts: monthlyPayouts
     }, 'Revenue summary retrieved successfully');
 
   } catch (error) {

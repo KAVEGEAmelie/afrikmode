@@ -516,7 +516,12 @@ export class TicketsListComponent implements OnInit {
 
     this.ticketService.getTickets(params).subscribe({
       next: (response: any) => {
-        this.tickets = response.data || [];
+        // L'API renvoie les tickets en camelCase (ticketNumber, createdAt)
+        this.tickets = (response.data || []).map((t: any) => ({
+          ...t,
+          ticket_number: t.ticket_number || t.ticketNumber,
+          created_at: t.created_at || t.createdAt
+        }));
         if (response.pagination) {
           this.pagination.total = response.pagination.total;
           this.pagination.totalPages = response.pagination.totalPages;

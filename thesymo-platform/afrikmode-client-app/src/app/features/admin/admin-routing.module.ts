@@ -433,18 +433,18 @@ const routes: Routes = [
       },
       {
         path: 'content/blog',
-        loadComponent: () => import('./pages/shared/generic-admin-page.component').then(m => m.GenericAdminPageComponent),
-        data: { title: 'Blog', subtitle: 'Gestion des articles de blog', icon: 'article', message: 'Gérez vos articles de blog ici' }
+        loadComponent: () => import('./pages/content/admin-blog.component').then(m => m.AdminBlogComponent),
+        data: { title: 'Blog', subtitle: 'Gestion des articles de blog', icon: 'article' }
       },
       {
         path: 'content/faqs',
-        loadComponent: () => import('./pages/shared/generic-admin-page.component').then(m => m.GenericAdminPageComponent),
-        data: { title: 'FAQ', subtitle: 'Questions fréquemment posées', icon: 'help', message: 'Gérez votre FAQ ici' }
+        loadComponent: () => import('./pages/support/admin-knowledge-base.component').then(m => m.AdminKnowledgeBaseComponent),
+        data: { title: 'FAQ', subtitle: 'Questions fréquemment posées', icon: 'help' }
       },
       {
         path: 'content/reviews',
-        loadComponent: () => import('./pages/shared/generic-admin-page.component').then(m => m.GenericAdminPageComponent),
-        data: { title: 'Avis Clients', subtitle: 'Modération des avis', icon: 'star', message: 'Gérez les avis clients ici' }
+        loadComponent: () => import('./pages/content/admin-reviews-moderation.component').then(m => m.AdminReviewsModerationComponent),
+        data: { title: 'Avis Clients', subtitle: 'Modération des avis', icon: 'star' }
       },
       // Analytics routes
       {
@@ -481,24 +481,24 @@ const routes: Routes = [
       // Messages route
       {
         path: 'messages',
-        loadComponent: () => import('./pages/shared/generic-admin-page.component').then(m => m.GenericAdminPageComponent),
-        data: { title: 'Messages', subtitle: 'Messagerie admin', icon: 'chat', message: 'Gérez vos messages ici' }
+        loadComponent: () => import('./pages/messages/admin-messages.component').then(m => m.AdminMessagesComponent),
+        data: { title: 'Messages', subtitle: 'Messagerie vendeurs', icon: 'chat' }
       },
       // Support routes
       {
         path: 'support/tickets',
-        loadComponent: () => import('./pages/shared/generic-admin-page.component').then(m => m.GenericAdminPageComponent),
-        data: { title: 'Tickets Support', subtitle: 'Gestion des tickets', icon: 'confirmation_number', message: 'Gérez les tickets de support ici' }
+        loadComponent: () => import('./pages/support/admin-support-management.component').then(m => m.AdminSupportManagementComponent),
+        data: { title: 'Tickets Support', subtitle: 'Gestion des tickets', icon: 'confirmation_number' }
       },
       {
         path: 'support/chat',
-        loadComponent: () => import('./pages/shared/generic-admin-page.component').then(m => m.GenericAdminPageComponent),
-        data: { title: 'Chat en Direct', subtitle: 'Support en temps réel', icon: 'chat_bubble', message: 'Chat de support en direct' }
+        loadComponent: () => import('./pages/support/admin-live-chat.component').then(m => m.AdminLiveChatComponent),
+        data: { title: 'Chat en Direct', subtitle: 'Support en temps réel', icon: 'chat_bubble' }
       },
       {
         path: 'support/knowledge',
-        loadComponent: () => import('./pages/shared/generic-admin-page.component').then(m => m.GenericAdminPageComponent),
-        data: { title: 'Base de Connaissances', subtitle: 'Documentation support', icon: 'menu_book', message: 'Gérez la base de connaissances ici' }
+        loadComponent: () => import('./pages/support/admin-knowledge-base.component').then(m => m.AdminKnowledgeBaseComponent),
+        data: { title: 'Base de Connaissances', subtitle: 'Documentation support', icon: 'menu_book' }
       },
       // Settings routes
       {

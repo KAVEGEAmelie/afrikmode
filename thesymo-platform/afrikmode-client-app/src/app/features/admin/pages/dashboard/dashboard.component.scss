@@ -121,6 +121,11 @@ app-dashboard {
   gap: 20px; 
   min-height: 300px; 
 }
+.chart-canvas-container {
+  position: relative;
+  height: 320px;
+  width: 100%;
+}
 .chart-legend { 
   display: flex; 
   gap: 20px; 

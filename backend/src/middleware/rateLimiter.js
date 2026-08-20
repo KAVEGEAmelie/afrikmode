@@ -11,6 +11,14 @@ redisClient.on('error', (err) => {
   console.error('Erreur Redis (Rate Limiter):', err);
 });
 
+// Redis désactivé : utiliser le MemoryStore intégré d'express-rate-limit
+// (le client Redis non connecté met les commandes en file d'attente indéfiniment)
+const redisDisabled = String(process.env.REDIS_ENABLED || '').toLowerCase() === 'false';
+if (!redisDisabled) {
+  redisClient.connect().catch((err) => console.error('Connexion Redis (Rate Limiter) impossible:', err.message));
+}
+const makeStore = (prefix) => (redisDisabled ? undefined : new RedisStore({ prefix }));
+
 /**
  * Store personnalisé Redis pour express-rate-limit
  */
@@ -102,7 +110,7 @@ const generalLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => generateKey(req, 'general'),
-  store: new RedisStore({ prefix: 'general_limit:' }),
+  store: makeStore('general_limit:'),
   skip: (req) => {
     // Skip pour les admins
     return req.user?.role === 'admin';
@@ -119,7 +127,7 @@ const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => generateKey(req, 'auth'),
-  store: new RedisStore({ prefix: 'auth_limit:' }),
+  store: makeStore('auth_limit:'),
   skipSuccessfulRequests: true, // Ne pas compter les requêtes réussies
   handler: (req, res, next) => {
     console.warn(`Rate limit atteint pour l'auth - IP: ${req.ip}, User-Agent: ${req.get('User-Agent')}`);
@@ -141,7 +149,7 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => generateKey(req, 'api'),
-  store: new RedisStore({ prefix: 'api_limit:' }),
+  store: makeStore('api_limit:'),
   skip: (req) => {
     // Limites plus élevées pour les utilisateurs authentifiés
     if (req.user) {
@@ -161,7 +169,7 @@ const uploadLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => generateKey(req, 'upload'),
-  store: new RedisStore({ prefix: 'upload_limit:' })
+  store: makeStore('upload_limit:')
 });
 
 /**
@@ -174,7 +182,7 @@ const paymentLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => generateKey(req, 'payment'),
-  store: new RedisStore({ prefix: 'payment_limit:' }),
+  store: makeStore('payment_limit:'),
   // onLimitReached deprecated in v7 - using handler instead
   handler: (req, res) => {
     console.warn(`Tentatives de paiement suspectes - IP: ${req.ip}, User: ${req.user?.id}`);
@@ -196,7 +204,7 @@ const registrationLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => req.ip,
-  store: new RedisStore({ prefix: 'registration_limit:' })
+  store: makeStore('registration_limit:')
 });
 
 /**
@@ -232,7 +240,7 @@ const createUserBasedLimiter = (options = {}) => {
       return getRateLimitMessage('api', max, windowMs);
     },
     keyGenerator: (req) => generateKey(req, 'user_based'),
-    store: new RedisStore({ prefix: 'user_limit:' }),
+    store: makeStore('user_limit:'),
     standardHeaders: true,
     legacyHeaders: false
   });
@@ -248,7 +256,7 @@ const publicLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => generateKey(req, 'public'),
-  store: new RedisStore({ prefix: 'public_limit:' }),
+  store: makeStore('public_limit:'),
   skip: (req) => {
     // Skip pour les utilisateurs authentifiés (ils ont leur propre limite)
     return !!req.user;
@@ -263,7 +271,7 @@ const searchLimiter = rateLimit({
   max: 60, // 60 recherches par minute
   message: getRateLimitMessage('general', 60, 60 * 1000),
   keyGenerator: (req) => generateKey(req, 'search'),
-  store: new RedisStore({ prefix: 'search_limit:' }),
+  store: makeStore('search_limit:'),
   standardHeaders: true,
   legacyHeaders: false
 });
@@ -277,7 +285,7 @@ const resetOnSuccess = (limiterType) => {
     
     res.send = function(body) {
       // Si la réponse est un succès, réinitialiser le compteur
-      if (res.statusCode < 400) {
+      if (res.statusCode < 400 && !redisDisabled) {
         const key = generateKey(req, limiterType);
         const store = new RedisStore({ prefix: `${limiterType}_limit:` });
         store.resetKey(key).catch(err => {
@@ -323,7 +331,7 @@ const abuseDetection = (req, res, next) => {
       max: 5, // 5 requêtes maximum
       message: 'Activité suspecte détectée. Accès temporairement restreint.',
       keyGenerator: () => req.ip,
-      store: new RedisStore({ prefix: 'abuse_limit:' })
+      store: makeStore('abuse_limit:')
     })(req, res, next);
   }
 

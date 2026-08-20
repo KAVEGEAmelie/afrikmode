@@ -23,6 +23,7 @@ const statsRoutes = require('./adminStats');
 const couponsRoutes = require('./adminCoupons');
 const ticketsRoutes = require('./adminTickets');
 const vendorApplicationsRoutes = require('./adminVendorApplications');
+const knowledgeBaseRoutes = require('./adminKnowledgeBase');
 
 console.log('✅ [ADMIN INDEX] Tous les modules importés');
 console.log(`📊 [ADMIN INDEX] Routes à monter: stats=${!!statsRoutes}, coupons=${!!couponsRoutes}, tickets=${!!ticketsRoutes}, vendorApps=${!!vendorApplicationsRoutes}`);
@@ -70,6 +71,7 @@ router.use('/stats', statsRoutes);
 router.use('/coupons', couponsRoutes);
 router.use('/tickets', ticketsRoutes);
 router.use('/vendor-applications', vendorApplicationsRoutes);
+router.use('/knowledge-base', knowledgeBaseRoutes);
 
 console.log('✅ [ADMIN INDEX] Toutes les routes montées (dont les 4 nouvelles)');
 

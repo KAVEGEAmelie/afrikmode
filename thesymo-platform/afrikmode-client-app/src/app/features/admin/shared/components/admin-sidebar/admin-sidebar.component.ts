@@ -758,7 +758,8 @@ export class AdminSidebarComponent implements OnInit {
       divider: true
     },
 
-    // === MARKETING ===
+    // === MARKETING === (masqué pour la soutenance)
+    /*
     {
       id: 'marketing',
       label: 'Marketing',
@@ -805,6 +806,7 @@ export class AdminSidebarComponent implements OnInit {
         }
       ]
     },
+    */
 
     // === DESIGN & CONTENU ===
     {
@@ -859,12 +861,7 @@ export class AdminSidebarComponent implements OnInit {
       icon: 'fa-file-alt',
       expanded: false,
       children: [
-        {
-          id: 'content-pages',
-          label: 'Pages',
-          icon: 'fa-file',
-          route: '/admin/content/pages'
-        },
+        // 'Pages' masqué : pas de backend de pages statiques
         {
           id: 'content-blog',
           label: 'Blog',
@@ -906,27 +903,18 @@ export class AdminSidebarComponent implements OnInit {
           icon: 'fa-chart-line',
           route: '/admin/analytics/sales'
         },
-        {
-          id: 'analytics-traffic',
-          label: 'Trafic',
-          icon: 'fa-globe',
-          route: '/admin/analytics/traffic'
-        },
+        // Trafic et Produits masqués : pages sans données réelles
         {
           id: 'analytics-users',
           label: 'Utilisateurs',
           icon: 'fa-users',
           route: '/admin/analytics/users'
-        },
-        {
-          id: 'analytics-products',
-          label: 'Produits',
-          icon: 'fa-box',
-          route: '/admin/analytics/products'
         }
       ]
     },
 
+    // === RAPPORTS === (masqué pour la soutenance)
+    /*
     {
       id: 'reports',
       label: 'Rapports',
@@ -960,6 +948,7 @@ export class AdminSidebarComponent implements OnInit {
       ],
       divider: true
     },
+    */
 
     // === COMMUNICATION ===
     {

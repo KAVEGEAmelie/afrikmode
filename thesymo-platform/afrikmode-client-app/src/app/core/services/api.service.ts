@@ -115,6 +115,22 @@ export class ApiService {
   }
 
   /**
+   * POST d'un FormData déjà construit (noms de champs personnalisés)
+   */
+  postForm<T>(endpoint: string, formData: FormData): Observable<T> {
+    const token = localStorage.getItem('auth_token');
+    const headers = new HttpHeaders({
+      'Authorization': token ? `Bearer ${token}` : ''
+    });
+
+    return this.http.post<T>(`${this.apiUrl}/${endpoint}`, formData, {
+      headers
+    }).pipe(
+      catchError(this.handleError)
+    );
+  }
+
+  /**
    * Gestion des erreurs
    */
   private handleError(error: any) {

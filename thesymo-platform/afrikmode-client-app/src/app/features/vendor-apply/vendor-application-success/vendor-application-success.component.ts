@@ -83,9 +83,11 @@ export class VendorApplicationSuccessComponent implements OnInit {
   }
 
   goToStatusPage(): void {
-    // Ne pas passer de paramètres - le composant chargera automatiquement
-    // la candidature de l'utilisateur connecté
-    this.router.navigate(['/vendor/application-status']);
+    // Transmettre le numéro de candidature pour que la page de suivi
+    // interroge le bon endpoint (stores/application/:number)
+    this.router.navigate(['/vendor/application-status'], {
+      queryParams: this.applicationNumber ? { number: this.applicationNumber } : {}
+    });
   }
 
   goToHome(): void {
